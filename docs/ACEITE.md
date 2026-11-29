@@ -31,8 +31,8 @@ Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido,
 
 | # | Critério | Situação | Base na Onda 0 / tarefa |
 | --- | --- | --- | --- |
-| 6 | Rateio por fração ideal: soma = total, centavo a centavo (teste de propriedade com 10 mil cenários) | 🟡 | `dividirMeioPar` (half-even) testado em `dinheiro.test.ts`. **A1** (maior resto + propriedade). |
-| 7 | Multa ≤ 2%; juros pro rata die em fronteiras de mês e ano bissexto; feriados móveis 2026–2035 | 🟡 | Feriados móveis 2026–2035 testados (`feriados.test.ts`); multa > 2% recusada por `ConfiguracoesCondominio` (`contratos.test.ts`); `diasEntre`/bissexto em `datas.test.ts`. **A1** (encargos). |
+| 6 | Rateio por fração ideal: soma = total, centavo a centavo (teste de propriedade com 10 mil cenários) | 🟡 | Rateio pelo maior resto (`packages/shared/src/financeiro/rateio.ts`) com teste de propriedade de 10 mil cenários (`financeiro.test.ts`). Falta ligar à geração de cobranças (**A6**). |
+| 7 | Multa ≤ 2%; juros pro rata die em fronteiras de mês e ano bissexto; feriados móveis 2026–2035 | 🟡 | Feriados móveis 2026–2035 testados (`feriados.test.ts`); multa > 2% recusada por `ConfiguracoesCondominio` (`contratos.test.ts`); `diasEntre`/bissexto em `datas.test.ts`. Encargos (`financeiro/encargos.ts`): multa ≤ 2%, juros pro rata die, próximo dia útil, fronteiras de mês e bissexto testadas. Falta segunda via e acordos (**A1**). |
 | 8 | Lançamento não pode ser editado nem apagado; estorno gera lançamento oposto; mês fechado recusa lançamento com data dele | 🟡 | Trigger e REVOKE testados (`banco.test.ts` › "lançamento imutável e mês fechado"); contrato sem PATCH/DELETE em `/lancamentos`. **A6** (estorno). |
 | 9 | Webhook duplicado não baixa duas vezes; valor divergente gera pendência; estorno de uma cobrança não altera outra | ⬜ | `eventos_bancarios (provedor, id_evento)` único. **A7**. |
 | 10 | Ciclo completo com o `simulado`: gerar → aprovar → registrar → pagar → baixar → fechar → prestação → aprovação → `/m/transparencia` | ⬜ | **A6, A7, A11, A12** + E2E (Onda 3). |
