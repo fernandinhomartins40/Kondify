@@ -56,8 +56,22 @@ Nenhuma (audit de produção limpo em 29/11/2026, DECISOES D16).
 | Lançamento imutável e mês fechado no banco | idem › "lançamento imutável e mês fechado" |
 | Logs ocultam segredos; produção exige segredos fortes; CSRF | `apps/api/test/saude.test.ts` |
 | Bundle do app sem rotas proibidas | `apps/web/scripts/verificar-bundle-app.mjs` (no `build:app` e no CI) |
+| Isolamento: TODA rota de membro com `X-Condominio` alheio → 403 (gerado de `rotasDeCondominio()`); recurso de outro condomínio pelo id → 404 (RLS) | `apps/api/test/isolamento.test.ts` (PGlite e Postgres real) |
+| 2FA obrigatório para gestão em toda rota de condomínio (D7); sessão parcial até o TOTP; superadmin com 2FA | `apps/api/test/acesso.test.ts` › "2FA" |
+| Reautenticação (senha + TOTP) vale 10 min nas ações críticas | idem › "reautenticação (10 min)" |
+| Rate limit persistente após recriar o app; bloqueio da conta após 5 falhas, progressivo; TOTP 5 erros → 15 min | idem › "login (R1-08)" e "2FA" |
+| Login, recuperação e convite não revelam e-mail/CPF (R1-08) | idem › "login", "recuperação de senha", "convite" |
+| Sessão: cookie httpOnly/Secure/SameSite=Lax, só hash no banco, 12 h sem uso para gestão, 30 dias, revogação | idem › "login" e "sair" |
+| Assinatura vencida há mais de 15 dias → 402 nas mutações | idem › "assinatura do SaaS vencida" |
+| CSRF: mutação sem `X-Requested-With` recusada | idem › "CSRF"; `apps/api/test/saude.test.ts` |
+| Convite não troca a senha de conta existente; token de uso único com hash | idem › "convite" |
+| Upload por magic bytes, limites por tipo, nome aleatório, download autorizado com X-Accel (R1-12) | `apps/api/test/conta.test.ts` › "arquivos"; `apps/api/test/servicos.test.ts` › "magic bytes" |
+| Exclusão de conta anonimiza perfil e auditoria (R1-09); exportação sem segredos | `apps/api/test/conta.test.ts` › "LGPD" |
+| Senhas, tokens e códigos fora das respostas e dos logs | idem › "logs sem segredos", "GET /me"; `acesso.test.ts` › "login" |
+| Resposta validada pelo contrato (campo extra removido); rota sem handler → 501 depois das guardas | `apps/api/test/conta.test.ts` › "registrador" |
+| TOTP (vetores RFC 4226/6238), AES-256-GCM com versão e AAD, rotação de chave, argon2id, senhas comuns | `apps/api/test/servicos.test.ts` |
 
 ## 5. Rotação de chaves
-- `CHAVE_MESTRA` tem `CHAVE_MESTRA_VERSAO`: cada valor cifrado guarda a versão; para rotacionar, a tarefa A2 implementa leitura com a versão antiga e regravação com a nova (procedimento a documentar aqui).
+- `CHAVE_MESTRA` tem `CHAVE_MESTRA_VERSAO`: cada valor cifrado guarda a versão (`v<versão>.<nonce>.<tag>.<dados>`). Para rotacionar: copie a chave atual para `CHAVE_MESTRA_ANTERIOR` (e a versão para `CHAVE_MESTRA_ANTERIOR_VERSAO`), gere uma nova `CHAVE_MESTRA` (`openssl rand -hex 32`) com versão +1 e recrie api e worker. A anterior só decifra; um job de recifragem (tarefa futura) regrava os valores com a versão nova e então a anterior pode ser apagada.
 - `SESSION_SECRET`: trocar derruba todas as sessões (hash do token).
 - Senhas do banco: trocar na URL do `.env` (hex) e rodar o deploy de novo (o `deploy.sh` faz `ALTER ROLE`).

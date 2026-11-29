@@ -2,7 +2,7 @@
 
 Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido, com teste ou comando como evidência · 🟡 base pronta na Onda 0, falta o módulo · ⬜ ainda não iniciado. Cada item recebe a evidência final (teste ou comando) quando a tarefa responsável fechar, como no Fuse Aprova.
 
-**Resumo: 0 ✅ · 15 🟡 · 15 ⬜** (30 itens). Nenhum critério do PRD §19 fecha só com a fundação; a coluna "Base na Onda 0" diz o que já existe.
+**Resumo: 6 ✅ · 12 🟡 · 12 ⬜** (30 itens). Fechados na Onda 1 até agora: itens 1–5 (A2, acesso) e 26; os demais dependem dos módulos.
 
 ## Como reproduzir
 
@@ -21,11 +21,11 @@ Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido,
 
 | # | Critério | Situação | Base na Onda 0 / tarefa |
 | --- | --- | --- | --- |
-| 1 | Teste automatizado percorre todas as rotas de condomínio e confirma 403/404 ao acessar recurso de outro condomínio (com RLS ativo) | 🟡 | RLS com `SET LOCAL app.condominio_id` testado no PGlite e no Postgres real (`packages/db/test/banco.test.ts` › "RLS por condomínio"); `rotasDeCondominio()` lista as rotas para o gerador do teste. **A2** cria o gerador; **A5–A12** cobrem as rotas. |
-| 2 | Síndico, subsíndico, conselheiro, administrativo e contador não acessam dados financeiros sem 2FA ativo | 🟡 | `PAPEIS_COM_2FA` e D7; contrato marca toda rota `membro`. **A2** implementa `exigir2fa`. |
-| 3 | Ações críticas exigem reautenticação nos últimos 10 min | 🟡 | `contratos.test.ts` › "ações críticas exigem reautenticação"; `sessoes.reautenticado_em`. **A2** implementa a guarda. |
-| 4 | Rate limit persiste após reinício da API; login bloqueia por conta após 5 falhas | 🟡 | Tabela `tentativas_acesso` e limites declarados em `ROTAS`. **A2**. |
-| 5 | Login, cadastro e recuperação não revelam existência de e-mail/CPF | 🟡 | Mensagem neutra `credenciais_invalidas`; `authRecuperar` responde sempre `{ ok }`. **A2**. |
+| 1 | Teste automatizado percorre todas as rotas de condomínio e confirma 403/404 ao acessar recurso de outro condomínio (com RLS ativo) | ✅ | `apps/api/test/isolamento.test.ts` (A2): gerado de `rotasDeCondominio()`, TODAS as rotas de membro com `X-Condominio` alheio → 403 `condominio_invalido` (com 2FA e reautenticação válidos, para só o condomínio falhar) e controle positivo; recurso de outro condomínio pelo id → 404 pelo RLS (`arquivoBaixar`, dentro de `comCondominio`). Roda no PGlite e com `TESTE_DATABASE_URL` (Postgres 16 real). As rotas novas das A5–A12 entram no teste sozinhas; cada módulo acrescenta o caso "recurso pelo id" das suas rotas. |
+| 2 | Síndico, subsíndico, conselheiro, administrativo e contador não acessam dados financeiros sem 2FA ativo | ✅ | `apps/api/src/http/guardas.ts` (`exigir2fa`, D7/D21); `apps/api/test/acesso.test.ts` › "2FA": 403 `2fa_obrigatorio` em todas as rotas do contador sem TOTP, sessão parcial (`2fa_pendente`) até o código, superadmin com 2FA. |
+| 3 | Ações críticas exigem reautenticação nos últimos 10 min | ✅ | `exigirReautenticacao` + `POST /auth/reautenticar` (senha + TOTP); `acesso.test.ts` › "reautenticação (10 min)": 403 `reautenticar` antes, liberado depois, 403 de novo após 11 min. |
+| 4 | Rate limit persiste após reinício da API; login bloqueia por conta após 5 falhas | ✅ | `apps/api/src/servicos/ratelimit.ts` (`tentativas_acesso`); `acesso.test.ts` › "login (R1-08)": 11ª tentativa do IP → 429 depois de recriar o app, conta bloqueada após 5 falhas (também após recriar o app), bloqueio progressivo; "2FA": 5 códigos errados → 15 min. |
+| 5 | Login, cadastro e recuperação não revelam existência de e-mail/CPF | ✅ | `acesso.test.ts` › "login" (mesma resposta para e-mail inexistente e senha errada; bloqueio igual), "recuperação de senha" (resposta idêntica, token de uso único com hash), "convite" (CPF duplicado não gravado nem revelado; convite não troca senha de conta existente). |
 
 ## Financeiro
 
@@ -44,8 +44,8 @@ Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido,
 
 | # | Critério | Situação | Base na Onda 0 / tarefa |
 | --- | --- | --- | --- |
-| 14 | Cada adaptador tem testes com fixtures (registro, consulta, cancelamento, webhook válido e inválido) | ⬜ | **A3**. |
-| 15 | CNAB 240 e 400: remessa confere com layout; retorno baixa as cobranças certas | ⬜ | **A3, A7**. |
+| 14 | Cada adaptador tem testes com fixtures (registro, consulta, cancelamento, webhook válido e inválido) | 🟡 | `packages/bancos/test/*.test.ts` + `packages/bancos/fixtures/<banco>/` cobrem simulado, Sicredi, PJBank, Cora, Efí, CondoConta (falha fechado), CNAB 240/400. Falta conferir os contratos na documentação oficial/homologação (D23, D25) e obter o contrato da CondoConta. **A3**. |
+| 15 | CNAB 240 e 400: remessa confere com layout; retorno baixa as cobranças certas | 🟡 | `packages/bancos/test/cnab.test.ts`: remessas 240 (todos os bancos) e 400 (Bradesco, Itaú) conferidas posição a posição e contra referência; retornos de exemplo geram os eventos certos com valor pago em centavos (D26). Falta a baixa no banco de dados (**A7**) e a validação com arquivo-teste de cada banco. |
 | 16 | Credencial bancária nunca aparece em resposta, log ou dump em claro | 🟡 | `credenciais_cifradas` + redação de logs (`apps/api/test/saude.test.ts` › "logs ocultam segredos"); contrato de resposta só com `camposPreenchidos`. **A2** (cifra), **A7** (teste que grepa logs e dump). |
 
 ## Assembleia e assinatura
@@ -69,9 +69,9 @@ Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido,
 
 | # | Critério | Situação | Base na Onda 0 / tarefa |
 | --- | --- | --- | --- |
-| 24 | PWA instalável, Lighthouse PWA ok, `sw.js` e `index.html` sem cache, assets imutáveis | ⬜ | Manifest, SW e cabeçalhos de cache no nginx prontos; verificação pública do workflow confere `no-cache`. **A4** + medição. |
+| 24 | PWA instalável, Lighthouse PWA ok, `sw.js` e `index.html` sem cache, assets imutáveis | 🟡 | Manifest, SW (`registerSW.js` externo, sem script inline) e cabeçalhos de cache no nginx prontos; A4 entregou o design system, as áreas e as telas de conta com CSP `'self'` (sem `style`/script inline, D30–D32). Falta a medição do Lighthouse na Onda 3. |
 | 25 | Workflows Android (AAB + APK) e iOS (TestFlight ou simulador sem secrets) passam | ⬜ | Workflows copiados do Fuse Aprova e projeto nativo com `br.com.kondify.app`. Rodar à mão na Onda 3. |
-| 26 | Build `app` sem cadastro de condomínio, assinatura do SaaS nem `/super` | 🟡 | `apps/web/scripts/verificar-bundle-app.mjs` roda em `build:app` e no CI. **A4** mantém conforme as rotas crescem. |
+| 26 | Build `app` sem cadastro de condomínio, assinatura do SaaS nem `/super` | ✅ | Telas só do site em `apps/web/src/soweb/`, trocadas por stubs no `--mode app` (D31); `scripts/verificar-bundle-app.mjs` roda em `build:app` e no CI e reprova qualquer rota proibida fora dos contratos da API; teste `soweb.test.tsx` cobre os stubs. As tarefas seguintes mantêm telas só do site em `soweb/`. |
 
 ## Qualidade, segurança e infra
 

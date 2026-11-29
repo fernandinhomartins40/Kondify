@@ -51,12 +51,16 @@ rules:
     paths:
       include: ["apps/api/src/**"]
       exclude: ["apps/api/src/http/registrar.ts"]
+    # Só registros com caminho em texto (não casa db.delete() do Drizzle nem Set.delete()).
     pattern-either:
-      - pattern: $APP.get($PATH, ...)
-      - pattern: $APP.post($PATH, ...)
-      - pattern: $APP.put($PATH, ...)
-      - pattern: $APP.patch($PATH, ...)
-      - pattern: $APP.delete($PATH, ...)
+      - patterns:
+          - pattern-either:
+              - pattern: $APP.$M("...", ...)
+              - pattern: $APP.$M(`...`, ...)
+              - pattern: $APP.$M($PREFIXO + "...", ...)
+          - metavariable-regex:
+              metavariable: $M
+              regex: ^(get|post|put|patch|delete|head|options|all)$
       - pattern: '$APP.route({..., url: $URL, ...})'
 
   - id: kondify-math-random
@@ -89,6 +93,9 @@ rules:
       em allowlist por integração.
     severity: ERROR
     languages: [typescript, javascript]
+    # Só código de servidor: o fetch do navegador (apps/web) vai para a própria API.
+    paths:
+      include: ["apps/api/**", "apps/worker/**", "packages/**"]
     mode: taint
     pattern-sources:
       - pattern: $REQ.body
