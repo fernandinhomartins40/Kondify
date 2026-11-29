@@ -2,7 +2,7 @@
 
 Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido, com teste ou comando como evidência · 🟡 base pronta na Onda 0, falta o módulo · ⬜ ainda não iniciado. Cada item recebe a evidência final (teste ou comando) quando a tarefa responsável fechar, como no Fuse Aprova.
 
-**Resumo: 0 ✅ · 13 🟡 · 17 ⬜** (30 itens). Nenhum critério do PRD §19 fecha só com a fundação; a coluna "Base na Onda 0" diz o que já existe.
+**Resumo: 0 ✅ · 15 🟡 · 15 ⬜** (30 itens). Nenhum critério do PRD §19 fecha só com a fundação; a coluna "Base na Onda 0" diz o que já existe.
 
 ## Como reproduzir
 
@@ -32,12 +32,12 @@ Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido,
 | # | Critério | Situação | Base na Onda 0 / tarefa |
 | --- | --- | --- | --- |
 | 6 | Rateio por fração ideal: soma = total, centavo a centavo (teste de propriedade com 10 mil cenários) | 🟡 | Rateio pelo maior resto (`packages/shared/src/financeiro/rateio.ts`) com teste de propriedade de 10 mil cenários (`financeiro.test.ts`). Falta ligar à geração de cobranças (**A6**). |
-| 7 | Multa ≤ 2%; juros pro rata die em fronteiras de mês e ano bissexto; feriados móveis 2026–2035 | 🟡 | Feriados móveis 2026–2035 testados (`feriados.test.ts`); multa > 2% recusada por `ConfiguracoesCondominio` (`contratos.test.ts`); `diasEntre`/bissexto em `datas.test.ts`. Encargos (`financeiro/encargos.ts`): multa ≤ 2%, juros pro rata die, próximo dia útil, fronteiras de mês e bissexto testadas. Falta segunda via e acordos (**A1**). |
+| 7 | Multa ≤ 2%; juros pro rata die em fronteiras de mês e ano bissexto; feriados móveis 2026–2035 | 🟡 | Feriados móveis 2026–2035 testados (`feriados.test.ts`); multa > 2% recusada por `ConfiguracoesCondominio` (`contratos.test.ts`); `diasEntre`/bissexto em `datas.test.ts`. Encargos (`financeiro/encargos.ts`): multa ≤ 2%, juros pro rata die, próximo dia útil, fronteiras de mês e bissexto testadas. Segunda via em `financeiro/acordos.ts`. |
 | 8 | Lançamento não pode ser editado nem apagado; estorno gera lançamento oposto; mês fechado recusa lançamento com data dele | 🟡 | Trigger e REVOKE testados (`banco.test.ts` › "lançamento imutável e mês fechado"); contrato sem PATCH/DELETE em `/lancamentos`. **A6** (estorno). |
 | 9 | Webhook duplicado não baixa duas vezes; valor divergente gera pendência; estorno de uma cobrança não altera outra | ⬜ | `eventos_bancarios (provedor, id_evento)` único. **A7**. |
 | 10 | Ciclo completo com o `simulado`: gerar → aprovar → registrar → pagar → baixar → fechar → prestação → aprovação → `/m/transparencia` | ⬜ | **A6, A7, A11, A12** + E2E (Onda 3). |
 | 11 | Despesa acima do limite só vai a `aprovada` com o número de aprovações; conselheiro-fornecedor bloqueado | ⬜ | `aprovacoes` com unique por membro. **A6**. |
-| 12 | Acordo gera parcelas, marca originais `em_acordo` e volta ao vencido na quebra | ⬜ | **A1, A6**. |
+| 12 | Acordo gera parcelas, marca originais `em_acordo` e volta ao vencido na quebra | 🟡 | Regras puras prontas (`financeiro/acordos.ts`: simulação, quebra após 30 dias, saldo remanescente). Falta gravar no banco (**A6**). |
 | 13 | Importação da planilha modelo grava tudo ou nada, com erros por linha | ⬜ | Contratos `ImportacaoPreview*`. **A5**. |
 
 ## Conector bancário
@@ -52,7 +52,7 @@ Situação em 29/11/2026, fim da **Onda 0** (fundação). Legenda: ✅ atendido,
 
 | # | Critério | Situação | Base na Onda 0 / tarefa |
 | --- | --- | --- | --- |
-| 17 | Quórum por fração e por unidade, com procurações e bloqueio de inadimplente | ⬜ | **A1** (quórum), **A8**. |
+| 17 | Quórum por fração e por unidade, com procurações e bloqueio de inadimplente | 🟡 | Regras puras e casos de referência em `quorum/quorum.test.ts`. Falta a apuração na API (**A8**). |
 | 18 | Voto secreto não liga voto a identidade no banco | 🟡 | `votos_secretos` sem unidade/usuário/horário (D12). **A8** (teste). |
 | 19 | SSE atualiza presença, fila de fala e resultados em < 2 s em teste E2E | ⬜ | Contrato `EventoAssembleia`, nginx sem buffer (D4). **A8** + E2E. |
 | 20 | Documento assinado: hash confere, manifesto anexado, `/verificar/:codigo` valida; alterado não valida | 🟡 | Trigger de imutabilidade do documento assinado e `assinaturas` imutáveis (migração 0001). **A8**. |
