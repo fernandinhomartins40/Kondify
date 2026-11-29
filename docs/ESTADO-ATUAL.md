@@ -100,3 +100,20 @@ Prontas para colar numa nova tarefa (Claude Code ou Codex). Regras comuns: só a
 - **A12 Morador e portaria:** telas `apps/web/src/m/*` e `apps/web/src/portaria/*` (PRD §5.3, §5.4, §7.9, §18) sobre o cliente tipado da A4. Pronto: testes de tela, acessibilidade básica, nenhuma dívida de terceiros exibida, build `app` sem rotas proibidas.
 
 **Depois:** Onda 3 (E2E de todos os fluxos do PRD §19, mobile, docs, medição de recursos em `docs/VPS.md`) e Onda 4 (banca de auditoria até zerar ALTO/CRÍTICO).
+
+---
+
+## 8. Atualização: Onda 1 concluída (29/11/2026)
+
+Feita com agentes em paralelo (A2, A3, A4) e integrada pelo líder; 563 testes verdes, E2E verde, audit limpo.
+
+| Tarefa | Situação | Onde |
+| --- | --- | --- |
+| A1 Regras | pronta: rateio pelo maior resto, encargos (multa, juros, correção, desconto, dia útil), segunda via, acordos, quórum | `packages/shared/src/{financeiro,quorum}` |
+| A2 Acesso | pronta: argon2id, sessões, 2FA TOTP, reautenticação, rate limit persistente, auditoria, upload com magic bytes, registrador de TODAS as rotas com guardas (sem handler → 501) e teste de isolamento gerado para as 210 rotas de membro | `apps/api/src/{http,servicos,rotas}` |
+| A3 Bancos | pronta com ressalvas: Sicredi, PJBank, Cora e Efí "a validar em homologação" (documentação inacessível no ambiente); CondoConta falha fechado; CNAB a conferir com arquivo-teste de cada banco | `packages/bancos` (D22–D26) |
+| A4 Web base | pronta: design system, cliente tipado por `ROTAS`, sessão e seletor de condomínio, áreas por papel, telas de conta | `apps/web/src` (D30–D32) |
+
+Pendências deixadas pelos agentes para a Onda 2: A11 processar jobs `email.enviar` e apagar o payload depois; A5 criar convites com `hashToken` e implementar o acesso de suporte na guarda; módulos com anexos registram `verificadoresArquivo`; A7 valida a assinatura do webhook bancário com `req.corpoBruto` e o nginx não deve registrar a query de `/api/webhooks/bancos/`; coluna `usuarios.totp_ultimo_passo` (hoje em `tentativas_acesso`); corrida no `CREATE ROLE` da migração 0001 quando vários testes migram ao mesmo tempo num cluster novo (rodar de novo passa).
+
+**Próximo passo:** Onda 2 (A5 a A12), com os prompts da seção 7.
