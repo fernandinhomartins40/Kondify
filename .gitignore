@@ -46,4 +46,5 @@ Thumbs.db
 
 # deploy: segredos do postgres na VPS
 postgres.env
+worker.env
 !deploy/postgres.env.exemplo

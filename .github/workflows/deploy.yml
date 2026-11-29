@@ -498,7 +498,7 @@ jobs:
           impressao: ${{ env.VPS_HOST_FINGERPRINT }}
           chave: ${{ secrets.DEPLOY_SSH_KEY }}
 
-      # O pacote é deploy/ + infra/backup (em backup/). O .env e o postgres.env da VPS
+      # O pacote é deploy/ + infra/backup (em backup/). O .env, o postgres.env e o worker.env da VPS
       # nunca são enviados nem apagados (--exclude). No rollback o pacote também
       # vai, do commit atual da main: o deploy.sh da main sabe voltar imagens.
       - name: Montar o pacote da VPS
@@ -518,7 +518,7 @@ jobs:
             echo "::error title=rsync ausente na VPS::O job 'nginx do host e HTTPS' instala o rsync; rode o fluxo completo (acao=deploy) antes do rollback."
             exit 1
           fi
-          rsync -az --delete --no-owner --no-group --exclude='.env*' --exclude='postgres.env' \
+          rsync -az --delete --no-owner --no-group --exclude='.env*' --exclude='postgres.env' --exclude='worker.env' \
             -e ssh "$RUNNER_TEMP/pacote/" "vps:$DIR_REMOTO/"
 
       - name: Rodar deploy.sh na VPS

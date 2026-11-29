@@ -39,6 +39,8 @@ RAIZ=/root/kondify
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$DIR/.env"
 PG_ENV="$DIR/postgres.env"
+# Credencial de backup (BYPASSRLS, só leitura): só o worker lê este arquivo.
+WORKER_ENV="$DIR/worker.env"
 MODELO="$DIR/env.modelo"
 ESTADO="$RAIZ/estado"
 BACKUPS="$RAIZ/backups"
@@ -228,6 +230,10 @@ if [[ ! -f "$PG_ENV" ]]; then
   install -m 600 /dev/null "$PG_ENV"
 fi
 chmod 600 "$PG_ENV"
+if [[ ! -f "$WORKER_ENV" ]]; then
+  install -m 600 /dev/null "$WORKER_ENV"
+fi
+chmod 600 "$WORKER_ENV"
 
 # postgres.env: só POSTGRES_* e a URL do dono (serviço migrate). Plano §10.4 (R5-06).
 if [[ -z "$(ler_env POSTGRES_PASSWORD "$PG_ENV")" ]] && (( VOLUME_EXISTE )); then
@@ -242,7 +248,11 @@ completar_env DATABASE_URL_MIGRACAO "postgres://$PG_USUARIO:$(ler_env POSTGRES_P
 
 # .env da aplicação: usuário kondify_api (sem BYPASSRLS) e kondify_backup (só leitura).
 completar_env DATABASE_URL "postgres://kondify_api:$(openssl rand -hex 24)@postgres:5432/$PG_BANCO"
-completar_env DATABASE_URL_BACKUP "postgres://kondify_backup:$(openssl rand -hex 24)@postgres:5432/$PG_BANCO"
+# A URL do backup fica em worker.env (a api não recebe a credencial com BYPASSRLS).
+if [[ -n "$(ler_env DATABASE_URL_BACKUP)" && -z "$(ler_env DATABASE_URL_BACKUP "$WORKER_ENV")" ]]; then
+  definir_env DATABASE_URL_BACKUP "$(ler_env DATABASE_URL_BACKUP)" "$WORKER_ENV"
+fi
+completar_env DATABASE_URL_BACKUP "postgres://kondify_backup:$(openssl rand -hex 24)@postgres:5432/$PG_BANCO" "$WORKER_ENV"
 completar_env SESSION_SECRET "$(openssl rand -hex 32)"
 completar_env CHAVE_MESTRA "$(openssl rand -hex 32)"
 completar_env CHAVE_MESTRA_VERSAO 1
@@ -261,7 +271,7 @@ senha_da_url() {
   printf '%s' "${BASH_REMATCH[1]}"
 }
 SENHA_API="$(senha_da_url "$(ler_env DATABASE_URL)" kondify_api DATABASE_URL)"
-SENHA_BACKUP="$(senha_da_url "$(ler_env DATABASE_URL_BACKUP)" kondify_backup DATABASE_URL_BACKUP)"
+SENHA_BACKUP="$(senha_da_url "$(ler_env DATABASE_URL_BACKUP "$WORKER_ENV")" kondify_backup DATABASE_URL_BACKUP)"
 
 # Chaves VAPID (Web Push) com openssl (P-256: privada de 32 bytes, pública não comprimida
 # de 65 bytes, ambas em base64url sem "=").

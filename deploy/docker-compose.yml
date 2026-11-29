@@ -4,6 +4,7 @@
 # Esta pasta (deploy/) é enviada por rsync pelo workflow para /root/kondify/deploy na VPS.
 # Lá ela tem também (nunca vão para o git; o rsync não os apaga):
 #   .env           variáveis e segredos da api/worker (deploy.sh cria e completa)
+#   worker.env     só DATABASE_URL_BACKUP (usuário de backup com BYPASSRLS; a api não recebe)
 #   postgres.env   só POSTGRES_* e DATABASE_URL_MIGRACAO (plano §10.4: gravar os digests no
 #                  .env não recria mais o postgres a cada deploy, achado R5-06)
 #   backup/        cópia de infra/backup/*.sh (montada pelo workflow)
@@ -170,7 +171,11 @@ services:
     mem_limit: 256m
     cpus: 0.5
     pids_limit: 150
-    env_file: *env-app
+    env_file:
+      - path: .env
+        required: true
+      - path: worker.env
+        required: true
     environment:
       TZ: America/Sao_Paulo
       NODE_ENV: production

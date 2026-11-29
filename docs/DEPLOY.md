@@ -24,6 +24,7 @@ Arquivos na VPS:
 | `/root/kondify/deploy/` | pacote enviado pelo workflow (`deploy/` + `infra/backup` em `backup/`) |
 | `/root/kondify/deploy/.env` | segredos da api e do worker (600; o rsync nunca envia nem apaga) |
 | `/root/kondify/deploy/postgres.env` | só `POSTGRES_*` e a URL do dono (600; separado para não recriar o postgres a cada deploy) |
+| `/root/kondify/deploy/worker.env` | só `DATABASE_URL_BACKUP` (usuário de backup), lido só pelo worker |
 | `/root/kondify/arquivos/` | uploads (dono 1000, grupo 101 do nginx, 2750) |
 | `/root/kondify/backups/` | `diario/`, `semanal/`, `arquivos/`, `ULTIMO_BACKUP` |
 | `/root/kondify/estado/historico.log` | histórico de deploys |
