@@ -96,6 +96,8 @@ describe('encargos de atraso (PRD §7.3)', () => {
       diasAtraso: 15,
       multaCentavos: 2000,
       jurosCentavos: 500,
+      correcaoCentavos: 0,
+      descontoCentavos: 0,
       totalCentavos: 102_500,
     });
   });
@@ -132,5 +134,32 @@ describe('encargos de atraso (PRD §7.3)', () => {
     expect(() => calcularEncargos({ ...base, ...d, multaPontosBase: -1 })).toThrow('2%');
     expect(() => calcularEncargos({ ...base, ...d, jurosMensalPontosBase: 1.5 })).toThrow('juros');
     expect(() => calcularEncargos({ ...base, ...d, valorCentavos: -1 })).toThrow('negativo');
+  });
+
+  it('correção monetária e desconto de pontualidade', () => {
+    const d = { vencimento: '2026-03-10', pagamento: '2026-03-25' };
+    // Correção de 0,5% (R$ 5,00) entra no principal antes de multa e juros.
+    expect(calcularEncargos({ ...base, ...d, correcaoPontosBase: 50 })).toMatchObject({
+      correcaoCentavos: 500,
+      multaCentavos: 2010,
+      jurosCentavos: 502, // 502,5 -> par
+      totalCentavos: 103_012,
+    });
+    // Desconto só sem atraso.
+    expect(
+      calcularEncargos({
+        ...base,
+        vencimento: '2026-03-10',
+        pagamento: '2026-03-10',
+        descontoPontualidadePontosBase: 500,
+      }),
+    ).toMatchObject({ descontoCentavos: 5000, totalCentavos: 95_000 });
+    expect(
+      calcularEncargos({ ...base, ...d, descontoPontualidadePontosBase: 500 }).descontoCentavos,
+    ).toBe(0);
+    expect(() => calcularEncargos({ ...base, ...d, descontoPontualidadePontosBase: -1 })).toThrow(
+      'Desconto',
+    );
+    expect(() => calcularEncargos({ ...base, ...d, correcaoPontosBase: 0.5 })).toThrow('correção');
   });
 });
