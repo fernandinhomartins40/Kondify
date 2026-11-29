@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-app
+coverage
+pnpm-lock.yaml
+packages/db/drizzle
+apps/mobile/android
+apps/mobile/ios
+*.md
+e2e/playwright-report
+e2e/test-results

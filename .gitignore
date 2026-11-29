@@ -1,0 +1,49 @@
+# dependências
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+dist-app/
+build/
+*.tsbuildinfo
+.turbo/
+dev-dist/
+
+# ambiente e segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.jks
+*.keystore
+
+# testes
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# banco local (PGlite em disco para dev sem Docker)
+.pglite/
+*.pglite/
+
+# arquivos de upload locais
+/arquivos/
+
+# logs e SO
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# deploy: segredos do postgres na VPS
+postgres.env
+!deploy/postgres.env.exemplo
