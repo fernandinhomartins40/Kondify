@@ -1,0 +1,11 @@
+{
+  "code": 200,
+  "data": {
+    "charge_id": 4217058,
+    "status": "paid",
+    "total": 35075,
+    "paid_value": 35777,
+    "custom_id": "6f1c1d3e-5a7b-4c2d-9e8f-0a1b2c3d4e5f",
+    "payment": { "method": "banking_billet", "paid_at": "2026-12-08 10:15:00" }
+  }
+}

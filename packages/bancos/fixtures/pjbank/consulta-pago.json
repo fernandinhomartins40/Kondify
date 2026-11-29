@@ -1,0 +1,15 @@
+[
+  {
+    "valor": "350.75",
+    "valor_pago": "357.77",
+    "valor_liquido": "355.27",
+    "valor_tarifa": "2.50",
+    "nosso_numero": "98765432",
+    "pedido_numero": "2026120001",
+    "data_vencimento": "12/05/2026",
+    "data_pagamento": "12/08/2026",
+    "data_credito": "12/09/2026",
+    "registro_sistema_bancario": "confirmado",
+    "id_unico": "112233445566"
+  }
+]

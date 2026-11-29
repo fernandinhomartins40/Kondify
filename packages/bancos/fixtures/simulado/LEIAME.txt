@@ -1,0 +1,2 @@
+O adaptador simulado é determinístico e não usa fixtures de rede: os testes conferem o boleto falso
+(banco 999) e o Pix copia e cola gerados, e o webhook assinado com HMAC-SHA256 produzido por pagar().

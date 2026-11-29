@@ -1,0 +1,4 @@
+# Arquivos bancários de largura fixa: preservar CRLF e bytes exatos (sem normalização de fim de linha).
+*.rem -text
+*.ret -text
+*.ofx -text

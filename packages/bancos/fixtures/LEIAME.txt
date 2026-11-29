@@ -1,0 +1,6 @@
+# Fixtures do conector bancário
+
+Respostas e webhooks de exemplo, montados a partir do contrato documentado de cada provedor
+(ver `docs/DECISOES.md` D25), usados pelos testes sem rede. Nenhum dado real: CPFs/CNPJs fictícios
+e tokens de teste. Os retornos CNAB foram montados campo a campo pelos manuais, por um gerador
+independente do código TypeScript.

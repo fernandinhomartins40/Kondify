@@ -1,0 +1,18 @@
+{
+  "code": 200,
+  "data": {
+    "barcode": "36490.00019 00000.000000 00004.217058 1 12340000035075",
+    "pix": {
+      "qrcode": "00020101021226830014BR.GOV.BCB.PIX2561qrcodespix.sejaefi.com.br/v2/abc5204000053039865802BR6304C0FE",
+      "qrcode_image": "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="
+    },
+    "link": "https://download.gerencianet.com.br/v1/123_4_ABC",
+    "billet_link": "https://download.gerencianet.com.br/123_4_ABC",
+    "pdf": { "charge": "https://download.gerencianet.com.br/123_4_ABC.pdf" },
+    "expire_at": "2026-12-05",
+    "charge_id": 4217058,
+    "status": "waiting",
+    "total": 35075,
+    "payment": "banking_billet"
+  }
+}

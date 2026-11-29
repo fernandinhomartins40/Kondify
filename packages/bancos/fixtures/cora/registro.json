@@ -1,0 +1,15 @@
+{
+  "id": "inv_7Qm2kZr9TbS4xY1aB3cD5e",
+  "status": "OPEN",
+  "code": "2026120001",
+  "total_amount": 35075,
+  "payment_options": {
+    "bank_slip": {
+      "barcode": "40390000000350751234567890123456789012345678",
+      "digitable": "40391234567890123456789012345678901000000035075",
+      "url": "https://boleto.cora.com.br/inv_7Qm2kZr9TbS4xY1aB3cD5e",
+      "our_number": "12345678"
+    }
+  },
+  "pix": { "emv": "00020101021226900014br.gov.bcb.pix5204000053039865802BR6304A1B2" }
+}

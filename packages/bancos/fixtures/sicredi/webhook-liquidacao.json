@@ -1,0 +1,16 @@
+{
+  "agencia": "0100",
+  "posto": "02",
+  "beneficiario": "12345",
+  "nossoNumero": "211001290",
+  "dataEvento": "2026-12-08T10:15:00.000",
+  "movimento": "LIQUIDACAO_PIX",
+  "valorLiquidacao": "357.77",
+  "valorDesconto": "0",
+  "valorJuros": "0",
+  "valorMulta": "7.02",
+  "valorAbatimento": "0",
+  "carteira": "SIMPLES",
+  "dataPrevisaoPagamento": "2026-12-08",
+  "idEventoWebhook": "evt-sicredi-0001"
+}

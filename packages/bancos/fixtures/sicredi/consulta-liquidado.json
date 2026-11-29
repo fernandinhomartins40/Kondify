@@ -1,0 +1,15 @@
+{
+  "nossoNumero": "211001290",
+  "seuNumero": "2026120001",
+  "situacao": "LIQUIDADO",
+  "valorNominal": 350.75,
+  "dataVencimento": "2026-12-05",
+  "dadosLiquidacao": {
+    "data": "2026-12-08T10:15:00",
+    "valor": 357.77,
+    "multa": 7.02,
+    "juros": 0,
+    "desconto": 0,
+    "abatimento": 0
+  }
+}

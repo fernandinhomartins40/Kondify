@@ -1,0 +1,11 @@
+{
+  "status": "201",
+  "msg": "Sucesso.",
+  "nossonumero": "98765432",
+  "id_unico": "112233445566",
+  "banco_numero": "033",
+  "linkBoleto": "https://api.pjbank.com.br/boletos/abcdef123456",
+  "linhaDigitavel": "03399876543210000000000000000000100000035075",
+  "pedido_numero": "2026120001",
+  "qrcode": "00020101021226870014br.gov.bcb.pix5204000053039865802BR6304EF01"
+}
