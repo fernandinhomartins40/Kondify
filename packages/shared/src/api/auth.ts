@@ -36,6 +36,8 @@ export const RedefinirEntrada = z.object({ token: z.string().min(20).max(200), s
 export const AceitarConviteEntrada = z.object({
   token: z.string().min(20).max(200),
   nome: z.string().trim().min(2).max(120),
+  /** Obrigatório quando o convite foi gerado sem e-mail (link manual, PRD §6.4). */
+  email: Email.optional(),
   senha: Senha,
   cpf: Cpf.optional(),
   telefone: Telefone.optional(),

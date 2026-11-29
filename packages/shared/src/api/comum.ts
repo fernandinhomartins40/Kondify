@@ -41,6 +41,7 @@ export const CODIGOS_ERRO = {
   banco_indisponivel: 503,
   provedor_indisponivel: 502,
   ia_desligada: 503,
+  nao_implementado: 501,
   interno: 500,
 } as const;
 export type CodigoErro = keyof typeof CODIGOS_ERRO;
@@ -76,6 +77,7 @@ export const MENSAGENS_ERRO: Record<CodigoErro, string> = {
   banco_indisponivel: 'O sistema está temporariamente indisponível. Tente de novo em instantes.',
   provedor_indisponivel: 'O banco não respondeu agora. Tente de novo em alguns minutos.',
   ia_desligada: 'O assistente de IA não está disponível neste condomínio.',
+  nao_implementado: 'Este recurso ainda está em implementação.',
   interno: 'Algo deu errado do nosso lado. Tente de novo em instantes.',
 };
 
