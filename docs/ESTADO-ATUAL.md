@@ -1,0 +1,102 @@
+# Estado atual do Kondify (ponto de partida para continuar)
+
+Atualizado em 29/11/2026, fim da **Onda 0** (fundação, plano §5). Use este documento junto com `CLAUDE.md`/`AGENTS.md` e `docs/` para continuar a implementação no seu computador.
+
+**Regra do repositório:** só existe a branch `main`. Trabalhe, faça commit e push direto nela. Cada push na `main` dispara o workflow de deploy na VPS (`.github/workflows/deploy.yml`).
+
+---
+
+## 1. Documentos do kit (fonte da verdade)
+
+| Arquivo | O quê |
+| --- | --- |
+| `CLAUDE.md` / `AGENTS.md` | instruções do projeto para o Claude Code e o Codex (mesmo conteúdo) |
+| `PROMPT-INICIAL.md` | prompt original do kit |
+| `docs/PRD.md` | o que construir (regras, modelo de dados, API, critérios de aceite) |
+| `docs/PLANO-DE-IMPLEMENTACAO.md` | como construir (stack, deploy, ondas, segurança, VPS) |
+| `docs/PLANO-DE-NEGOCIO.md` | por quê e para quem |
+| `docs/kit/kit-kondify.zip` | o kit original enviado, sem alteração |
+
+Documentos criados na Onda 0: `docs/DECISOES.md` (D1–D19), `docs/ACEITE.md` (critérios do PRD §19 com a situação de cada um), `docs/DEPLOY.md` (passo a passo do dono), `docs/SEGURANCA.md` (ameaças, controles, matriz de testes), `docs/APP-MOBILE.md`, `docs/VPS.md` (protocolo de otimização da VPS).
+
+## 2. Como rodar no seu computador
+
+Requisitos: Node 22+, `corepack enable` (pnpm 10.28), Docker opcional.
+
+```bash
+git clone https://github.com/fernandinhomartins40/Kondify.git && cd Kondify
+corepack enable
+pnpm install
+cp .env.example .env            # DATABASE_URL=pglite://./.pglite: Postgres em WebAssembly, sem Docker
+pnpm db:seed                    # migra e cria 2 condomínios fictícios
+pnpm dev                        # API em http://localhost:3000, PWA em http://localhost:5173
+pnpm lint && pnpm typecheck && pnpm test
+pnpm --filter @kondify/e2e exec playwright install chromium && pnpm e2e
+```
+
+Testes num Postgres 16 real (como no CI): `TESTE_DATABASE_URL=postgres://usuario:senha@localhost:5432/postgres pnpm --filter @kondify/db test`.
+
+Imagens Docker: `docker compose -f deploy/docker-compose.yml -f infra/docker-compose.build.yml build`.
+
+## 3. O que já existe
+
+| Parte | Situação |
+| --- | --- |
+| Monorepo (pnpm + Turborepo + TS estrito, ESM, `@kondify/source`) | pronto, espelhado do Fuse Aprova |
+| `packages/shared` | domínio (`dominio.ts`), grupos de papéis (`papeis.ts`), dinheiro em centavos, datas em São Paulo, feriados (2026–2035 testados), CPF/CNPJ e **contratos Zod de todas as rotas do PRD §17** (`src/api/rotas.ts`: registro `ROTAS` com guarda em cada rota). 100% de linhas e funções cobertas |
+| `packages/db` | schema completo do PRD §16 (`src/schema/tabelas.ts`), migrações `0000_inicial` e `0001_rls_imutabilidade` (papéis `kondify_aplicacao`/`kondify_plataforma`, RLS em toda tabela com `condominio_id`, lançamento e assinatura imutáveis, mês fechado), `comCondominio`/`comPlataforma` (`src/contexto.ts`), seed idempotente |
+| `apps/api` | Fastify 5 só com a base: `GET /api/saude`, helmet, CSRF (`X-Requested-With: kondify`), logs com redação, erros em pt-BR. **Guardas, registrador de rotas e módulos ainda não existem** |
+| `apps/worker` | agenda completa do PRD §13.4 (`src/agenda.ts`); só o backup (04:15) está implementado, os outros jobs registram "pendente" |
+| `apps/web` | React 18 + Vite + PWA só com landing, `/entrar` (provisória) e 404; builds `web` e `app` com verificador de rotas proibidas |
+| `apps/mobile` | Capacitor 8 com `br.com.kondify.app`, projetos Android/iOS e ícones provisórios |
+| `e2e` | Playwright com teste de fumaça |
+| `infra/`, `deploy/` | Dockerfiles (runtime sem devDependencies), compose com limites do plano §10.1, `deploy.sh`, `setup-host.sh`, nginx (interno e do host), backup cifrado com age, restore |
+| `.github/` | workflow único (testes, segurança, build por digest com Trivy, deploy, rollback, verificação), workflows Android/iOS, Dependabot, `vps_known_hosts` |
+| `.semgrep/` | regras próprias (SQL concatenado, LIKE com CPF, log de corpo, rota sem guarda, Math.random, parseFloat em dinheiro, SSRF, Date em SQL) |
+
+Não existe ainda: `packages/bancos`, `scripts/`, as telas do PRD §5 e toda a lógica dos módulos (Ondas 1 e 2).
+
+## 4. Convenções que o código já segue (mantenha)
+- Contratos só em `packages/shared/src/api/*`; toda rota nova entra no `ROTAS` com guarda. O teste `contratos.test.ts` confere guardas, reautenticação em ações críticas e ausência de PATCH/DELETE em lançamentos.
+- Toda migração nova: `pnpm db:generate` (nunca editar migração versionada) e, se criar tabela com `condominio_id`, terminar com `SELECT kondify_aplicar_rls();`. O teste `packages/db/test/banco.test.ts` falha se faltar RLS ou índice em FK.
+- Acesso a dados de condomínio sempre por `comCondominio(db, { condominioId, usuarioId }, fn)`; rotas de plataforma por `comPlataforma`.
+- Dinheiro em centavos (`number` inteiro, `bigint` no banco); datas de negócio com as funções de `packages/shared/src/datas.ts`; `dataSql(d)` em SQL cru.
+- Antes de cada commit: `pnpm lint`, `pnpm typecheck`, `pnpm test` e revisão de segurança do próprio diff.
+
+## 5. O que depende do dono (antes/depois do primeiro deploy)
+1. Secret `DEPLOY_SSH_KEY` no GitHub (mesma chave de deploy do Fuse Aprova). Sem ela os jobs de host e deploy falham.
+2. Preencher `/root/kondify/deploy/.env` na VPS: Asaas, `ASAAS_WEBHOOK_EMAIL`, preços, Velomail ou SMTP, `BACKUP_CHAVE_PUBLICA` (age).
+3. DNS A de `kondify.com.br` e `www.kondify.com.br` para a VPS e rodar o workflow de novo.
+4. Secrets `ANDROID_*` (keystore nova) e `APPSTORE_*`/`APPLE_TEAM_ID`.
+5. Validação jurídica da assinatura eletrônica e da ata (D6).
+
+Detalhes em `docs/DEPLOY.md`.
+
+## 6. Pendências conhecidas da Onda 0
+- Skills de segurança da Trail of Bits não instaladas (D17): instalar onde houver marketplace de plugins.
+- Rulesets `p/*` do Semgrep, a cifra com age do backup e a imagem final do worker só serão exercitados no primeiro run do CI/deploy.
+- Asaas e bancos estão só como contrato (D9): conferir a documentação oficial antes de codar.
+
+## 7. Próximas tarefas (Ondas 1 e 2)
+
+Prontas para colar numa nova tarefa (Claude Code ou Codex). Regras comuns: só a tarefa líder altera `packages/shared/src/api/*` e o schema base (se precisar mudar contrato, descreva); migração nova termina com `SELECT kondify_aplicar_rls();`; entregar com lint, tipos, testes e revisão de segurança verdes; commit direto na `main`.
+
+**Onda 1 (em paralelo)**
+
+- **A1 Regras:** implemente as regras financeiras puras em `packages/shared/src/{financeiro,quorum,feriados,documentos}` (só essas pastas e testes). PRD §7.2 (rateio por fração, igual e por tipo, maior resto e half-even), §7.3 (multa ≤ 2%, juros 1% a.m. pro rata die, correção manual, desconto, próximo dia útil), §7.4 (segunda via), §7.7 (acordos e quebra após 30 dias), §9.3 (quórum por fração e unidade, procurações, inadimplente, secreto). Pronto: 100% de linhas, teste de propriedade com 10 mil cenários (soma = total), fronteiras de mês e bissexto, casos de quórum de referência, nada de float.
+- **A2 Acesso:** implemente acesso e segurança da API em `apps/api/src/{http,contexto.ts}` e `apps/api/src/servicos/{auth,sessao,totp,ratelimit,auditoria,arquivos,cripto}`, com as rotas de auth, `/me`, 2FA, push e `POST /arquivos`. PRD §3 (guardas, 2FA conforme D7, reautenticação, assinatura ativa), §13.1–§13.3, §14, plano §9.1: argon2id, sessão com hash (30 dias; 12 h para gestão), TOTP cifrado AES-256-GCM com versão de chave, rate limit em `tentativas_acesso`, magic bytes com X-Accel, auditoria anonimizável. Pronto: registrador que valida entrada e resposta e falha sem guarda; gerador do teste de isolamento por rota; testes de reautenticação, rate limit após reinício e respostas neutras; Postgres real também.
+- **A3 Bancos:** crie `packages/bancos` com a interface `ProvedorBancario` (PRD §8.2) e os adaptadores do §8.3 (simulado, Sicredi, PJBank, CondoConta, Cora, Efí, CNAB 240/400 por banco) e o parser OFX (§8.5). Confira a documentação oficial atual de cada banco e registre a versão em `docs/DECISOES.md`; sem credencial, "a validar em homologação". Adaptadores puros, `undici` com timeout de 15 s, allowlist de hosts, mTLS onde exigido. Pronto: fixtures por banco com registro, consulta, cancelamento e webhook válido e inválido; CNAB conferido com layout; retorno baixando as cobranças certas.
+- **A4 Web base:** em `apps/web/src/{ui,app,styles,nativo,offline}`: design system (tokens, componentes acessíveis, fontes no bundle), layouts por área (`/gestao`, `/m`, `/portaria`, `/p`, `/super`), guarda de papel, seletor de condomínio, cliente de API tipado por `ROTAS` (com `X-Condominio` e `X-Requested-With`), telas `/entrar`, `/recuperar`, `/convite/:token`, `/2fa/configurar`; build `app` como no Fuse Aprova. Pronto: testes de componentes e rotas, `build:app` passando no verificador, CSP sem inline.
+
+**Onda 2 (em paralelo, depois da Onda 1)**
+
+- **A5 Condomínio:** API `apps/api/src/{rotas,servicos}/condominio*` e telas `apps/web/src/gestao/{unidades,membros,configuracoes,transicao}`. PRD §6 (CNPJ, blocos, unidades e frações somando 1,000000, convites com token de 32 bytes, 7 dias, uso único), §6.3 (importação CSV/XLSX tudo ou nada, 5 MB, 20 mil linhas; registre a dependência em DECISOES), §5.2 (membros, configurações, transição, economia, acesso de suporte de 72 h, troca de síndico).
+- **A6 Financeiro:** API `apps/api/src/{rotas,servicos}/financeiro*` e telas `apps/web/src/gestao/financeiro/*`, usando a A1. PRD §7 inteiro: cobranças, rateios, lançamentos imutáveis com estorno, contas a pagar com aprovação, acordos, inadimplência, conciliação OFX, fechamento, prestação de contas com PDF (pdf-lib), orçamento, plano de contas, consumo, garantidora, exportação ao contador, `/m/cobrancas` e `/m/transparencia`. Pronto: critérios "Financeiro" do PRD §19 e o ciclo completo com o `simulado`.
+- **A7 Bancos (módulo):** API `apps/api/src/{rotas,servicos}/bancos*` e telas `apps/web/src/gestao/bancos`. PRD §8.4 e §8.6: conexões só do síndico com reautenticação, credencial cifrada e nunca devolvida; remessas e retornos CNAB; webhook `POST /webhooks/bancos/:provedor/:contaId` com corpo bruto, validação, idempotência e fila. Pronto: webhook duplicado não baixa duas vezes, valor divergente vira pendência, estorno de uma cobrança não altera outra, credencial ausente de respostas, logs e dump.
+- **A8 Assembleia:** API `apps/api/src/{rotas,servicos}/{assembleias,assinatura}*` e telas de assembleia. PRD §9 inteiro: edital, sessão, presença, fala, chat, votação com troca, procurações, inadimplente, voto secreto (D12), SSE com LISTEN/NOTIFY (D4), ata em PDF com hash e manifesto, assinatura com código de 6 dígitos (D6), `/verificar/:codigo`. Pronto: quórum de referência, sigilo do voto, documento alterado não valida, SSE em menos de 2 s.
+- **A9 Comunidade:** comunicados, reservas (taxa na próxima cobrança), ocorrências, multas, documentos, encomendas, visitantes com QR de uso único, livro da portaria, manutenção e contratos (PRD §10.1–§10.7), API e telas `/gestao/*`. Pronto: guardas e isolamento; testes de reserva e de notificação de encomenda.
+- **A10 Cotações, IA e SaaS:** cotações e prestadores (PRD §10.8), IA com Fusai (PRD §11, só sugere, limite em `uso_ia`), assinatura do SaaS no Asaas (PRD §15; confira a documentação atual e ajuste `deploy/asaas-webhook.sh`), `/super` (PRD §5.6). Pronto: testes com Asaas e Fusai falsos, webhook sem duplicar, 402 após 15 dias.
+- **A11 Worker:** em `apps/worker/src`: fila no Postgres (SKIP LOCKED, lease, backoff, 8 tentativas, dead-letter) e todos os jobs de `agenda.ts`, régua, retenção LGPD, alerta de backup > 26 h, notificações (e-mail, Web Push, WhatsApp opcional). Pronto: testes no PGlite e no Postgres real, sem duplicar na concorrência.
+- **A12 Morador e portaria:** telas `apps/web/src/m/*` e `apps/web/src/portaria/*` (PRD §5.3, §5.4, §7.9, §18) sobre o cliente tipado da A4. Pronto: testes de tela, acessibilidade básica, nenhuma dívida de terceiros exibida, build `app` sem rotas proibidas.
+
+**Depois:** Onda 3 (E2E de todos os fluxos do PRD §19, mobile, docs, medição de recursos em `docs/VPS.md`) e Onda 4 (banca de auditoria até zerar ALTO/CRÍTICO).

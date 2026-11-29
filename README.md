@@ -4,6 +4,7 @@ Plataforma de autogestão condominial (web + PWA + app Android/iOS): **www.kondi
 
 - O que construir: `docs/PRD.md` · como construir: `docs/PLANO-DE-IMPLEMENTACAO.md` · por quê: `docs/PLANO-DE-NEGOCIO.md`
 - Instruções para agentes: `CLAUDE.md` (Claude Code) e `AGENTS.md` (Codex), com o mesmo conteúdo
+- **Comece por `docs/ESTADO-ATUAL.md`** (o que já existe e as próximas tarefas)
 - Decisões: `docs/DECISOES.md` · aceite: `docs/ACEITE.md` · deploy: `docs/DEPLOY.md` · segurança: `docs/SEGURANCA.md` · VPS: `docs/VPS.md`
 
 ## Rodar localmente
