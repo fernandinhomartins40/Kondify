@@ -17,6 +17,13 @@
     "@kondify/db": "workspace:*",
     "@kondify/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "node-cron": "4.6.0"
+    "node-cron": "4.6.0",
+    "nodemailer": "10.6.1",
+    "pdf-lib": "1.17.1",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "8.0.2",
+    "@types/web-push": "3.6.4"
   }
 }

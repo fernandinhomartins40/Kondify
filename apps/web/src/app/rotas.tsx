@@ -16,6 +16,7 @@ import { AREA_GESTAO, AREA_MORADOR, AREA_PORTARIA, AREA_PRESTADOR, type Area } f
 import { GuardaArea, GuardaLogin } from './Guarda';
 import { LayoutArea } from './LayoutArea';
 import { Secao } from './Secao';
+import { rotasDosModulos } from '../modulos';
 
 /** Área logada: guarda por papel + moldura; as tarefas da Onda 2 registram as rotas reais aqui. */
 function rotasDaArea(area: Area) {
@@ -29,6 +30,7 @@ function rotasDaArea(area: Area) {
       }
     >
       <Route index element={<Secao area={area} />} />
+      {rotasDosModulos(area.id)}
       <Route path="*" element={<Secao area={area} />} />
     </Route>
   );

@@ -37,6 +37,15 @@ import { handlersArquivos } from './rotas/arquivos.js';
 import { handlersAuth } from './rotas/auth.js';
 import { handlersMe } from './rotas/me.js';
 import { handlersPush } from './rotas/push.js';
+import { handlersCondominio } from './rotas/condominio.js';
+import { handlersFinanceiro } from './rotas/financeiro.js';
+import { handlersBancos } from './rotas/bancos.js';
+import { handlersAssembleias } from './rotas/assembleias.js';
+import { handlersComunidade } from './rotas/comunidade.js';
+import { handlersCotacoes } from './rotas/cotacoes.js';
+import { handlersIa } from './rotas/ia.js';
+import { handlersSaas } from './rotas/saas.js';
+import { handlersSuper } from './rotas/super.js';
 import { LIMITE_MAXIMO_ARQUIVO } from './servicos/arquivos.js';
 import { criarMailerFila, criarMailerMemoria } from './servicos/authEmail.js';
 import { carregarSessao } from './servicos/sessao.js';
@@ -85,6 +94,15 @@ export const HANDLERS: Handlers = {
   ...handlersMe,
   ...handlersPush,
   ...handlersArquivos,
+  ...handlersCondominio,
+  ...handlersFinanceiro,
+  ...handlersBancos,
+  ...handlersAssembleias,
+  ...handlersComunidade,
+  ...handlersCotacoes,
+  ...handlersIa,
+  ...handlersSaas,
+  ...handlersSuper,
 };
 
 export type { Deps } from './contexto.js';
