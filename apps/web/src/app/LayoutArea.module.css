@@ -1,0 +1,122 @@
+.layout {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.pular {
+  position: absolute;
+  left: var(--esp-2);
+  top: -60px;
+  z-index: 100;
+  padding: var(--esp-2) var(--esp-4);
+  background: var(--cor-primaria);
+  color: var(--cor-texto-invertido);
+  border-radius: var(--raio-p);
+}
+.pular:focus {
+  top: var(--esp-2);
+}
+.topo {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda);
+  padding-top: calc(var(--esp-3) + env(safe-area-inset-top, 0px));
+}
+.area {
+  font-weight: 700;
+  color: var(--cor-texto-suave);
+  padding-left: var(--esp-3);
+  border-left: 1px solid var(--cor-borda);
+}
+.seletor {
+  min-width: 220px;
+}
+.seletor > div {
+  margin-bottom: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.usuario {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.nome {
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+}
+.corpo {
+  flex: 1;
+  display: flex;
+  width: 100%;
+  max-width: var(--largura-conteudo);
+  margin: 0 auto;
+}
+.menu {
+  width: 232px;
+  flex-shrink: 0;
+  padding: var(--esp-4) var(--esp-3);
+}
+.menu ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.link {
+  display: block;
+  padding: 10px var(--esp-3);
+  border-radius: var(--raio-p);
+  color: var(--cor-texto);
+  text-decoration: none;
+  font-weight: 500;
+}
+.link:hover {
+  background: var(--cor-primaria-suave);
+}
+.ativo {
+  background: var(--cor-primaria);
+  color: var(--cor-texto-invertido);
+}
+.ativo:hover {
+  background: var(--cor-primaria-escura);
+}
+.conteudo {
+  flex: 1;
+  min-width: 0;
+  padding: var(--esp-5) var(--esp-4) var(--esp-7);
+  outline: none;
+}
+@media (max-width: 800px) {
+  .corpo {
+    flex-direction: column;
+  }
+  .menu {
+    width: 100%;
+    padding: var(--esp-2) var(--esp-3);
+    overflow-x: auto;
+    border-bottom: 1px solid var(--cor-borda);
+    background: var(--cor-superficie);
+  }
+  .menu ul {
+    flex-direction: row;
+  }
+  .link {
+    white-space: nowrap;
+  }
+  .nome {
+    display: none;
+  }
+  .seletor {
+    order: 3;
+    width: 100%;
+  }
+}

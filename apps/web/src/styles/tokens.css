@@ -1,16 +1,68 @@
-/* Tokens da marca Kondify (Onda 0). O design system completo é da tarefa A4.
-   Sem fontes externas (regra do projeto): pilha de fontes do sistema. */
+/* Tokens do design system do Kondify (A4). Cores da marca: primária #23336B, destaque #17A673.
+   Sem fontes externas (regra do projeto): pilha de fontes do sistema, nada de CDN.
+   Os componentes de src/ui usam só estas variáveis (CSS Modules), nada de estilo inline. */
 :root {
+  /* marca */
   --cor-primaria: #23336b;
+  --cor-primaria-escura: #18244d;
   --cor-primaria-clara: #3d52a0;
+  --cor-primaria-suave: #e8ebf6;
   --cor-destaque: #17a673;
+  --cor-destaque-escura: #0f7d56;
+  --cor-destaque-suave: #e3f6ee;
+
+  /* neutros */
   --cor-fundo: #f6f7fb;
   --cor-superficie: #ffffff;
+  --cor-superficie-2: #f0f2f8;
   --cor-texto: #1b2233;
   --cor-texto-suave: #5a6478;
+  --cor-texto-invertido: #ffffff;
   --cor-borda: #dfe3ee;
-  --cor-erro: #c0392b;
+  --cor-borda-forte: #b9c0d4;
+
+  /* estados (contraste AA sobre o fundo claro) */
+  --cor-erro: #b42318;
+  --cor-erro-suave: #fdecea;
+  --cor-alerta: #8a5a00;
+  --cor-alerta-suave: #fff4d6;
+  --cor-sucesso: #0f7d56;
+  --cor-sucesso-suave: #e3f6ee;
+  --cor-info: #2b4aa8;
+  --cor-info-suave: #e8eefc;
+  --cor-foco: #3d7bf7;
+
+  /* forma */
   --raio: 14px;
+  --raio-p: 8px;
+  --raio-pilula: 999px;
   --sombra: 0 1px 2px rgb(27 34 51 / 6%), 0 4px 16px rgb(27 34 51 / 6%);
+  --sombra-alta: 0 8px 32px rgb(27 34 51 / 18%);
+
+  /* espaço */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 24px;
+  --esp-6: 32px;
+  --esp-7: 48px;
+
+  /* tipografia */
   --fonte: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fonte-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --texto-p: 0.875rem;
+  --texto-m: 1rem;
+  --texto-g: 1.25rem;
+  --texto-xg: 1.75rem;
+
+  --altura-controle: 44px; /* alvo de toque mínimo */
+  --largura-conteudo: 1120px;
+  --duracao: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duracao: 0ms;
+  }
 }

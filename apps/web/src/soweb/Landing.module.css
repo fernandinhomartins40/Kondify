@@ -1,0 +1,26 @@
+.heroi h1 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  margin: var(--esp-6) 0 var(--esp-3);
+}
+.heroi p {
+  font-size: 1.1rem;
+  color: var(--cor-texto-suave);
+  max-width: 640px;
+}
+.acoes {
+  display: flex;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-top: var(--esp-5);
+}
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--esp-4);
+  margin-top: var(--esp-6);
+}
+.cartoes p {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}

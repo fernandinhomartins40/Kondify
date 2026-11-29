@@ -1,0 +1,21 @@
+.pagina {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: var(--esp-5) var(--esp-4) var(--esp-7);
+  padding-top: calc(var(--esp-5) + env(safe-area-inset-top, 0px));
+}
+.topo {
+  margin-bottom: var(--esp-6);
+}
+.rodape {
+  margin-top: var(--esp-6);
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+  display: flex;
+  gap: var(--esp-4);
+  flex-wrap: wrap;
+}
+.codigo {
+  font-family: var(--fonte-mono);
+  word-break: break-all;
+}

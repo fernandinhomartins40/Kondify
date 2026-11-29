@@ -1,0 +1,12 @@
+.faixa {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-4);
+  background: var(--cor-alerta-suave);
+  color: var(--cor-alerta);
+  font-size: var(--texto-p);
+  font-weight: 600;
+  text-align: center;
+}

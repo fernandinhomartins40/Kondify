@@ -1,0 +1,29 @@
+.carregando {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-3);
+  padding: var(--esp-6) var(--esp-4);
+  color: var(--cor-texto-suave);
+}
+.telaCheia {
+  min-height: 60vh;
+}
+.giro {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--cor-primaria-suave);
+  border-top-color: var(--cor-primaria);
+  border-radius: 50%;
+  animation: girar 0.9s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giro {
+    animation-duration: 3s;
+  }
+}

@@ -1,0 +1,23 @@
+.cartao {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: var(--esp-5);
+}
+.cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-3);
+}
+.titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.acoes {
+  display: flex;
+  gap: var(--esp-2);
+}

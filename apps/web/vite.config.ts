@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
 import { condicoesCliente, condicoesServidor } from '../../vitest.shared';
 
 /**
@@ -15,7 +16,22 @@ export default defineConfig(({ mode }) => {
   const app = mode === 'app';
   return {
     define: { __APP_NATIVO__: JSON.stringify(app) },
-    resolve: { conditions: condicoesCliente },
+    resolve: {
+      conditions: condicoesCliente,
+      // App nativo: as rotas e destinos só do site viram stubs (não entram no bundle das lojas).
+      alias: app
+        ? [
+            {
+              find: /^(.*)\/soweb\/rotas$/,
+              replacement: fileURLToPath(new URL('./src/soweb/rotas.app.tsx', import.meta.url)),
+            },
+            {
+              find: /^(.*)\/soweb\/destinos$/,
+              replacement: fileURLToPath(new URL('./src/soweb/destinos.app.tsx', import.meta.url)),
+            },
+          ]
+        : [],
+    },
     ssr: { resolve: { conditions: condicoesServidor, externalConditions: ['@kondify/source'] } },
     plugins: [
       react(),

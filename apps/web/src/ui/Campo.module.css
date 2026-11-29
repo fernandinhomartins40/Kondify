@@ -1,0 +1,84 @@
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-1);
+  margin-bottom: var(--esp-4);
+}
+.rotulo {
+  font-weight: 600;
+  font-size: var(--texto-p);
+}
+.opcional {
+  font-weight: 400;
+  color: var(--cor-texto-suave);
+}
+.caixa {
+  display: flex;
+  align-items: center;
+  background: var(--cor-superficie);
+  border: 1.5px solid var(--cor-borda-forte);
+  border-radius: var(--raio-p);
+  min-height: var(--altura-controle);
+  transition: border-color var(--duracao);
+}
+.caixa:focus-within {
+  border-color: var(--cor-primaria);
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 1px;
+}
+.comErro {
+  border-color: var(--cor-erro);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 10px var(--esp-3);
+  font-size: var(--texto-m);
+  outline: none;
+}
+select.input {
+  appearance: auto;
+  cursor: pointer;
+}
+.olho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--altura-controle);
+  height: var(--altura-controle);
+  border: 0;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+}
+.ajuda {
+  margin: 0;
+  font-size: var(--texto-p);
+  color: var(--cor-texto-suave);
+}
+.erro {
+  display: flex;
+  gap: var(--esp-1);
+  align-items: flex-start;
+  margin: 0;
+  font-size: var(--texto-p);
+  color: var(--cor-erro);
+}
+.marcacao {
+  display: flex;
+  gap: var(--esp-3);
+  align-items: flex-start;
+  margin-bottom: var(--esp-4);
+}
+.marcacao input {
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--cor-primaria);
+  flex-shrink: 0;
+}
+.marcacao label {
+  font-size: var(--texto-p);
+}

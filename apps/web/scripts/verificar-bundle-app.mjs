@@ -17,12 +17,28 @@ function arquivos(dir) {
   });
 }
 
+/**
+ * O registro `ROTAS` de @kondify/shared/api (contratos da API, usado pelo cliente HTTP) entra
+ * inteiro no bundle, com os caminhos da API como `caminho:"/super/..."`. Isso não é tela nem
+ * rota da interface (D31): só essas ocorrências são ignoradas; qualquer outra (path, to,
+ * Navigate, href) reprova o build.
+ */
+const CONTRATO_API = /caminho:\s*$/;
+
 const achados = [];
 for (const arq of arquivos(raiz).filter((a) => /\.(js|html|css)$/.test(a))) {
   const texto = readFileSync(arq, 'utf8');
-  for (const r of PROIBIDAS)
-    if (texto.includes(`"${r}`) || texto.includes(`'${r}`) || texto.includes(`\`${r}`))
-      achados.push(`${r} em ${arq}`);
+  for (const r of PROIBIDAS) {
+    for (const aspas of ['"', "'", '`']) {
+      let i = texto.indexOf(aspas + r);
+      while (i !== -1) {
+        if (!CONTRATO_API.test(texto.slice(Math.max(0, i - 20), i))) {
+          achados.push(`${r} em ${arq}: …${texto.slice(Math.max(0, i - 40), i + 40)}…`);
+        }
+        i = texto.indexOf(aspas + r, i + 1);
+      }
+    }
+  }
 }
 if (achados.length) {
   console.error(

@@ -1,0 +1,10 @@
+.valor {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.positivo {
+  color: var(--cor-sucesso);
+}
+.negativo {
+  color: var(--cor-erro);
+}

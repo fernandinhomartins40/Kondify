@@ -1,0 +1,13 @@
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--cor-primaria);
+  text-decoration: none;
+}
+.marca img {
+  width: 32px;
+  height: 32px;
+}
