@@ -1,0 +1,113 @@
+# Regras próprias do Semgrep (plano §9.2). Rodam no job `seguranca` com --severity ERROR.
+# Exceção pontual: comentário `// nosemgrep: <id> -- motivo` na linha, nunca sem motivo.
+rules:
+  - id: kondify-sql-raw-concatenado
+    message: >-
+      SQL montado por concatenação/interpolação em sql.raw ou .unsafe. Use o template `sql`
+      do Drizzle com parâmetros (plano §9.1.3).
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      exclude: ["**/*.test.ts", "**/test/**"]
+    pattern-either:
+      - pattern: 'sql.raw(`...${$X}...`)'
+      - pattern: sql.raw($A + $B)
+      - pattern: '$DB.unsafe(`...${$X}...`)'
+      - pattern: $DB.unsafe($A + $B)
+      - pattern: '$DB.execute(`...${$X}...`)'
+      - pattern: '$DB.query(`...${$X}...`)'
+
+  - id: kondify-like-cpf
+    message: Busca por CPF só por igualdade de hash (lição R1-11). Nunca LIKE/ILIKE.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      # SQL cru: coluna cpf* seguida de LIKE/ILIKE.
+      - pattern-regex: (?i)\bcpf\w*["`]?\s+i?like\b
+      # Drizzle: like(tabela.cpf..., ...) / ilike(...).
+      - pattern-regex: (?i)\bi?like\s*\(\s*[\w.]*cpf
+
+  - id: kondify-log-corpo-ou-cabecalho
+    message: >-
+      Log com corpo ou cabeçalhos da requisição vaza senha, token, cookie e CPF
+      (PRD §14.10). Logue só campos específicos e não sensíveis.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: console.$F(..., $REQ.body, ...)
+      - pattern: console.$F(..., $REQ.headers, ...)
+      - pattern: '$LOG.$F({..., body: $REQ.body, ...}, ...)'
+      - pattern: '$LOG.$F({..., headers: $REQ.headers, ...}, ...)'
+      - pattern: $LOG.$F($REQ.body, ...)
+      - pattern: $LOG.$F($REQ.headers, ...)
+
+  - id: kondify-rota-sem-guarda
+    message: >-
+      Rota registrada direto no Fastify, fora do registro `ROTAS` (que exige guarda,
+      plano §9.1.1). Declare a rota em packages/shared/src/api/rotas.ts e registre pelo
+      registrador.
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include: ["apps/api/src/**"]
+      exclude: ["apps/api/src/http/registrar.ts"]
+    pattern-either:
+      - pattern: $APP.get($PATH, ...)
+      - pattern: $APP.post($PATH, ...)
+      - pattern: $APP.put($PATH, ...)
+      - pattern: $APP.patch($PATH, ...)
+      - pattern: $APP.delete($PATH, ...)
+      - pattern: '$APP.route({..., url: $URL, ...})'
+
+  - id: kondify-math-random
+    message: Math.random não é criptograficamente seguro. Use crypto.randomBytes/randomUUID.
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["apps/*/src/**", "packages/*/src/**"]
+      exclude: ["**/*.test.ts", "**/*.test.tsx"]
+    pattern: Math.random()
+
+  - id: kondify-parsefloat-dinheiro
+    message: >-
+      parseFloat ou multiplicação por 100 sobre número decimal perde centavos. Dinheiro é sempre
+      centavos inteiros (lerReais/centavos de @kondify/shared, PRD §2.3).
+    severity: ERROR
+    languages: [typescript, javascript]
+    paths:
+      include: ["apps/*/src/**", "packages/*/src/**"]
+      exclude: ["**/*.test.ts", "**/*.test.tsx"]
+    pattern-either:
+      - pattern: parseFloat(...)
+      - pattern: Number.parseFloat(...)
+      - pattern: Math.round(Number($X) * 100)
+      - pattern: Number($X) * 100
+
+  - id: kondify-ssrf-url-da-entrada
+    message: >-
+      Chamada HTTP de saída com URL vinda da requisição (SSRF, plano §9.1.9). Só hosts
+      em allowlist por integração.
+    severity: ERROR
+    languages: [typescript, javascript]
+    mode: taint
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+      - pattern: $REQ.params
+      - pattern: $CTX.corpo
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($URL, ...)
+              - pattern: request($URL, ...)
+              - pattern: undici.request($URL, ...)
+              - pattern: undici.fetch($URL, ...)
+          - focus-metavariable: $URL
+
+  - id: kondify-date-em-sql
+    message: >-
+      Date solto em SQL cru quebra no postgres.js (lição A-02 do Fuse Aprova). Use
+      dataSql(d) de @kondify/db.
+    severity: ERROR
+    languages: [typescript]
+    pattern-regex: 'sql`[^`]*\$\{\s*new Date\('

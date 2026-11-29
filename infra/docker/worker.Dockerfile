@@ -1,0 +1,88 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+# Kondify: imagem do worker (node-cron + fila no Postgres + backup)
+#
+# Além do Node, traz:
+#   - postgresql-client-16 (pg_dump/pg_restore na MESMA versão major do servidor;
+#     o Debian bookworm só tem a 15, por isso o repositório oficial PGDG);
+#   - age (backup cifrado com a chave pública do dono, lição R1-14);
+#   - infra/backup/*.sh em /app/infra/backup (job das 04:15, BACKUP_SCRIPT).
+# Runtime sem devDependencies (`pnpm deploy --prod`, plano §10.2).
+# =============================================================================
+
+ARG NODE_IMAGE=node:24-bookworm-slim
+
+FROM ${NODE_IMAGE} AS base
+ENV PNPM_HOME=/pnpm \
+    COREPACK_HOME=/opt/corepack \
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    TZ=America/Sao_Paulo \
+    CI=1
+ENV PATH=${PNPM_HOME}:${PATH}
+RUN corepack enable && mkdir -p "${COREPACK_HOME}" "${PNPM_HOME}"
+WORKDIR /app
+
+FROM base AS prune
+ARG APP_DIR=apps/worker
+RUN --mount=type=cache,id=npm,target=/root/.npm npm install -g turbo@2.5.8
+COPY . .
+RUN APP_NAME="$(node -p "require('./${APP_DIR}/package.json').name")" \
+ && turbo prune "${APP_NAME}" --docker \
+ && for f in .npmrc tsconfig.base.json vitest.shared.ts; do \
+      if [ -f "$f" ]; then cp "$f" out/json/ && cp "$f" out/full/; fi; \
+    done
+
+FROM base AS build
+ARG APP_DIR=apps/worker
+COPY --from=prune /app/out/json/ ./
+COPY --from=prune /app/out/pnpm-lock.yaml ./pnpm-lock.yaml
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --store-dir /pnpm/store
+COPY --from=prune /app/out/full/ ./
+RUN APP_NAME="$(node -p "require('./${APP_DIR}/package.json').name")" \
+ && pnpm turbo run build --filter="${APP_NAME}..." \
+ && test -f "${APP_DIR}/dist/index.js"
+# PGlite é só de dev/teste (D13): sai da imagem.
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    APP_NAME="$(node -p "require('./${APP_DIR}/package.json').name")" \
+ && pnpm --filter "${APP_NAME}" deploy --prod --legacy --store-dir /pnpm/store /out \
+ && rm -rf /out/node_modules/.pnpm/@electric-sql+pglite@* \
+ && test -f /out/dist/index.js
+
+FROM ${NODE_IMAGE} AS runtime
+ARG PG_MAJOR=16
+LABEL com.kondify.projeto="kondify" \
+      org.opencontainers.image.title="kondify-worker" \
+      org.opencontainers.image.description="Kondify: jobs (node-cron), fila no Postgres e backup cifrado"
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl gnupg tzdata age util-linux \
+ && install -d /usr/share/postgresql-common/pgdg \
+ && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+      https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+ && . /etc/os-release \
+ && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+      > /etc/apt/sources.list.d/pgdg.list \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends "postgresql-client-${PG_MAJOR}" \
+ && apt-get purge -y --auto-remove gnupg curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && pg_dump --version && age --version
+
+ENV NODE_ENV=production \
+    TZ=America/Sao_Paulo \
+    ARQUIVOS_DIR=/srv/app/arquivos \
+    BACKUP_DIR=/srv/app/backups \
+    BACKUP_SCRIPT=/app/infra/backup/backup.sh
+
+COPY --from=build --chown=root:root /out /app
+COPY --chown=root:root infra/backup /app/infra/backup
+RUN chmod 0755 /app/infra/backup/*.sh \
+ && sed -i 's/\r$//' /app/infra/backup/*.sh \
+ && mkdir -p /srv/app/arquivos /srv/app/backups \
+ && chown -R node:node /srv/app
+
+USER node
+WORKDIR /app
+ARG APP_VERSION=desenvolvimento
+ENV APP_VERSION=${APP_VERSION}
+CMD ["node", "dist/index.js"]

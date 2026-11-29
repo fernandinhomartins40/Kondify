@@ -1,0 +1,32 @@
+# Ignore usado SOMENTE pelo build de infra/docker/web.Dockerfile (BuildKit).
+.git
+.github
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+**/playwright-report
+**/test-results
+**/*.log
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+apps/web/capturas
+e2e/relatorio-visual
+e2e/testes/__capturas__
+
+# Da infra, a imagem web só precisa da configuração do nginx.
+infra/*
+!infra/nginx
+deploy
+srv
+
+# App nativo (projetos Android/iOS) não entra nas imagens.
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/assets
+docs

@@ -1,0 +1,13 @@
+# gitleaks (plano §9.2): regras padrão + exceções só para valores públicos ou de teste.
+title = "Kondify"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Arquivos sem segredo real"
+paths = [
+  '''pnpm-lock\.yaml''',
+  '''\.github/vps_known_hosts''',
+  '''apps/mobile/android/gradle/wrapper/gradle-wrapper\.jar''',
+]

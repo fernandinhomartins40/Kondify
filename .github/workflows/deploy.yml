@@ -1,0 +1,600 @@
+# =============================================================================
+# Kondify: workflow ÚNICO (testes, segurança, imagens, nginx/HTTPS, deploy e rollback)
+# Copiado do Fuse Aprova (plano §8) com o job `seguranca` (plano §9.2).
+#
+# push na main:
+#   migrações + testes + segurança + E2E (em paralelo)
+#     -> build api | build worker | build web  (3 jobs SIMULTÂNEOS, GHCR por digest,
+#        Trivy na imagem antes de liberar o deploy)
+#     -> host (nginx do host + HTTPS, idempotente; em paralelo com os builds)
+#     -> deploy na VPS (só puxa as imagens prontas; nada é compilado na VPS)
+#     -> verificação pública
+# pull request:  migrações, testes, segurança e E2E (nada de imagem nem VPS)
+# manual (Run workflow):
+#   acao=deploy    o mesmo fluxo do push
+#   acao=rollback  volta para as imagens sha-<commit> já no GHCR, sem testes,
+#                  sem build e sem migração (SKIP_MIGRATIONS=1)
+#
+# Única secret: DEPLOY_SSH_KEY (a MESMA chave privada de deploy do Fuse Aprova, plano
+# §2.3; a chave de host fica fixada em .github/vps_known_hosts, mesma VPS). O login no GHCR
+# usa o GITHUB_TOKEN automático (packages: write no build, read na VPS).
+# Passo a passo do dono: docs/DEPLOY.md
+# =============================================================================
+name: Kondify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: deploy (fluxo completo) ou rollback (voltar para um commit anterior)
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      commit:
+        description: "Só no rollback: SHA completo (40 caracteres) do commit para onde voltar"
+        type: string
+        default: ''
+      email:
+        description: E-mail do Let's Encrypt (avisos de expiração do certificado)
+        type: string
+        default: fuseagencia1515@gmail.com
+
+permissions:
+  contents: read
+
+# Um deploy nunca é cancelado no meio (cancelar durante migração ou backup
+# deixaria a VPS num estado intermediário): só os PRs cancelam a execução anterior.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('kondify-pr-{0}', github.event.pull_request.number) || 'kondify-producao' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  VPS_HOST: 72.60.10.112
+  VPS_USUARIO: root
+  # Impressão da chave ed25519 do host. Se a VPS for reinstalada, confira no
+  # console da Hostinger (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub).
+  VPS_HOST_FINGERPRINT: SHA256:6ZU1oyYcSKKrodyE2uYKme3ciSkCWFxfniTKCGn7NW8
+  DIR_REMOTO: /root/kondify/deploy
+  IMAGEM_PREFIXO: ghcr.io/fernandinhomartins40/kondify
+  DOMINIO: www.kondify.com.br
+  DOMINIO_APEX: kondify.com.br
+  # E-mail do certbot: o do Run workflow ou, no push, o padrão.
+  CERTBOT_EMAIL: ${{ inputs.email || 'fuseagencia1515@gmail.com' }}
+  TZ: America/Sao_Paulo
+  # Ferramentas de segurança (plano §9.2), em versões fixas.
+  GITLEAKS_IMAGEM: zricethezav/gitleaks:v8.28.0
+  SEMGREP_IMAGEM: semgrep/semgrep:1.140.0
+  TRIVY_IMAGEM: aquasec/trivy:0.67.2
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Migração já versionada é imutável: o banco de produção já a aplicou, e
+  # editar/remover o arquivo deixaria o histórico do Drizzle divergente.
+  # Só são aceitos arquivos NOVOS em packages/db/drizzle/ (e o _journal.json
+  # crescendo no fim). Válvula: "[migracao-revertida]" na mensagem do commit.
+  migracoes:
+    name: Migrações imutáveis
+    if: inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Conferir que nenhuma migração versionada mudou
+        env:
+          EVENTO: ${{ github.event_name }}
+          ANTES: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          PASTA=packages/db/drizzle
+          JOURNAL="$PASTA/meta/_journal.json"
+
+          if [ "$EVENTO" = pull_request ]; then
+            BASE="$(git merge-base "origin/$BASE_REF" HEAD)"
+          elif [ "$EVENTO" = push ] && [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]] && git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            BASE="$ANTES"
+          elif git rev-parse -q --verify HEAD^ >/dev/null; then
+            echo "::notice::Sem commit anterior do push (primeiro push, force-push ou execução manual): comparo com HEAD^."
+            BASE="$(git rev-parse HEAD^)"
+          else
+            echo "Primeiro commit do repositório: nada a comparar."
+            exit 0
+          fi
+          echo "comparando $BASE..HEAD em $PASTA"
+
+          problemas="$(git diff --no-renames --name-status "$BASE" HEAD -- "$PASTA" \
+                       | awk -v j="$JOURNAL" '$1 != "A" && !($1 == "M" && $2 == j)' || true)"
+
+          # O _journal.json só pode CRESCER: as entradas antigas continuam iguais.
+          if git cat-file -e "$BASE:$JOURNAL" 2>/dev/null; then
+            if [ ! -f "$JOURNAL" ]; then
+              problemas="$problemas"$'\n'"D	$JOURNAL"
+            elif ! git show "$BASE:$JOURNAL" | node -e '
+                   const fs = require("fs");
+                   const a = JSON.parse(fs.readFileSync(0, "utf8")).entries;
+                   const b = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).entries;
+                   process.exit(JSON.stringify(a) === JSON.stringify(b.slice(0, a.length)) ? 0 : 1);
+                 ' "$JOURNAL"; then
+              problemas="$problemas"$'\n'"M	$JOURNAL (entradas antigas alteradas ou removidas)"
+            fi
+          fi
+          problemas="$(printf '%s\n' "$problemas" | sed '/^$/d')"
+
+          if [ -z "$problemas" ]; then
+            echo "ok: só migrações novas."
+            exit 0
+          fi
+          echo "Migrações já versionadas foram alteradas ou removidas:"
+          printf '  %s\n' "$problemas"
+          if git log --format=%B "$BASE..HEAD" | grep -qF '[migracao-revertida]'; then
+            echo "::warning title=Migração alterada::Liberado pela válvula [migracao-revertida]. Garanta que o banco de produção foi ajustado à mão."
+            exit 0
+          fi
+          echo "::error title=Migração alterada::Não edite nem apague migrações já versionadas: gere uma migração NOVA (pnpm db:generate). Se for mesmo intencional (ex.: revert de uma migração que nunca chegou à produção), coloque [migracao-revertida] na mensagem do commit."
+          exit 1
+
+  # ---------------------------------------------------------------------------
+  testes:
+    name: Lint, tipos e testes
+    if: inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Postgres 16 real (a mesma versão da VPS) para a 2ª rodada da API e do worker.
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: kondify
+          POSTGRES_PASSWORD: kondify
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kondify"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # Versão do pnpm vem do campo packageManager do package.json da raiz.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      # Os testes de banco usam PGlite (Postgres em WebAssembly).
+      - name: Testes
+        run: pnpm test
+
+      # PGlite aceita coisas que o postgres.js de produção recusa (Date solto em sql cru,
+      # lição R5-05 do Fuse Aprova): banco, API e worker rodam de novo num Postgres 16 real
+      # (inclui RLS e papéis kondify_aplicacao/kondify_plataforma), um banco novo por arquivo.
+      - name: Testes do banco, da API e do worker no Postgres real
+        env:
+          TESTE_DATABASE_URL: postgres://kondify:kondify@localhost:5432/postgres
+        run: |
+          pnpm --filter @kondify/db test
+          pnpm --filter @kondify/api test
+          pnpm --filter @kondify/worker test
+
+      - name: Cobertura de packages/shared (100% de linhas, PRD §19)
+        run: pnpm --filter @kondify/shared cobertura
+
+      - name: Build do app nativo sem rotas proibidas (PRD §19)
+        run: pnpm --filter @kondify/web build:app
+
+  # ---------------------------------------------------------------------------
+  # Plano §9.2: gates de segurança. Roda em paralelo com os testes; o build depende dele.
+  seguranca:
+    name: Segurança (gitleaks, audit, Semgrep, Trivy config)
+    if: inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Segredos no histórico inteiro e no diff (qualquer achado falha).
+      - name: gitleaks
+        run: |
+          # --user: o git do container aceita o repositório (mesmo dono, sem "dubious ownership").
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo "$GITLEAKS_IMAGEM" \
+            git --redact --no-banner --config /repo/.gitleaks.toml -v /repo
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # Dependências de produção: high/critical sem exceção documentada em docs/SEGURANCA.md.
+      - name: pnpm audit (produção)
+        run: pnpm audit --prod --audit-level high
+
+      # Regras da comunidade + regras próprias em .semgrep/ (falha em severidade ERROR).
+      - name: Semgrep
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src "$SEMGREP_IMAGEM" semgrep scan \
+            --config p/typescript --config p/nodejs --config p/owasp-top-ten --config p/secrets \
+            --config /src/.semgrep/ --severity ERROR --error --metrics off \
+            --exclude node_modules --exclude 'apps/mobile/android' --exclude 'apps/mobile/ios'
+
+      # Más configurações em Dockerfiles e compose (HIGH/CRITICAL).
+      - name: Trivy (config)
+        run: |
+          docker run --rm -v "$PWD:/src" "$TRIVY_IMAGEM" config --severity HIGH,CRITICAL --exit-code 1 /src/infra /src/deploy
+
+  # ---------------------------------------------------------------------------
+  # Playwright com a API real (PGlite em memória, adaptador bancário simulado). Roda em paralelo
+  # com os builds e segura só o deploy: nada vai para a VPS sem o E2E verde.
+  e2e:
+    name: E2E (Playwright)
+    if: inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      # Navegador na versão do @playwright/test do pacote e2e (com as libs do
+      # sistema). O `--filter` garante o binário do próprio pacote e2e.
+      - name: Instalar o Chromium do Playwright
+        run: pnpm --filter @kondify/e2e exec playwright install --with-deps chromium
+
+      - name: pnpm e2e
+        run: pnpm e2e
+
+      - name: Relatório do Playwright
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # Um job por imagem, SIMULTÂNEOS (matrix): cada um no seu runner, com o seu
+  # cache do Actions. O build acontece aqui no GitHub; a VPS só faz pull.
+  # O `source` liga o pacote do GHCR a este repositório (o GITHUB_TOKEN da VPS
+  # consegue ler) e o rótulo do projeto deixa o deploy.sh limpar só as imagens
+  # do Kondify. O Trivy confere a imagem publicada: com CVE HIGH/CRITICAL corrigível,
+  # o job falha e o deploy não acontece.
+  build:
+    name: Build ${{ matrix.imagem }}
+    needs: [migracoes, testes, seguranca]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        imagem: [api, worker, web]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Contato de suporte embutido no bundle da web (não é segredo): variáveis
+      # do repositório (Settings > Secrets and variables > Actions > Variables),
+      # opcionais. Vazias, a PWA usa o e-mail padrão e esconde o WhatsApp.
+      # Nas imagens api e worker esses build-args são ignorados.
+      - name: Build e push (${{ matrix.imagem }})
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/${{ matrix.imagem }}.Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            VITE_SUPORTE_WHATSAPP=${{ vars.VITE_SUPORTE_WHATSAPP }}
+            VITE_SUPORTE_EMAIL=${{ vars.VITE_SUPORTE_EMAIL }}
+            APP_VERSION=${{ github.sha }}
+          tags: |
+            ${{ env.IMAGEM_PREFIXO }}-${{ matrix.imagem }}:sha-${{ github.sha }}
+            ${{ env.IMAGEM_PREFIXO }}-${{ matrix.imagem }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            com.kondify.projeto=kondify
+          cache-from: type=gha,scope=kondify-${{ matrix.imagem }}
+          cache-to: type=gha,mode=max,scope=kondify-${{ matrix.imagem }}
+
+      - name: Conferir o digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest inválido: '$DIGEST'"; exit 1; }
+          echo "${{ matrix.imagem }}: $IMAGEM_PREFIXO-${{ matrix.imagem }}@$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Plano §9.2: CVEs HIGH/CRITICAL com correção disponível barram o deploy.
+      - name: Trivy (imagem ${{ matrix.imagem }})
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          docker run --rm -e TRIVY_USERNAME -e TRIVY_PASSWORD -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" \
+            "$TRIVY_IMAGEM" image --no-progress --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 \
+            "$IMAGEM_PREFIXO-${{ matrix.imagem }}@$DIGEST"
+
+  # ---------------------------------------------------------------------------
+  # Saídas de matrix não são confiáveis por imagem; o deploy resolve as
+  # imagens pela tag sha-<commit> (recém-publicada pelo build ou, no rollback,
+  # de um commit anterior) e fixa por DIGEST.
+  imagens:
+    name: Imagens por digest
+    needs: [build]
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      api: ${{ steps.refs.outputs.api }}
+      web: ${{ steps.refs.outputs.web }}
+      worker: ${{ steps.refs.outputs.worker }}
+    steps:
+      - name: Qual commit
+        id: commit
+        env:
+          ACAO: ${{ inputs.acao }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if [ "$ACAO" = rollback ]; then
+            [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no rollback, informe o SHA completo, 40 caracteres hexadecimais minúsculos (git log --format=%H)"; exit 1; }
+            echo "sha=$COMMIT" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Achar as imagens sha-<commit> por digest
+        id: refs
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          for nome in api web worker; do
+            tag="$IMAGEM_PREFIXO-$nome:sha-$SHA"
+            if ! digest="$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r '.digest')"; then
+              echo "::error::não achei $tag no GHCR (esse commit passou pelo build?)"
+              exit 1
+            fi
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest inválido para $tag: '$digest'"; exit 1; }
+            echo "$nome=$IMAGEM_PREFIXO-$nome@$digest" | tee -a "$GITHUB_OUTPUT"
+          done
+
+  # ---------------------------------------------------------------------------
+  # nginx do HOST + HTTPS, em todo deploy (idempotente): instala o que faltar,
+  # só reescreve o site quando o modelo muda (nginx -t antes de recarregar) e o
+  # certbot só reemite perto de expirar. Não mexe em sites de outros domínios,
+  # no sshd nem em outros containers. Roda em paralelo com os builds.
+  host:
+    name: nginx do host e HTTPS
+    needs: [migracoes, testes, seguranca]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Validar o e-mail
+        run: |
+          set -euo pipefail
+          [[ "$CERTBOT_EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "::error::e-mail inválido"; exit 1; }
+
+      - uses: actions/checkout@v5
+
+      - name: Preparar SSH (chave de deploy + chave de host fixada)
+        uses: ./.github/actions/preparar-ssh
+        with:
+          host: ${{ env.VPS_HOST }}
+          usuario: ${{ env.VPS_USUARIO }}
+          impressao: ${{ env.VPS_HOST_FINGERPRINT }}
+          chave: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      # tar pelo ssh (e não rsync): numa VPS nova o rsync ainda não existe;
+      # é este script que o instala. Só estes arquivos são escritos.
+      - name: Enviar setup-host.sh e o site do nginx
+        run: |
+          set -euo pipefail
+          sed -i 's/\r$//' deploy/setup-host.sh deploy/nginx-host/*
+          tar -C deploy -cf - setup-host.sh nginx-host \
+            | ssh vps "mkdir -p '$DIR_REMOTO' && tar -C '$DIR_REMOTO' --no-same-owner -xf - && chmod 755 '$DIR_REMOTO/setup-host.sh'"
+
+      # O e-mail já foi validado acima (só caracteres seguros).
+      - name: Rodar setup-host.sh
+        run: ssh vps "bash '$DIR_REMOTO/setup-host.sh' --email '$CERTBOT_EMAIL'"
+
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy na VPS
+    needs: [imagens, host, e2e]
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: producao
+      url: https://www.kondify.com.br
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Conferir que as imagens vêm por digest
+        env:
+          API: ${{ needs.imagens.outputs.api }}
+          WEB: ${{ needs.imagens.outputs.web }}
+          WORKER: ${{ needs.imagens.outputs.worker }}
+        run: |
+          set -euo pipefail
+          checar() {
+            [[ "$2" =~ ^ghcr\.io/fernandinhomartins40/kondify-$1@sha256:[0-9a-f]{64}$ ]] \
+              || { echo "::error::imagem $1 não está por digest: '$2'"; exit 1; }
+          }
+          checar api "$API"; checar web "$WEB"; checar worker "$WORKER"
+          echo "ok: api, web e worker por digest"
+
+      - name: Preparar SSH (chave de deploy + chave de host fixada)
+        uses: ./.github/actions/preparar-ssh
+        with:
+          host: ${{ env.VPS_HOST }}
+          usuario: ${{ env.VPS_USUARIO }}
+          impressao: ${{ env.VPS_HOST_FINGERPRINT }}
+          chave: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      # O pacote é deploy/ + infra/backup (em backup/). O .env e o postgres.env da VPS
+      # nunca são enviados nem apagados (--exclude). No rollback o pacote também
+      # vai, do commit atual da main: o deploy.sh da main sabe voltar imagens.
+      - name: Montar o pacote da VPS
+        run: |
+          set -euo pipefail
+          PACOTE="$RUNNER_TEMP/pacote"
+          rm -rf "$PACOTE" && mkdir -p "$PACOTE/backup"
+          cp -a deploy/. "$PACOTE/"
+          cp -a infra/backup/. "$PACOTE/backup/"
+          find "$PACOTE" -name '*.sh' -exec sed -i 's/\r$//' {} + -exec chmod 755 {} +
+          (cd "$PACOTE" && find . -type f | sort)
+
+      - name: Enviar o pacote (rsync)
+        run: |
+          set -euo pipefail
+          if ! ssh vps "mkdir -p '$DIR_REMOTO' && command -v rsync >/dev/null"; then
+            echo "::error title=rsync ausente na VPS::O job 'nginx do host e HTTPS' instala o rsync; rode o fluxo completo (acao=deploy) antes do rollback."
+            exit 1
+          fi
+          rsync -az --delete --no-owner --no-group --exclude='.env*' --exclude='postgres.env' \
+            -e ssh "$RUNNER_TEMP/pacote/" "vps:$DIR_REMOTO/"
+
+      - name: Rodar deploy.sh na VPS
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          API: ${{ needs.imagens.outputs.api }}
+          WEB: ${{ needs.imagens.outputs.web }}
+          WORKER: ${{ needs.imagens.outputs.worker }}
+          SKIP: ${{ inputs.acao == 'rollback' && '1' || '0' }}
+          ROTULO: ${{ inputs.acao == 'rollback' && format('rollback-{0}', inputs.commit) || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_ACTOR" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "::error::actor inesperado"; exit 1; }
+          [[ "$ROTULO" =~ ^(rollback-)?[0-9a-f]{40}$ ]] || { echo "::error::commit inválido"; exit 1; }
+          # O token do GHCR vai pela ENTRADA PADRÃO (nunca na linha de comando);
+          # o deploy.sh faz login num DOCKER_CONFIG temporário e logout no trap.
+          printf '%s\n' "$GHCR_TOKEN" | ssh vps \
+            "cd '$DIR_REMOTO' && GHCR_LOGIN_STDIN=1 GHCR_USUARIO='$GITHUB_ACTOR' SKIP_MIGRATIONS='$SKIP' \
+             KONDIFY_API_IMAGE='$API' KONDIFY_WEB_IMAGE='$WEB' KONDIFY_WORKER_IMAGE='$WORKER' \
+             DEPLOY_COMMIT='$ROTULO' bash ./deploy.sh"
+
+  # ---------------------------------------------------------------------------
+  # De fora, como um morador. Se o DNS ainda não aponta para a VPS ou o HTTPS
+  # ainda não respondeu, só avisa. Se aponta, é rigoroso.
+  verificacao:
+    name: Verificação pública
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: DNS, HTTPS, saúde, cabeçalhos e 301 do apex
+        run: |
+          set -euo pipefail
+          resolve_para_vps() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u | grep -qx "$VPS_HOST"; }
+
+          if ! resolve_para_vps "$DOMINIO"; then
+            echo "::warning title=DNS::$DOMINIO ainda não resolve para $VPS_HOST. O deploy foi feito; a verificação pública fica para depois."
+            exit 0
+          fi
+          if ! curl -sS -o /dev/null --max-time 15 "https://$DOMINIO/"; then
+            echo "::warning title=HTTPS::$DOMINIO aponta para a VPS, mas o HTTPS não respondeu. Veja o log do job 'nginx do host e HTTPS'."
+            exit 0
+          fi
+
+          # A partir daqui é rigoroso.
+          ok=0
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 10 "https://$DOMINIO/api/saude" | jq -e '.ok == true' >/dev/null; then ok=1; break; fi
+            sleep 6
+          done
+          [ "$ok" = 1 ] || { echo "::error::https://$DOMINIO/api/saude não respondeu ok"; exit 1; }
+          echo "saúde ok"
+
+          cab="$(curl -fsS -D - -o "$RUNNER_TEMP/index.html" --max-time 15 "https://$DOMINIO/")"
+          grep -qi '^content-type: text/html' <<<"$cab" || { echo "::error::/ não é HTML"; exit 1; }
+          grep -qi "^content-security-policy: default-src 'self'" <<<"$cab" || { echo "::error::CSP ausente em /"; exit 1; }
+          grep -qi '^strict-transport-security:' <<<"$cab" || { echo "::error::HSTS ausente"; exit 1; }
+          grep -qi '^cache-control: no-cache' <<<"$cab" || { echo "::error::index.html deveria ser no-cache"; exit 1; }
+          grep -q 'id="root"' "$RUNNER_TEMP/index.html" || echo "::warning::index.html sem div#root (confira a PWA)"
+          for rota in /gestao /m; do
+            curl -fsS -o /dev/null --max-time 10 "https://$DOMINIO$rota" || { echo "::error::fallback SPA ($rota) falhou"; exit 1; }
+          done
+          curl -fsSI --max-time 10 "https://$DOMINIO/sw.js" | grep -qi '^cache-control: no-cache' \
+            || { echo "::error::sw.js deveria ser no-cache"; exit 1; }
+          echo "página, cabeçalhos e PWA ok"
+
+          if resolve_para_vps "$DOMINIO_APEX"; then
+            if r="$(curl -sS -o /dev/null --max-time 15 -w '%{http_code} %{redirect_url}' "https://$DOMINIO_APEX/")"; then
+              case "$r" in
+                "301 https://$DOMINIO/"*) echo "apex ok: $r" ;;
+                *) echo "::error::https://$DOMINIO_APEX/ deveria dar 301 para https://$DOMINIO/ (veio: $r)"; exit 1 ;;
+              esac
+            else
+              echo "::warning title=Apex::$DOMINIO_APEX resolve para a VPS, mas o HTTPS dele falhou. Veja o log do job 'nginx do host e HTTPS'."
+            fi
+          else
+            echo "apex $DOMINIO_APEX não aponta para a VPS: 301 não verificado."
+          fi

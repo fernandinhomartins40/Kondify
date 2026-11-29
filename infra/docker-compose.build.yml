@@ -1,0 +1,30 @@
+# =============================================================================
+# Override de BUILD LOCAL do Kondify (não vai para a VPS).
+#
+# Em produção as imagens vêm prontas do GHCR, por digest. Este arquivo só acrescenta
+# `build:` para gerar as mesmas imagens numa máquina com Docker, a partir da RAIZ:
+#
+#   export KONDIFY_API_IMAGE=kondify-api:local \
+#          KONDIFY_WORKER_IMAGE=kondify-worker:local \
+#          KONDIFY_WEB_IMAGE=kondify-web:local
+#   docker compose -f deploy/docker-compose.yml -f infra/docker-compose.build.yml build
+#
+# Os caminhos relativos são resolvidos a partir de deploy/ (pasta do primeiro arquivo),
+# por isso o contexto é `..` (a raiz do repositório).
+# =============================================================================
+
+services:
+  migrate:
+    build: &api-build
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+  api:
+    build: *api-build
+  worker:
+    build:
+      context: ..
+      dockerfile: infra/docker/worker.Dockerfile
+  nginx:
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile

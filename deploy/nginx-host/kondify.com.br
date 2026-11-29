@@ -1,0 +1,84 @@
+# =============================================================================
+# Site do nginx do HOST para o Kondify
+# (/etc/nginx/sites-available/kondify.com.br, link em sites-enabled)
+#
+# Instalado pelo deploy/setup-host.sh (job "nginx do host e HTTPS"). Depois de instalado,
+# o `certbot --nginx` acrescenta os blocos `listen 443 ssl` e o redirecionamento
+# HTTP -> HTTPS. Não edite na VPS: mude aqui no repositório e rode o workflow de novo.
+#
+# - www.kondify.com.br -> 127.0.0.1:3700 (container nginx do projeto kondify)
+# - kondify.com.br     -> 301 para https://www.kondify.com.br (bloco APEX só fica se o
+#                         apex resolver para esta VPS)
+#
+# Nomes de map/upstream com prefixo kondify_ para não colidir com outros sites da VPS.
+# =============================================================================
+
+map $http_upgrade $kondify_connection_upgrade {
+    default upgrade;
+    ""      "";
+}
+
+upstream kondify_app {
+    server 127.0.0.1:3700;
+    keepalive 16;
+}
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name www.kondify.com.br;
+
+    server_tokens off;
+    # Sem log de acesso: URLs de /recuperar/:token e /convite/:token não vão para log.
+    access_log off;
+
+    # Uploads: PDF até 15 MB (PRD §13.3); folga para o multipart.
+    client_max_body_size 20m;
+
+    # SSE da assembleia (plano §6.3): sem buffer e com timeout longo.
+    location ~ "^/api/assembleias/[0-9a-fA-F-]{36}/eventos$" {
+        proxy_pass http://kondify_app;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Real-Port $remote_port;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    location / {
+        proxy_pass http://kondify_app;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $kondify_connection_upgrade;
+        # SOBRESCREVE os cabeçalhos de IP com o IP real: o cliente não forja o IP do rate limit.
+        proxy_set_header X-Real-IP $remote_addr;
+        # Porta de origem: registro de acesso do Marco Civil (PRD §14.12).
+        proxy_set_header X-Real-Port $remote_port;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+        proxy_next_upstream off;
+    }
+}
+
+# >>> APEX
+server {
+    listen 80;
+    listen [::]:80;
+    server_name kondify.com.br;
+    server_tokens off;
+    access_log off;
+    return 301 https://www.kondify.com.br$request_uri;
+}
+# <<< APEX

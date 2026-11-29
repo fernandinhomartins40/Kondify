@@ -1,0 +1,238 @@
+# =============================================================================
+# Kondify: produção na VPS compartilhada (Docker Compose)
+#
+# Esta pasta (deploy/) é enviada por rsync pelo workflow para /root/kondify/deploy na VPS.
+# Lá ela tem também (nunca vão para o git; o rsync não os apaga):
+#   .env           variáveis e segredos da api/worker (deploy.sh cria e completa)
+#   postgres.env   só POSTGRES_* e DATABASE_URL_MIGRACAO (plano §10.4: gravar os digests no
+#                  .env não recria mais o postgres a cada deploy, achado R5-06)
+#   backup/        cópia de infra/backup/*.sh (montada pelo workflow)
+#
+# Imagens do GHCR por DIGEST (repo@sha256:...): KONDIFY_API_IMAGE, KONDIFY_WEB_IMAGE,
+# KONDIFY_WORKER_IMAGE (o deploy.sh grava as atuais no .env).
+#
+# Convivência com os outros projetos da VPS (fusai 3500, fuseaprova 3600 e outros):
+# - projeto, containers, rede e volume próprios com prefixo kondify-;
+# - limites de memória, CPU e PIDs em todos os serviços (plano §10.1, ~1,0 GB no total);
+# - só o nginx publica, e só em 127.0.0.1:3700; o postgres não publica porta nenhuma;
+# - usuário não root, cap_drop ALL e no-new-privileges (plano §9.1.15).
+#
+# Build local (sem GHCR), a partir da raiz do repositório:
+#   docker compose -f deploy/docker-compose.yml -f infra/docker-compose.build.yml build
+# =============================================================================
+
+name: kondify
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-env-app: &env-app
+  - path: .env
+    required: true
+
+x-endurecido: &endurecido
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-bookworm
+    container_name: kondify-postgres
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1.0
+    pids_limit: 200
+    security_opt: ["no-new-privileges:true"]
+    # O entrypoint oficial precisa trocar de usuário e acertar as permissões do volume.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - effective_cache_size=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=48MB
+      - -c
+      - max_connections=30
+      - -c
+      - wal_buffers=4MB
+      - -c
+      - max_wal_size=512MB
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=top
+    env_file:
+      - path: postgres.env
+        required: true
+    environment:
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 96mb
+    networks: [interna]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # Migrações Drizzle com o usuário DONO (DATABASE_URL_MIGRACAO, em postgres.env).
+  # Perfil `ferramentas`: o `up -d` NÃO roda isto; o deploy.sh roda depois do backup.
+  #   Manual: docker compose run --rm migrate
+  migrate:
+    image: ${KONDIFY_API_IMAGE:?defina KONDIFY_API_IMAGE (o deploy.sh grava no .env)}
+    profiles: [ferramentas]
+    restart: "no"
+    <<: *endurecido
+    read_only: true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 100
+    env_file:
+      - path: .env
+        required: true
+      - path: postgres.env
+        required: true
+    environment:
+      TZ: America/Sao_Paulo
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=192
+    command: ["node", "node_modules/@kondify/db/dist/cli/migrar.js"]
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  api:
+    image: ${KONDIFY_API_IMAGE:?defina KONDIFY_API_IMAGE (o deploy.sh grava no .env)}
+    container_name: kondify-api
+    restart: unless-stopped
+    init: true
+    <<: *endurecido
+    read_only: true
+    tmpfs: ["/tmp:size=32m"]
+    mem_limit: 320m
+    cpus: 1.0
+    pids_limit: 200
+    env_file: *env-app
+    environment:
+      TZ: America/Sao_Paulo
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=224
+      HOST: 0.0.0.0
+      PORT: "3000"
+      ARQUIVOS_DIR: /srv/app/arquivos
+      BACKUP_DIR: /srv/app/backups
+    volumes:
+      - ${KONDIFY_ARQUIVOS_HOST:-/root/kondify/arquivos}:/srv/app/arquivos
+      # /super lê o ULTIMO_BACKUP (só leitura).
+      - ${KONDIFY_BACKUPS_HOST:-/root/kondify/backups}:/srv/app/backups:ro
+    expose:
+      - "3000"
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  worker:
+    image: ${KONDIFY_WORKER_IMAGE:?defina KONDIFY_WORKER_IMAGE (o deploy.sh grava no .env)}
+    container_name: kondify-worker
+    restart: unless-stopped
+    init: true
+    <<: *endurecido
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 150
+    env_file: *env-app
+    environment:
+      TZ: America/Sao_Paulo
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=160
+      ARQUIVOS_DIR: /srv/app/arquivos
+      BACKUP_DIR: /srv/app/backups
+      BACKUP_SCRIPT: /app/infra/backup/backup.sh
+      KEEP_DAILY: "14"
+      KEEP_WEEKLY: "8"
+    volumes:
+      - ${KONDIFY_ARQUIVOS_HOST:-/root/kondify/arquivos}:/srv/app/arquivos
+      - ${KONDIFY_BACKUPS_HOST:-/root/kondify/backups}:/srv/app/backups
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Sem HTTP: saudável = o processo `node dist/index.js` vivo ([x] evita achar o próprio grep).
+      test: ["CMD-SHELL", "grep -qa 'dist/inde[x]\\.js' /proc/[0-9]*/cmdline 2>/dev/null"]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # nginx sem root com a PWA embutida. Serve o estático, faz proxy de /api para api:3000 e
+  # entrega /arquivos-protegidos/ (X-Accel). Publica SÓ em 127.0.0.1:3700.
+  nginx:
+    image: ${KONDIFY_WEB_IMAGE:?defina KONDIFY_WEB_IMAGE (o deploy.sh grava no .env)}
+    container_name: kondify-nginx
+    restart: unless-stopped
+    <<: *endurecido
+    read_only: true
+    tmpfs: ["/tmp:size=16m"]
+    mem_limit: 48m
+    cpus: 0.25
+    pids_limit: 100
+    environment:
+      TZ: America/Sao_Paulo
+    volumes:
+      - ${KONDIFY_ARQUIVOS_HOST:-/root/kondify/arquivos}:/srv/app/arquivos:ro
+    ports:
+      - "127.0.0.1:${KONDIFY_PORTA:-3700}:8080"
+    networks: [interna]
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/nginx-saude"]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    logging: *logging
+
+networks:
+  interna:
+    name: kondify-interna
+
+volumes:
+  pgdata:
+    name: kondify-pgdata
