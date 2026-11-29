@@ -1,0 +1,16 @@
+/* Tokens da marca Kondify (Onda 0). O design system completo é da tarefa A4.
+   Sem fontes externas (regra do projeto): pilha de fontes do sistema. */
+:root {
+  --cor-primaria: #23336b;
+  --cor-primaria-clara: #3d52a0;
+  --cor-destaque: #17a673;
+  --cor-fundo: #f6f7fb;
+  --cor-superficie: #ffffff;
+  --cor-texto: #1b2233;
+  --cor-texto-suave: #5a6478;
+  --cor-borda: #dfe3ee;
+  --cor-erro: #c0392b;
+  --raio: 14px;
+  --sombra: 0 1px 2px rgb(27 34 51 / 6%), 0 4px 16px rgb(27 34 51 / 6%);
+  --fonte: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}

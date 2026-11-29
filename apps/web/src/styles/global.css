@@ -1,0 +1,76 @@
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--cor-primaria-clara);
+}
+.pagina {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--cor-primaria);
+}
+.marca img {
+  width: 36px;
+  height: 36px;
+}
+.heroi h1 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.15;
+  margin: 40px 0 12px;
+}
+.heroi p {
+  font-size: 1.1rem;
+  color: var(--cor-texto-suave);
+  max-width: 640px;
+}
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 32px;
+}
+.cartao {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 20px;
+}
+.cartao h2 {
+  font-size: 1.05rem;
+  margin: 0 0 6px;
+}
+.cartao p {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+.botao {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--cor-primaria);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}

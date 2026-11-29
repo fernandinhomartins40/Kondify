@@ -1,0 +1,20 @@
+{
+  "name": "@kondify/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "servidor": "tsx --conditions=@kondify/source servidor.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kondify/api": "workspace:*",
+    "@kondify/db": "workspace:*",
+    "@kondify/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

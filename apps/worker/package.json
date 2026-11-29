@@ -1,0 +1,22 @@
+{
+  "name": "@kondify/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch --conditions=@kondify/source src/index.ts",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kondify/db": "workspace:*",
+    "@kondify/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "node-cron": "4.6.0"
+  }
+}

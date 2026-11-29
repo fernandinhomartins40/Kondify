@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kondify</string>
+    <string name="title_activity_main">Kondify</string>
+    <string name="package_name">br.com.kondify.app</string>
+    <string name="custom_url_scheme">br.com.kondify.app</string>
+</resources>

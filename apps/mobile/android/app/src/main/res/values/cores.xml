@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tokens da marca (apps/web/src/styles/tokens.css). -->
+    <color name="kondify_fundo">#F6F7FB</color>
+    <color name="kondify_primaria">#23336B</color>
+</resources>
