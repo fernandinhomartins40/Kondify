@@ -12,11 +12,17 @@ export interface Config {
   /** AES-256-GCM (credenciais bancárias, TOTP, CPF): 32 bytes em hex. */
   chaveMestra: string;
   chaveMestraVersao: number;
+  /** Chave anterior (rotação, SEGURANCA.md §5): só decifra; tudo novo usa a atual. */
+  chaveMestraAnterior: { chave: string; versao: number } | null;
   cookieSeguro: boolean;
   nivelLog: string;
   versao: string;
   arquivosDir: string;
   backupDir: string;
+  /** Chave pública VAPID do Web Push (PRD §12). */
+  vapidPublica: string;
+  /** Token do webhook do Asaas (cabeçalho asaas-access-token). */
+  asaasWebhookToken: string;
 }
 
 function numero(v: string | undefined, padrao: number): number {
@@ -29,6 +35,9 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     env.NODE_ENV === 'production' ? 'production' : env.NODE_ENV === 'test' ? 'test' : 'development';
   const segredo = env.SESSION_SECRET ?? '';
   const chave = env.CHAVE_MESTRA ?? '';
+  const anterior = env.CHAVE_MESTRA_ANTERIOR ?? '';
+  if (anterior && !/^[0-9a-f]{64}$/i.test(anterior))
+    throw new Error('CHAVE_MESTRA_ANTERIOR precisa ter 32 bytes em hex (64 caracteres).');
   if (ambiente === 'production') {
     if (segredo.length < 32)
       throw new Error('SESSION_SECRET precisa ter pelo menos 32 caracteres em produção.');
@@ -44,11 +53,16 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Chave fixa só fora de produção (dev/teste); produção recusa subir sem a real.
     chaveMestra: chave || '0'.repeat(64),
     chaveMestraVersao: numero(env.CHAVE_MESTRA_VERSAO, 1),
+    chaveMestraAnterior: anterior
+      ? { chave: anterior, versao: numero(env.CHAVE_MESTRA_ANTERIOR_VERSAO, 0) }
+      : null,
     cookieSeguro: !(env.COOKIE_SECURE === '0' || env.COOKIE_SECURE === 'false'),
     nivelLog: env.LOG_LEVEL ?? (ambiente === 'test' ? 'silent' : 'info'),
     versao: env.APP_VERSION || env.DEPLOY_COMMIT || 'desenvolvimento',
     arquivosDir: env.ARQUIVOS_DIR ?? join(tmpdir(), 'kondify-arquivos'),
     backupDir: env.BACKUP_DIR ?? join(tmpdir(), 'kondify-backups'),
+    vapidPublica: env.VAPID_PUBLIC_KEY ?? '',
+    asaasWebhookToken: env.ASAAS_WEBHOOK_TOKEN ?? '',
   };
 }
 

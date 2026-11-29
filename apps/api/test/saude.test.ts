@@ -41,7 +41,8 @@ describe('GET /api/saude', () => {
       headers: { 'x-requested-with': 'kondify' },
       payload: {},
     });
-    expect(ok.statusCode).toBe(404);
+    // Com o cabeçalho, segue para a validação do corpo (400), não para o CSRF (403).
+    expect(ok.statusCode).toBe(400);
   });
 });
 
