@@ -323,7 +323,7 @@ jobs:
       # Nas imagens api e worker esses build-args são ignorados.
       - name: Build e push (${{ matrix.imagem }})
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: infra/docker/${{ matrix.imagem }}.Dockerfile
