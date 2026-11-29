@@ -90,3 +90,7 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 
 ## D19. Interface mínima e marca provisória (29/11/2026)
 - A Onda 0 tem só a landing (`/`), `/entrar` e a página de não encontrada; o design system é da tarefa A4. Fontes do sistema (sem fonte externa). Logo provisório em SVG (`apps/web/public/icons/logo.svg`), de onde saem os ícones da PWA e, com `pnpm --filter @kondify/mobile assets -- --provisorios`, os do app nativo.
+
+## D20. Só a branch `main`; sem Dependabot (29/11/2026, decisão do dono)
+- O repositório tem só a branch `main`: o trabalho é commitado e enviado direto nela (cada push dispara o deploy).
+- O Dependabot (plano §9.2) foi removido porque cria uma branch por atualização. No lugar: o gate `pnpm audit --prod --audit-level high` do job `seguranca` em todo push e uma revisão manual das versões (`pnpm outdated`) a cada onda.

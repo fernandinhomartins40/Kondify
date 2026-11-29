@@ -35,7 +35,7 @@ Pendentes por tarefa: sessões/2FA/rate limit/cifra/uploads (A2), webhooks e con
 
 ## 3. Gates do CI (plano §9.2)
 
-Job `seguranca` em `.github/workflows/deploy.yml`: gitleaks (`.gitleaks.toml`), `pnpm audit --prod --audit-level high`, Semgrep (`p/typescript`, `p/nodejs`, `p/owasp-top-ten`, `p/secrets` + `.semgrep/`), Trivy `config` em `infra/` e `deploy/`. No build, Trivy `image` em cada imagem publicada (HIGH/CRITICAL corrigíveis barram o deploy). Dependabot semanal (`.github/dependabot.yml`).
+Job `seguranca` em `.github/workflows/deploy.yml`: gitleaks (`.gitleaks.toml`), `pnpm audit --prod --audit-level high`, Semgrep (`p/typescript`, `p/nodejs`, `p/owasp-top-ten`, `p/secrets` + `.semgrep/`), Trivy `config` em `infra/` e `deploy/`. No build, Trivy `image` em cada imagem publicada (HIGH/CRITICAL corrigíveis barram o deploy). Sem Dependabot (D20): o audit roda em todo push.
 
 ### Exceções do `pnpm audit`
 Nenhuma (audit de produção limpo em 29/11/2026, DECISOES D16).

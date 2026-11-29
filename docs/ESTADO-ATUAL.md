@@ -51,7 +51,7 @@ Imagens Docker: `docker compose -f deploy/docker-compose.yml -f infra/docker-com
 | `apps/mobile` | Capacitor 8 com `br.com.kondify.app`, projetos Android/iOS e ícones provisórios |
 | `e2e` | Playwright com teste de fumaça |
 | `infra/`, `deploy/` | Dockerfiles (runtime sem devDependencies), compose com limites do plano §10.1, `deploy.sh`, `setup-host.sh`, nginx (interno e do host), backup cifrado com age, restore |
-| `.github/` | workflow único (testes, segurança, build por digest com Trivy, deploy, rollback, verificação), workflows Android/iOS, Dependabot, `vps_known_hosts` |
+| `.github/` | workflow único (testes, segurança, build por digest com Trivy, deploy, rollback, verificação), workflows Android/iOS, `vps_known_hosts` (sem Dependabot, D20) |
 | `.semgrep/` | regras próprias (SQL concatenado, LIKE com CPF, log de corpo, rota sem guarda, Math.random, parseFloat em dinheiro, SSRF, Date em SQL) |
 
 Não existe ainda: `packages/bancos`, `scripts/`, as telas do PRD §5 e toda a lógica dos módulos (Ondas 1 e 2).
