@@ -117,3 +117,14 @@ Feita com agentes em paralelo (A2, A3, A4) e integrada pelo líder; 563 testes v
 Pendências deixadas pelos agentes para a Onda 2: A11 processar jobs `email.enviar` e apagar o payload depois; A5 criar convites com `hashToken` e implementar o acesso de suporte na guarda; módulos com anexos registram `verificadoresArquivo`; A7 valida a assinatura do webhook bancário com `req.corpoBruto` e o nginx não deve registrar a query de `/api/webhooks/bancos/`; coluna `usuarios.totp_ultimo_passo` (hoje em `tentativas_acesso`); corrida no `CREATE ROLE` da migração 0001 quando vários testes migram ao mesmo tempo num cluster novo (rodar de novo passa).
 
 **Próximo passo:** Onda 2 (A5 a A12), com os prompts da seção 7.
+
+---
+
+## 9. Atualização: preparação da Onda 2 (29/11/2026)
+
+- Pontos de extensão criados para os módulos não colidirem:
+  - API: um arquivo de handlers por módulo em `apps/api/src/rotas/{condominio,financeiro,bancos,assembleias,comunidade,cotacoes,ia,saas,super}.ts` (todos vazios, já ligados em `HANDLERS` no `app.ts`). Cada módulo preenche o seu objeto `handlersX` com chaves = nomes de rota de `ROTAS`.
+  - Web: um arquivo de rotas por módulo em `apps/web/src/modulos/{condominio,financeiro,bancos,assembleias,comunidade,cotacoes,morador,portaria,prestador}.tsx` (devolvem `<Route>` com caminho relativo à área; o agregador `modulos/index.tsx` já está ligado em `app/rotas.tsx`).
+  - Dependências já instaladas: `pdf-lib` (api e worker), `nodemailer` e `web-push` (worker).
+- **A Onda 2 (A5 a A12) ainda não foi implementada.** Os 8 agentes lançados em paralelo pararam logo no início por limite de uso e o ambiente foi reiniciado; nenhum código deles ficou. Recomece pelos prompts da seção 7, cada tarefa editando só os próprios arquivos acima.
+- Divisão sugerida das telas: A5, A6, A7, A8, A9 e A10 fazem as telas da gestão (`/gestao/*`) do próprio módulo; A12 faz todas as telas de `/m/*` e `/portaria/*`; A6 implementa também os handlers `m*` (cobranças, transparência, unidade) e A9 os de encomendas, visitantes e livro da portaria.
