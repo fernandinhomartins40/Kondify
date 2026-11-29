@@ -1,0 +1,54 @@
+{
+  "name": "@kondify/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "drizzle"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@kondify/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema": {
+      "@kondify/source": "./src/schema/index.ts",
+      "types": "./dist/schema/index.d.ts",
+      "default": "./dist/schema/index.js"
+    },
+    "./teste": {
+      "@kondify/source": "./src/teste.ts",
+      "types": "./dist/teste.d.ts",
+      "default": "./dist/teste.js"
+    },
+    "./seed": {
+      "@kondify/source": "./src/seed/index.ts",
+      "types": "./dist/seed/index.d.ts",
+      "default": "./dist/seed/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "generate": "tsx --conditions=@kondify/source ./node_modules/drizzle-kit/bin.cjs generate",
+    "migrate": "tsx --conditions=@kondify/source src/cli/migrar.ts",
+    "migrate:prod": "node dist/cli/migrar.js",
+    "seed": "tsx --conditions=@kondify/source src/cli/seed.ts",
+    "check": "tsx --conditions=@kondify/source ./node_modules/drizzle-kit/bin.cjs check",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kondify/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "postgres": "3.4.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "@electric-sql/pglite": "0.3.16"
+  }
+}
