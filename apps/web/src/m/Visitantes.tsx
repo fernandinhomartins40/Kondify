@@ -1,5 +1,6 @@
 /** /m/visitantes (PRD §10.5): autorização com janela de horário e convite com QR de uso único. */
 import { useState } from 'react';
+import { encode } from 'uqr';
 import { chamar } from '../api/cliente';
 import type { RespostaDe } from '../api/tipos';
 import {
@@ -12,8 +13,9 @@ import {
 } from '../gestao/comunicados/comum';
 import { Acao, gravar } from '../gestao/financeiro/comum';
 import { formatarDataHora } from '../gestao/painel/comum';
+import { compartilharArquivo } from '../nativo/arquivos';
 import { QrCode } from '../telas/conta/QrCode';
-import { Botao, CaixaMarcacao, Campo, Cartao, Seletor } from '../ui';
+import { Botao, CaixaMarcacao, Campo, Cartao, Seletor, useToast } from '../ui';
 import {
   Cartoes,
   Copiar,
@@ -133,9 +135,37 @@ function NovoVisitante({
   );
 }
 
+const PONTOS = 8;
+
+/** Imagem do QR para enviar ao visitante, desenhada no aparelho. */
+async function qrEmPng(texto: string): Promise<Blob> {
+  const qr = encode(texto, { ecc: 'M', border: 4 });
+  const tela = document.createElement('canvas');
+  tela.width = tela.height = qr.size * PONTOS;
+  const c = tela.getContext('2d');
+  if (!c) throw new Error('Sem suporte a imagens.');
+  c.fillStyle = '#fff';
+  c.fillRect(0, 0, tela.width, tela.height);
+  c.fillStyle = '#000';
+  qr.data.forEach((linha, y) =>
+    linha.forEach((escuro, x) => {
+      if (escuro) c.fillRect(x * PONTOS, y * PONTOS, PONTOS, PONTOS);
+    }),
+  );
+  return new Promise((resolver, recusar) =>
+    tela.toBlob((b) => (b ? resolver(b) : recusar(new Error('Imagem vazia.'))), 'image/png'),
+  );
+}
+
 /** O código só vem na criação e fica só na memória desta tela. */
 function Convite({ v, fechar }: { v: Visitante; fechar: () => void }) {
-  if (!v.codigoConvite) return null;
+  const avisar = useToast();
+  const codigo = v.codigoConvite;
+  if (!codigo) return null;
+  const enviar = () =>
+    void qrEmPng(codigo)
+      .then((png) => compartilharArquivo(png, 'convite-kondify.png'))
+      .catch(() => avisar('Não foi possível enviar o QR. Copie o código.', 'erro'));
   return (
     <Cartao titulo={`Convite de ${v.nome}`}>
       <p>
@@ -143,9 +173,10 @@ function Convite({ v, fechar }: { v: Visitante; fechar: () => void }) {
         uma entrada, até {formatarDataHora(v.validoAte)}.
       </p>
       <div className={s.qr}>
-        <QrCode texto={v.codigoConvite} rotulo={`QR code do convite de ${v.nome}`} />
+        <QrCode texto={codigo} rotulo={`QR code do convite de ${v.nome}`} />
       </div>
-      <Copiar rotulo="código do convite" texto={v.codigoConvite} />
+      <Botao onClick={enviar}>Enviar o QR</Botao>
+      <Copiar rotulo="código do convite" texto={codigo} />
       <Botao variante="fantasma" onClick={fechar}>
         Já enviei
       </Botao>

@@ -1,6 +1,6 @@
 /** Peças das telas do morador e da portaria, sobre as que a gestão já usa. */
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 import type { NomeRota } from '@kondify/shared/api';
 import { ErroApi, MENSAGEM_SEM_CONEXAO, chamar } from '../api/cliente';
@@ -10,6 +10,7 @@ import type { QueryDe, RespostaDe } from '../api/tipos';
 import { condominioEfetivo } from '../app/areas';
 import { Consultar } from '../gestao/financeiro/comum';
 import { Lista, usePaginada } from '../gestao/painel/comum';
+import { conferirDonoDoPush } from '../nativo/push';
 import { Botao, ErroTela, Seletor, useToast } from '../ui';
 import s from './m.module.css';
 
@@ -18,6 +19,10 @@ export const CHAVE = 'financeiro';
 
 /** Remonta a tela ao trocar de condomínio: nem formulário, código ou conversa do anterior fica. */
 export function PorCondominio() {
+  const eu = useMe().data?.id;
+  useEffect(() => {
+    if (eu) void conferirDonoDoPush(eu);
+  }, [eu]);
   return <Outlet key={useCondominioArmazenado()} />;
 }
 

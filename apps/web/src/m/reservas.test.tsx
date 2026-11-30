@@ -1,6 +1,6 @@
 /** Reservas, visitantes e unidade do morador. */
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RespostaDe } from '../api/tipos';
 import { COND_A, COND_B, criarMe, membro } from '../test/utilitarios';
 import {
@@ -178,6 +178,10 @@ describe('visitantes', () => {
     const cache = cliente.getQueryCache().getAll();
     expect(JSON.stringify(cache.map((q) => q.state.data))).not.toContain(CODIGO);
     expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain(CODIGO);
+    // O jsdom não desenha imagens: aqui, só o caminho de erro.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    await clicar('Enviar o QR');
+    expect(await screen.findByText(/Copie o código/)).toBeInTheDocument();
     await clicar('Já enviei');
     expect(screen.queryByText(CODIGO)).not.toBeInTheDocument();
   });

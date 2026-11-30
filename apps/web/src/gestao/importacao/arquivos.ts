@@ -9,6 +9,7 @@ import {
 } from '@kondify/shared/api';
 import { ErroApi, MENSAGEM_SEM_CONEXAO, urlDaRota } from '../../api/cliente';
 import { condominioAtivo } from '../../api/estado';
+import { salvarArquivo } from '../../nativo/arquivos';
 import type { RespostaDe } from '../../api/tipos';
 
 async function buscar(url: string, init: RequestInit): Promise<Response> {
@@ -43,10 +44,5 @@ export async function enviarArquivo(arquivo: File): Promise<RespostaDe<'arquivoE
 
 export async function baixarModelo(tipo: string): Promise<void> {
   const res = await buscar(urlDaRota('importacaoModelo', { tipo }), {});
-  const url = URL.createObjectURL(await res.blob());
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `modelo-${tipo}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  await salvarArquivo(await res.blob(), `modelo-${tipo}.csv`);
 }

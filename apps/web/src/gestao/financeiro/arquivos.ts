@@ -8,6 +8,7 @@ import {
 } from '@kondify/shared/api';
 import { ErroApi, MENSAGEM_SEM_CONEXAO, urlDaRota } from '../../api/cliente';
 import { condominioAtivo } from '../../api/estado';
+import { salvarArquivo } from '../../nativo/arquivos';
 
 async function pedir(url: string, init: RequestInit = {}): Promise<Response> {
   const headers = {
@@ -49,12 +50,5 @@ export async function baixarArquivo(
   query = '',
 ): Promise<void> {
   const res = await pedir(urlDaRota(rota, params) + query);
-  const url = URL.createObjectURL(await res.blob());
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = nome;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  await salvarArquivo(await res.blob(), nome);
 }
