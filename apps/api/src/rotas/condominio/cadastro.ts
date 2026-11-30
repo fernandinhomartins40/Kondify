@@ -5,18 +5,17 @@
 import { and, asc, count, desc, eq, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import { PLANO_CONTAS_PADRAO } from '@kondify/db/seed';
-import {
-  competenciaDoDia,
-  diaEmSaoPaulo,
-  proximoDiaUtil,
-  somarDias,
-  type Dia as DiaTexto,
-} from '@kondify/shared';
+import { competenciaDoDia, diaEmSaoPaulo, somarDias, type Dia as DiaTexto } from '@kondify/shared';
 import { ConfiguracoesCondominio, Dia, Uuid } from '@kondify/shared/api';
 import { comErroDoBanco, falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { auditar } from '../../servicos/auditoria.js';
-import { criarCursor, lerCursor, registrar } from '../../servicos/condominio.js';
+import {
+  criarCursor,
+  lerCursor,
+  registrar,
+  ultimoVencimentoEmAtraso,
+} from '../../servicos/condominio.js';
 import { aplicarConfiguracoes } from '../../servicos/condominioConfiguracoes.js';
 import { CHECKLIST_TRANSICAO, DOCUMENTOS_POR_BANCO } from '../../servicos/condominioTransicao.js';
 
@@ -86,13 +85,6 @@ const soma = (valor: SQL) => sql<number>`coalesce(sum(${valor}), 0)`.mapWith(Num
 const EM_ABERTO = ['emitida', 'registrada', 'vencida'];
 /** Cobranças que contam como emitidas pelo condomínio (sem rascunho, cancelada, acordo ou cedida). */
 const COBRADAS = [...EM_ABERTO, 'paga', 'paga_em_atraso'];
-
-/** Último vencimento já em atraso: fim de semana e feriado passam para o próximo dia útil (§7.3). */
-function ultimoVencimentoEmAtraso(hoje: DiaTexto): DiaTexto {
-  let dia = somarDias(hoje, -1);
-  while (proximoDiaUtil(dia) >= hoje) dia = somarDias(dia, -1);
-  return dia;
-}
 
 /** Meses completos entre dois dias 'AAAA-MM-DD'. */
 function mesesCompletos(de: DiaTexto, ate: DiaTexto): number {

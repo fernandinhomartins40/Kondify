@@ -20,6 +20,7 @@ import type { Handlers, SaidaHandler } from '../http/registrar.js';
 import { criarCursor, lerCursor, registrar, tem, type Quem } from '../servicos/condominio.js';
 import { exigirUnidade, rotuloUnidade } from '../servicos/unidades.js';
 import { handlersCadastro } from './condominio/cadastro.js';
+import { handlersImportacao } from './condominio/importacao.js';
 import { handlersMembros } from './condominio/membros.js';
 
 const { blocos, unidades, membros, usuarios, garantidoras, veiculos, pets } = schema;
@@ -188,6 +189,7 @@ async function exigirEscrita(ctx: Pick<Quem, 'tx' | 'condominio'>, unidadeId: st
 
 export const handlersCondominio: Handlers = {
   ...handlersCadastro,
+  ...handlersImportacao,
   ...handlersMembros,
 
   async blocosListar(ctx) {

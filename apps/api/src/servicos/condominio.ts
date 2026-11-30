@@ -2,7 +2,7 @@
 import { and, eq } from 'drizzle-orm';
 import type { z } from 'zod';
 import { schema, type Transacao } from '@kondify/db';
-import { GESTAO, type PapelCondominio } from '@kondify/shared';
+import { GESTAO, proximoDiaUtil, somarDias, type Dia, type PapelCondominio } from '@kondify/shared';
 import type { ContextoCondominio, UsuarioSessao } from '../contexto.js';
 import { falha } from '../http/erros.js';
 import { auditar, type Origem } from './auditoria.js';
@@ -55,6 +55,13 @@ export function lerCursor<T>(esquema: z.ZodType<T>, texto: string): T {
   } catch {
     throw falha('validacao', 'Página inválida. Recarregue a lista.');
   }
+}
+
+/** Último vencimento já em atraso: fim de semana e feriado passam para o próximo dia útil (§7.3). */
+export function ultimoVencimentoEmAtraso(hoje: Dia): Dia {
+  let dia = somarDias(hoje, -1);
+  while (proximoDiaUtil(dia) >= hoje) dia = somarDias(dia, -1);
+  return dia;
 }
 
 /**
