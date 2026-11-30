@@ -85,6 +85,26 @@ describe('OFX', () => {
     expect(lerOfx(xxe).transacoes[0]!.descricao).toBe('&e;');
   });
 
+  it('recusa aninhamento sem fim e comentário sem fechamento em tempo linear', () => {
+    const enche = (t: string) => t.repeat(Math.floor((LIMITE_OFX_BYTES - 100) / t.length));
+    for (const corpo of [enche('<A>'), enche('<!--'), `<!-- ok -->${enche('<!--')}`]) {
+      const inicio = performance.now();
+      expect(() => lerOfx(`<OFX>${corpo.slice(0, LIMITE_OFX_BYTES - 100)}`)).toThrow(/malformado/);
+      // Folga grande: o algoritmo quadrático leva muitos minutos com 5 MB.
+      expect(performance.now() - inicio).toBeLessThan(2000);
+    }
+  });
+
+  it('aceita 50 níveis, recusa 51 e ignora comentários fechados', () => {
+    const niveis = (n: number) =>
+      `<OFX><STMTRS><CURDEF>BRL</CURDEF></STMTRS>${'<A>'.repeat(n - 1)}`;
+    expect(lerOfx(niveis(50)).moeda).toBe('BRL');
+    expect(() => lerOfx(niveis(51))).toThrow(/malformado/);
+    expect(
+      lerOfx('<OFX><!-- a --><STMTRS><!----><CURDEF>BRL<!-- <X> --></STMTRS></OFX>').moeda,
+    ).toBe('BRL');
+  });
+
   it('datas e valores', () => {
     expect(dataOfx('20260230')).toBeUndefined();
     expect(dataOfx(undefined)).toBeUndefined();

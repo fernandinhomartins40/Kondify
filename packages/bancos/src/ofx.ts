@@ -9,6 +9,7 @@ import { ErroBancario, type Centavos, type Dia } from './tipos.js';
 
 export const LIMITE_OFX_BYTES = 5 * 1024 * 1024;
 const LIMITE_TRANSACOES = 50_000;
+const PROFUNDIDADE_MAXIMA = 50;
 
 export interface TransacaoOfx {
   /** FITID: id da transação no banco. */
@@ -57,10 +58,26 @@ function desescapar(t: string): string {
     .replace(/&amp;/g, '&');
 }
 
+const malformado = () => new ErroBancario('entrada_invalida', 'O arquivo OFX está malformado.');
+
+/** Tempo linear: uma expressão regular voltaria ao fim do arquivo a cada comentário sem fim. */
+function semComentarios(texto: string): string {
+  const partes: string[] = [];
+  let de = 0;
+  for (let abre = texto.indexOf('<!--'); abre >= 0; abre = texto.indexOf('<!--', de)) {
+    const fecha = texto.indexOf('-->', abre + 4);
+    if (fecha < 0) throw malformado();
+    partes.push(texto.slice(de, abre));
+    de = fecha + 3;
+  }
+  partes.push(texto.slice(de));
+  return partes.join('');
+}
+
 function arvore(texto: string): No {
   const inicio = texto.search(/<OFX>/i);
   if (inicio < 0) throw new ErroBancario('entrada_invalida', 'Arquivo não é um extrato OFX.');
-  const corpo = texto.slice(inicio).replace(/<!--[\s\S]*?-->/g, '');
+  const corpo = semComentarios(texto.slice(inicio));
   const raiz: No = { nome: '#raiz', filhos: [] };
   const pilha: No[] = [raiz];
   const re = /<(\/?)([A-Za-z0-9._]+)>([^<]*)/g;
@@ -80,7 +97,8 @@ function arvore(texto: string): No {
     } else {
       const no: No = { nome, filhos: [] };
       topo.filhos.push(no);
-      pilha.push(no);
+      // A raiz conta como um nível. Sem o limite, cada fechamento percorreria a pilha inteira.
+      if (pilha.push(no) > PROFUNDIDADE_MAXIMA + 1) throw malformado();
     }
   }
   return raiz;
