@@ -6,6 +6,7 @@ import { Route } from 'react-router-dom';
 import { GuardaArea, GuardaLogin } from '../app/Guarda';
 import { LayoutArea } from '../app/LayoutArea';
 import { Secao } from '../app/Secao';
+import { CadastroPrestador } from '../prestador/CadastroPrestador';
 import { PaginaPublica } from '../telas/publicas';
 import { Aviso } from '../ui';
 import { Assinatura } from './Assinatura';
@@ -58,6 +59,7 @@ export function rotasSoWeb() {
       />
       <Route path="/cadastro" element={<Cadastro />} />
       <Route path="/cadastro/:token" element={<ConfirmarCadastro />} />
+      <Route path="/prestador/convite/:token" element={<CadastroPrestador />} />
       <Route
         path="/novo-condominio"
         element={
