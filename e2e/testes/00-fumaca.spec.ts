@@ -9,9 +9,9 @@ test('API responde saúde pelo proxy da PWA', async ({ request }) => {
 test('landing em português com a proposta do produto', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Seu condomínio sem administradora',
+    'Seu condomínio. Nas suas mãos.',
   );
-  await expect(page).toHaveTitle('Kondify');
+  await expect(page).toHaveTitle('Kondify — Autogestão condominial');
   await page.getByRole('link', { name: 'Entrar' }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 });

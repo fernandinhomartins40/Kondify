@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
   appId: 'br.com.kondify.app',
   appName: 'Kondify',
   webDir: '../web/dist-app',
-  backgroundColor: '#F6F7FB',
+  backgroundColor: '#F4F7F6',
   // Logs do bridge (inclusive respostas HTTP) só no build de debug; nunca no da loja.
   loggingBehavior: 'debug',
   android: {
@@ -30,7 +30,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 1200,
       launchAutoHide: false,
-      backgroundColor: '#F6F7FB',
+      backgroundColor: '#F4F7F6',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
     },
@@ -38,11 +38,11 @@ const config: CapacitorConfig = {
     StatusBar: {
       overlaysWebView: false,
       style: 'LIGHT',
-      backgroundColor: '#F6F7FB',
+      backgroundColor: '#F4F7F6',
     },
     LocalNotifications: {
       smallIcon: 'ic_stat_kondify',
-      iconColor: '#23336B',
+      iconColor: '#173F46',
     },
   },
 };

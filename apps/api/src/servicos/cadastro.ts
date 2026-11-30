@@ -54,7 +54,7 @@ function emailCadastro(para: string, link: string, nova: boolean): MensagemEmail
     html: layoutEmail(
       assunto,
       `<p>${frase}</p>
-<p><a href="${escHtml(link)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none">${botao}</a></p>`,
+<p><a href="${escHtml(link)}" style="display:inline-block;background:#173f46;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none">${botao}</a></p>`,
     ),
     texto: `${frase}\n${link}\n\nSe você não fez este pedido, ignore este e-mail.`,
   };

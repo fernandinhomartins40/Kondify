@@ -234,7 +234,7 @@ export function emailCodigo(d: {
   const aviso =
     'Ele vale por 10 minutos e só pode ser usado uma vez. Não passe este código para ninguém.';
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${assunto}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#f6f7f9;margin:0;padding:24px;color:#1f2933">
+<body style="font-family:system-ui,sans-serif;background:#f4f7f6;margin:0;padding:24px;color:#263b3b">
 <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:8px;padding:24px">
 <p style="font-weight:700;font-size:20px;margin:0 0 16px">Kondify</p>
 <p>Olá, ${escHtml(d.nome)}.</p>

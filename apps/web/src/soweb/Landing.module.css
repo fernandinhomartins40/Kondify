@@ -349,12 +349,19 @@
   letter-spacing: -0.04em;
 }
 .dadosPainel {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr;
-  gap: 14px;
+  position: relative;
 }
-.grafico,
+/* Só para leitores de tela: na arte aprovada, o celular ocupa este espaço. */
 .tabelaPainel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.grafico {
+  margin-right: 92px;
   padding: 18px 15px 16px;
   border: 1px solid #e2e9e8;
   border-radius: 10px;
@@ -603,7 +610,7 @@
 .simboloBanco {
   width: 185px;
   height: auto;
-  opacity: 0.18;
+  opacity: 0.75;
   flex-shrink: 0;
 }
 .transicao {
@@ -911,20 +918,6 @@
   .conteudoPainel {
     padding: 18px 14px;
   }
-  .dadosPainel {
-    grid-template-columns: 1fr;
-  }
-  .tabelaPainel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .grafico {
-    padding-right: 48px;
-  }
   .barras {
     height: 170px;
   }
@@ -1146,6 +1139,7 @@
     font-size: clamp(0.875rem, 3.7vw, 1.25rem);
   }
   .grafico {
+    margin-right: 0;
     border: 0;
     padding: 2px 0 8px;
   }

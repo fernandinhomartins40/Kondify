@@ -29,11 +29,11 @@
   background: var(--cor-primaria-escura);
 }
 .destaque {
-  background: var(--cor-destaque-escura);
-  color: var(--cor-texto-invertido);
+  background: var(--cor-destaque);
+  color: var(--cor-primaria-escura);
 }
 .destaque:hover:not(:disabled) {
-  background: #0b6545;
+  background: var(--cor-destaque-clara);
 }
 .secundario {
   background: var(--cor-superficie);

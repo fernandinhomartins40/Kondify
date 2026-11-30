@@ -5,7 +5,13 @@
 import { and, asc, count, desc, eq, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import { PLANO_CONTAS_PADRAO } from '@kondify/db/seed';
-import { competenciaDoDia, diaEmSaoPaulo, somarDias, type Dia as DiaTexto } from '@kondify/shared';
+import {
+  LEITURA_FINANCEIRA,
+  competenciaDoDia,
+  diaEmSaoPaulo,
+  somarDias,
+  type Dia as DiaTexto,
+} from '@kondify/shared';
 import { ConfiguracoesCondominio, Dia, Uuid } from '@kondify/shared/api';
 import { comErroDoBanco, falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
@@ -175,7 +181,12 @@ export const handlersCadastro: Handlers = {
   },
 
   async condominioObter(ctx) {
-    return respostaCondominio(await obterCondominio(ctx.tx, ctx.condominio.id));
+    const r = respostaCondominio(await obterCondominio(ctx.tx, ctx.condominio.id));
+    if (ctx.condominio.papeis.some((p) => LEITURA_FINANCEIRA.includes(p))) return r;
+    // Morador e porteiro (PRD §3): só a IA é real. O contrato pede o objeto inteiro, então o
+    // resto vai com os padrões, nunca com os valores do condomínio.
+    const { ia } = r.configuracoes;
+    return { ...r, configuracoes: ConfiguracoesCondominio.parse({ ia }) };
   },
 
   async condominioAtualizar(ctx) {

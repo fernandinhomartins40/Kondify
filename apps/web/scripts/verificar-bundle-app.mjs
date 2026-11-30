@@ -8,7 +8,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('../dist-app', import.meta.url));
-const PROIBIDAS = ['/novo-condominio', '/assinatura', '/super', '/precos'];
+const PROIBIDAS = [
+  '/novo-condominio',
+  '/assinatura',
+  '/super',
+  '/precos',
+  '/cadastro',
+  '/prestador/convite',
+];
 
 function arquivos(dir) {
   return readdirSync(dir).flatMap((n) => {

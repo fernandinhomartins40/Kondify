@@ -12,7 +12,7 @@ describe('landing aprovada', () => {
     expect(abrir).toHaveAttribute('aria-expanded', 'true');
     expect(within(menu).getByRole('link', { name: 'Começar a autogestão' })).toHaveAttribute(
       'href',
-      '/novo-condominio',
+      '/cadastro',
     );
     fireEvent.keyDown(menu, { key: 'Escape' });
     expect(abrir).toHaveAttribute('aria-expanded', 'false');
@@ -22,7 +22,7 @@ describe('landing aprovada', () => {
     expect(abrir).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('link', { name: 'Começar com o Kondify' })).toHaveAttribute(
       'href',
-      '/novo-condominio',
+      '/cadastro',
     );
   });
 

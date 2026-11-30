@@ -6,7 +6,7 @@ import s from '../Landing.module.css';
 function centavos(valor: string): number | null {
   if (!/^\d{1,7}(?:[.,]\d{1,2})?$/.test(valor)) return null;
   const [inteiro, decimal = ''] = valor.replace(',', '.').split('.');
-  return Number(inteiro) * 100 + Number(decimal.padEnd(2, '0'));
+  return Number(`${inteiro}${decimal.padEnd(2, '0')}`);
 }
 
 export function CalculadoraEconomia() {

@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Icone } from './Icone';
 import s from './Toast.module.css';
 
@@ -22,11 +30,20 @@ export function ProvedorToast({
 }) {
   const [itens, setItens] = useState<ItemToast[]>([]);
   const proximo = useRef(1);
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    const ativos = timers.current;
+    return () => ativos.forEach((t) => window.clearTimeout(t));
+  }, []);
   const mostrar = useCallback<Mostrar>(
     (texto, tipo = 'info') => {
       const id = proximo.current++;
       setItens((l) => [...l.slice(-2), { id, texto, tipo }]);
-      window.setTimeout(() => setItens((l) => l.filter((i) => i.id !== id)), duracaoMs);
+      const timer = window.setTimeout(() => {
+        timers.current.delete(timer);
+        setItens((l) => l.filter((i) => i.id !== id));
+      }, duracaoMs);
+      timers.current.add(timer);
     },
     [duracaoMs],
   );

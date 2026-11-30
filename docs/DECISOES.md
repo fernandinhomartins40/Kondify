@@ -228,6 +228,32 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **Direção aprovada pelo dono:** petróleo `#173F46` e dourado `#C39443`, logo humanista com símbolo de comunidade e título visual “Seu condomínio. Nas suas mãos.”. A proposta de autogestão do PRD §18 permanece na descrição da página e nos benefícios. A paleta da landing é local ao CSS Module, sem alterar as áreas operacionais.
 - **Assets:** SVGs derivados da matriz corrigida do kit V2 e fotos em WebP responsivo, exportados sem ampliar os mestres. Arquivos em `src/soweb/assets`, importados pelo Vite para não incluir marketing no build nativo. O script local `scripts/preparar-assets-landing.mjs` usa o `sharp` já existente; não é parte do build nem depende de `output` no CI.
 - **Demonstração:** painel e celular em HTML/CSS, explicitamente ilustrativos, sem requisições a dados reais ou controles que aparentem operar o sistema. Sem clientes, depoimentos, preços ou certificações inventados.
-- **Conversão:** “Conhecer o Kondify” apresenta a solução na própria página. O CTA final leva ao cadastro existente `/novo-condominio`. A tabela de preços continua na rota existente, sem inventar tarifas na landing. Contato por e-mail só é exibido quando `VITE_SUPORTE_EMAIL` está configurado e tem formato válido.
+- **Conversão:** “Conhecer o Kondify” apresenta a solução na própria página. O CTA final leva à criação de conta (`/cadastro`). A tabela de preços continua na rota existente, sem inventar tarifas na landing. Contato por e-mail só é exibido quando `VITE_SUPORTE_EMAIL` está configurado e tem formato válido.
 - **Calculadora do PRD §5.1:** comparação informativa com dois custos mensais fornecidos pelo visitante. A estimativa de autogestão começa vazia e deve incluir plataforma e prestadores. Conversão decimal para centavos inteiros, sem tratar o resultado como tarifa, cobrança ou saldo do servidor. Não há coleta nem envio dos valores.
 - **Acessibilidade:** navegação por teclado, menu mobile com Escape e retorno de foco, FAQ por `details/summary`, textos alternativos, dados da demonstração em tabela e anúncio do resultado da simulação. Sem fontes, ícones, rastreamento ou scripts externos; nenhuma dependência nova.
+
+## D44. Petróleo e dourado em todo o sistema (30/11/2026, pedido do dono)
+- **Cores:** petróleo `#173F46` é a primária e dourado `#C39443` é o destaque, em `tokens.css`, na PWA, nos e-mails, nos ícones e na abertura dos apps. Substitui a marca provisória da D19. Verde, amarelo e vermelho continuam indicando sucesso, alerta e erro.
+- **Contraste:** 18 combinações conferidas (WCAG AA: 4,5:1 para texto e 3:1 para foco). Sobre o dourado, o texto usa `--cor-primaria-escura`; texto dourado usa `--cor-destaque-escura`. Não use texto branco sobre o dourado.
+- **Logo:** `Marca` usa o mesmo `logo.svg` da landing. As matrizes dos ícones (kit V2) ficam em `apps/web/marca`. Para recriar os ícones da web, use `pnpm --filter @kondify/web icones`. Os dos apps saem de `pnpm --filter @kondify/mobile assets -- --provisorios`, que só cria as fontes que faltam em `apps/mobile/assets` (apague as antigas para recriá-las).
+- **Ajustes na landing (D43), depois de abri-la no navegador:** espaços que sumiam no celular; a ilustração do celular cobria os valores da tabela (como na arte aprovada, agora só o gráfico aparece, e a tabela fica para leitores de tela); o símbolo da faixa do banco quase não aparecia. "Começar" leva a `/cadastro`.
+
+## D45. Cadastro, assinatura, /super, cotações e IA (tarefa A10)
+- **Cadastro:** a conta nasce sem senha. O link enviado por e-mail (24 h, uso único, guardado como hash) cria a senha e confirma o e-mail, que é exigido para criar um condomínio. A resposta é neutra, e uma conta existente nunca muda. Enquanto não existir `usuarios.email_confirmado_em`, a marca é o token usado com validade 9999-12-31. Quem entrou por convite confirma o e-mail em "Esqueci minha senha".
+- **Asaas:** só o worker chama a API, nos hosts oficiais, sem seguir redirecionamento. Criação sem resposta nunca é repetida às cegas: fica visível no /super e trava um novo pedido. O webhook só avisa; faturas e situação vêm da consulta ao Asaas. Valor divergente não libera o acesso. **Não homologado.** A documentação oficial foi consultada em 30/11/2026 por leitor com resumo automático. Conferir no sandbox: assinatura removida no GET, filtro `externalReference`, `originalValue` e URL de produção.
+- **Prazos:** 1º vencimento em 3 dias ou no dia seguinte ao fim do piloto. A escrita é bloqueada (402) a partir do 16º dia. Quem está bloqueado só volta com pagamento conferido ou por ação do superadmin.
+- **/super:** nunca mostra payload de job. A visita de suporte é só leitura. Os erros por rota ficam em memória e zeram a cada deploy.
+- **Cotações:** seguem a aprovação do PRD §7.6, e a escolha trava na 1ª aprovação. Contratar cria um só contrato e uma só conta a pagar, em rascunho, que passa por nova aprovação.
+- **IA:** só rascunhos (ata sem presenças; comunicado e relatório com totais) e um assistente que lê apenas comunicados publicados para todos. Sem ferramentas. A máscara cobre dados estruturados, mas **não nomes nem endereços**.
+- **`req.depoisDoCommit`:** faz o que depende de rede ou do papel da plataforma depois do commit; em caso de erro, é descartado.
+
+## D46. Morador, portaria e push (tarefa A12)
+- **`/m` mostra só o que é da própria pessoa**, mesmo para gestores. Na API `mInicio`, a regra é do servidor. Nas outras telas, o filtro do gestor é só visual.
+- **Push:** `sw-push.js` entra por `importScripts`, abre só rotas da lista e não usa cache. O texto neutro depende do servidor. A inscrição sai do aparelho ao sair da conta.
+- **Arquivos no app:** Filesystem e Share são usados pela ponte do Capacitor, sem dependência nova. O cache é apagado a cada novo arquivo e ao sair.
+- **QR da portaria:** usa o `BarcodeDetector` do navegador, com código digitado como alternativa. Ainda não funciona no app.
+- **Cadastro sem resposta:** a tela manda conferir a lista antes de repetir.
+
+## D47. Dados do condomínio para morador e porteiro (integração)
+- `condominioObter` só mostra as configurações reais a quem lê o financeiro (PRD §3). Para os outros papéis, só `ia` é real. O contrato exige o objeto inteiro, então os outros campos vêm com os **padrões**, que não podem ser exibidos como se fossem do condomínio. O ideal é uma resposta reduzida no contrato.
+- O `Toast` cancela os timers ao sair da tela (um deles rodava depois do fim do teste e podia derrubar o CI). O verificador do app também procura `/cadastro` e `/prestador/convite`.

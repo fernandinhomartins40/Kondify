@@ -4,8 +4,8 @@
  * de `apps/mobile/assets/` (as que o Codex produz; ver docs/APP-MOBILE.md, seção "Imagens").
  *
  *   pnpm --filter @kondify/mobile assets                 usa as fontes de assets/
- *   pnpm --filter @kondify/mobile assets -- --provisorios  cria fontes PROVISÓRIAS a partir do símbolo
- *                                                    da marca (apps/web/public/icons/logo.svg) só onde faltam
+ *   pnpm --filter @kondify/mobile assets -- --provisorios  cria as fontes que faltam a partir das matrizes
+ *                                                    da marca (apps/web/marca)
  *
  * Fontes (PNG, sRGB):
  *   icone.png               1024×1024, opaco, arte de ponta a ponta (iOS e Android antigo)
@@ -16,7 +16,7 @@
  *                           da frente (ícone temático do Android 13+)
  *   notificacao.png         96×96, transparente, silhueta 100% branca (barra de status Android)
  *   splash-icone.png        1024×1024, transparente, marca dentro do círculo central de 66%
- *                           (abertura do app; o fundo é a cor clara #F6F7FB)
+ *                           (abertura do app; o fundo é a cor clara #F4F7F6)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -28,8 +28,8 @@ const fontes = path.join(raiz, 'assets');
 const res = path.join(raiz, 'android/app/src/main/res');
 const iosAssets = path.join(raiz, 'ios/App/App/Assets.xcassets');
 
-const CREME = '#F6F7FB';
-const VERDE = '#23336B';
+const CREME = '#F4F7F6';
+const PETROLEO = '#173F46';
 const DENSIDADES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
 const fonte = (nome) => path.join(fontes, nome);
@@ -42,11 +42,11 @@ async function salvar(img, destino) {
 /* ------------------------------------------------------- fontes provisórias */
 
 async function criarProvisorios() {
-  const simbolo = path.resolve(raiz, '../web/public/icons/logo.svg');
-  if (!existsSync(simbolo)) throw new Error(`Símbolo da marca não encontrado: ${simbolo}`);
+  const marca = path.resolve(raiz, '../web/marca');
+  if (!existsSync(marca)) throw new Error(`Matrizes da marca não encontradas: ${marca}`);
   mkdirSync(fontes, { recursive: true });
-  const centro = async (lado, fracao) =>
-    sharp(simbolo, { density: 768 })
+  const centro = async (arquivo, lado, fracao) =>
+    sharp(path.join(marca, arquivo), { density: 768 })
       .resize(Math.round(lado * fracao), Math.round(lado * fracao), {
         fit: 'contain',
         background: { r: 0, g: 0, b: 0, alpha: 0 },
@@ -63,18 +63,18 @@ async function criarProvisorios() {
   };
   await criar(
     'icone.png',
-    tela(1024, CREME).composite([{ input: await centro(1024, 0.78), gravity: 'center' }]),
+    sharp(path.join(marca, 'app-quadrado.svg'), { density: 768 })
+      .resize(1024, 1024)
+      .flatten({ background: PETROLEO }),
   );
   await criar(
     'icone-frente.png',
-    tela(1024, transparente).composite([{ input: await centro(1024, 0.6), gravity: 'center' }]),
+    tela(1024, transparente).composite([
+      { input: await centro('simbolo-inversa.svg', 1024, 0.5), gravity: 'center' },
+    ]),
   );
-  await criar('icone-fundo.png', tela(1024, CREME));
-  const silhueta = await sharp(await centro(1024, 0.6))
-    .ensureAlpha()
-    .linear([0, 0, 0, 1], [255, 255, 255, 0])
-    .png()
-    .toBuffer();
+  await criar('icone-fundo.png', tela(1024, PETROLEO));
+  const silhueta = await centro('simbolo-branco.svg', 1024, 0.5);
   await criar(
     'icone-monocromatico.png',
     tela(1024, transparente).composite([{ input: silhueta, gravity: 'center' }]),
@@ -89,7 +89,9 @@ async function criarProvisorios() {
   );
   await criar(
     'splash-icone.png',
-    tela(1024, transparente).composite([{ input: await centro(1024, 0.6), gravity: 'center' }]),
+    tela(1024, transparente).composite([
+      { input: await centro('simbolo.svg', 1024, 0.5), gravity: 'center' },
+    ]),
   );
 }
 
@@ -114,7 +116,7 @@ async function android() {
       path.join(pasta, 'ic_launcher_foreground.png'),
     );
     await salvar(
-      sharp(fonte('icone-fundo.png')).resize(camada, camada).flatten({ background: CREME }),
+      sharp(fonte('icone-fundo.png')).resize(camada, camada).flatten({ background: PETROLEO }),
       path.join(pasta, 'ic_launcher_background.png'),
     );
     if (existsSync(fonte('icone-monocromatico.png'))) {
@@ -175,7 +177,7 @@ async function splashEm(largura, altura) {
 async function ios() {
   // App Store: 1024×1024 sem transparência.
   await salvar(
-    sharp(fonte('icone.png')).resize(1024, 1024).flatten({ background: CREME }).removeAlpha(),
+    sharp(fonte('icone.png')).resize(1024, 1024).flatten({ background: PETROLEO }).removeAlpha(),
     path.join(iosAssets, 'AppIcon.appiconset/AppIcon-512@2x.png'),
   );
   const splash = await (await splashEm(2732, 2732)).png().toBuffer();
@@ -213,4 +215,4 @@ for (const n of obrigatorias) {
 }
 if (existsSync(res)) await android();
 if (existsSync(iosAssets)) await ios();
-console.log(`Pronto. Cores: fundo ${CREME}, marca ${VERDE}.`);
+console.log(`Pronto. Cores: fundo ${CREME}, marca ${PETROLEO}.`);

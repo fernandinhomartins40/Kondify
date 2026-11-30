@@ -1,25 +1,28 @@
-/* Tokens do design system do Kondify (A4). Cores da marca: primária #23336B, destaque #17A673.
+/* Tokens do design system do Kondify (A4). Cores da marca (D44): petróleo #173F46 e dourado #C39443.
+   Dourado é destaque: texto sobre ele usa --cor-primaria-escura, e texto dourado usa
+   --cor-destaque-escura (contraste AA).
    Sem fontes externas (regra do projeto): pilha de fontes do sistema, nada de CDN.
    Os componentes de src/ui usam só estas variáveis (CSS Modules), nada de estilo inline. */
 :root {
   /* marca */
-  --cor-primaria: #23336b;
-  --cor-primaria-escura: #18244d;
-  --cor-primaria-clara: #3d52a0;
-  --cor-primaria-suave: #e8ebf6;
-  --cor-destaque: #17a673;
-  --cor-destaque-escura: #0f7d56;
-  --cor-destaque-suave: #e3f6ee;
+  --cor-primaria: #173f46;
+  --cor-primaria-escura: #10343b;
+  --cor-primaria-clara: #2a6470;
+  --cor-primaria-suave: #e3edee;
+  --cor-destaque: #c39443;
+  --cor-destaque-clara: #d1a65a;
+  --cor-destaque-escura: #7d5a1b;
+  --cor-destaque-suave: #f8f0e0;
 
   /* neutros */
-  --cor-fundo: #f6f7fb;
+  --cor-fundo: #f4f7f6;
   --cor-superficie: #ffffff;
-  --cor-superficie-2: #f0f2f8;
-  --cor-texto: #1b2233;
-  --cor-texto-suave: #5a6478;
+  --cor-superficie-2: #eaf0ef;
+  --cor-texto: #263b3b;
+  --cor-texto-suave: #516666;
   --cor-texto-invertido: #ffffff;
-  --cor-borda: #dfe3ee;
-  --cor-borda-forte: #b9c0d4;
+  --cor-borda: #dde6e5;
+  --cor-borda-forte: #a9bbb9;
 
   /* estados (contraste AA sobre o fundo claro) */
   --cor-erro: #b42318;
@@ -28,16 +31,16 @@
   --cor-alerta-suave: #fff4d6;
   --cor-sucesso: #0f7d56;
   --cor-sucesso-suave: #e3f6ee;
-  --cor-info: #2b4aa8;
-  --cor-info-suave: #e8eefc;
-  --cor-foco: #3d7bf7;
+  --cor-info: #235a66;
+  --cor-info-suave: #e3eff1;
+  --cor-foco: #9a6b1c;
 
   /* forma */
   --raio: 14px;
   --raio-p: 8px;
   --raio-pilula: 999px;
-  --sombra: 0 1px 2px rgb(27 34 51 / 6%), 0 4px 16px rgb(27 34 51 / 6%);
-  --sombra-alta: 0 8px 32px rgb(27 34 51 / 18%);
+  --sombra: 0 1px 2px rgb(16 52 59 / 6%), 0 4px 16px rgb(16 52 59 / 6%);
+  --sombra-alta: 0 8px 32px rgb(16 52 59 / 18%);
 
   /* espaço */
   --esp-1: 4px;

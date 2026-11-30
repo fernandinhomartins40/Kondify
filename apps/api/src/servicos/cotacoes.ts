@@ -149,7 +149,7 @@ function emailCotacao(d: {
     html: layoutEmail(
       assunto,
       `<p>${escHtml(frase)}</p>
-<p><a href="${escHtml(d.link)}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none">Ver e responder</a></p>`,
+<p><a href="${escHtml(d.link)}" style="display:inline-block;background:#173f46;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none">Ver e responder</a></p>`,
     ),
     texto: `${frase}\n${d.link}`,
   };

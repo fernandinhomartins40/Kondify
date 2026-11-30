@@ -104,7 +104,7 @@ export function Landing() {
           <a href="#duvidas" onClick={fecharMenu}>
             Tire suas dúvidas
           </a>
-          <Link to="/novo-condominio" onClick={fecharMenu}>
+          <Link to="/cadastro" onClick={fecharMenu}>
             Começar a autogestão
           </Link>
         </nav>
@@ -140,8 +140,7 @@ export function Landing() {
                 <IconeLanding nome="check" />
               </span>
               <span>
-                Prestação de contas
-                <br />
+                Prestação de contas <br />
                 organizada
               </span>
             </div>
@@ -155,8 +154,7 @@ export function Landing() {
           <div className={s.cabecalhoSecao}>
             <p className={s.sobretitulo}>Clareza para decidir</p>
             <h2 id="titulo-solucao">
-              Cada conta no lugar.
-              <br />
+              Cada conta no lugar. <br />
               Cada decisão mais clara.
             </h2>
             <p>Cobranças, despesas e prestação de contas conectadas.</p>
@@ -183,8 +181,7 @@ export function Landing() {
           </div>
           <div className={s.textoMorador}>
             <h2 id="titulo-morador">
-              Mais simples
-              <br />
+              Mais simples <br />
               para quem mora.
             </h2>
             <ul className={s.beneficios}>
@@ -297,11 +294,10 @@ export function Landing() {
         <section className={`${s.container} ${s.convite}`} aria-labelledby="titulo-convite">
           <div className={s.textoConvite}>
             <h2 id="titulo-convite">
-              Uma nova forma de cuidar
-              <br />
+              Uma nova forma de cuidar <br />
               do que é de todos.
             </h2>
-            <Link className={s.botao} to="/novo-condominio">
+            <Link className={s.botao} to="/cadastro">
               Começar com o Kondify
             </Link>
           </div>

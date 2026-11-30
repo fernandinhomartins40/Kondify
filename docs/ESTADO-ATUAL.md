@@ -224,3 +224,35 @@ Feitas por 3 agentes em worktrees e juntadas na `main`. Também foram removidos 
 - **Regras:** impedir mudança de frações e de regras de voto com item aberto (A5); recusar `versaoDe` de documento em assinatura; mover a apuração de opções personalizadas para `shared/quorum`; a troca de síndico só aceita a ata original, mas a tela mostra também a versão com manifesto.
 - **Bancos:** webhook da Efí (a API recusa formulário com 415); `remessaCriar` (a API não lê CPF); upload de `.ret`, `.rem` e `.txt`; fila dos bancos separada da de e-mails; aviso quando a baixa CNAB for recusada.
 - **Arquivos:** remover documento ou comunicado mantém o arquivo no disco, e ele volta à regra geral de acesso. Falta uma regra de retenção.
+
+---
+
+## 13. Atualização: A10 e A12, nova landing e identidade em todo o sistema
+
+Todas as tarefas da Onda 2 (A5 a A12) foram integradas. Ficaram as pendências abaixo e as das seções 11 e 12 que não foram resolvidas. Decisões: D43 a D47.
+
+| Parte | Situação |
+| --- | --- |
+| Landing | feita pelo Codex, revisada e corrigida depois de aberta no navegador (D43, D44) |
+| Identidade | petróleo e dourado nas telas, nos e-mails, na PWA e nos ícones do site e dos apps |
+| A10 | prontos: cadastro, assinatura, /super, cotações, área do prestador e API da IA. `iaLerDocumento` em 501 |
+| A12 | prontas: telas do morador e da portaria, push e arquivos no app. **Sem teste em aparelho** |
+
+**Resolvido das seções 11 e 12:** conta do síndico novo, `assinaturas-saas`, `mInicio`, push no service worker, configurações financeiras visíveis ao porteiro e ao morador, e "Pedir cotação" com `itemManutencaoId`.
+
+**Depende do dono**
+- `BACKUP_CHAVE_PUBLICA` (**sem ela, o backup fica sem cifra: não cadastre dados reais**).
+- E-mail: domínio verificado no Velomail e `VELOMAIL_API_KEY`. **Sem isso, o cadastro não funciona**, porque a senha é criada por um link enviado por e-mail.
+- `ASAAS_API_KEY`, `ASAAS_BASE_URL` de produção, preços e webhook (`deploy/asaas-webhook.sh`).
+- **Prazo do piloto:** o PRD não define. Sem ele, `piloto_ate` fica nulo, e não há cobrança nem prazo até o superadmin definir.
+- Validação jurídica (seção 12) e homologação dos bancos e do Asaas.
+
+**Pendências novas**
+- **Apps (antes de publicar):** não foi achada chamada a `SplashScreen.hide()` com `launchAutoHide: false` (o app pode travar na abertura); falta `NSCameraUsageDescription` no iOS (tirar foto pode fechar o app); faltam leitor de QR e permissão de câmera.
+- **Schema:** `usuarios.email_confirmado_em` (migrar os tokens 9999 já usados e trocar `emailConfirmado()`), `prestadores.documento` anulável, `cotacoes.aprovacoes_necessarias` e texto dos documentos para a IA.
+- **Contrato:** resposta reduzida de `condominioObter` (D47); `assinaturaCancelar`; faturas no /super; `condominioId` em `SuperAcessoSuporteResposta`; `cotacaoReprovar`; `planoContaId` e `vencimento` em `cotacaoContratar`; arquivos e contrato do prestador; **aceite dos termos em `pCadastro` (hoje sem registro)**; várias unidades em `mUnidade`; `meuVoto` por unidade; ids na procuração; código curto de visitante; chave de idempotência nos cadastros.
+- **Telas:** IA na gestão; avaliação do prestador; novos códigos de recuperação do 2FA; perfil para quem não é morador (o porteiro não consegue ligar o push). Nas telas do assistente, a fonte vem no texto, e `citacoes` fica vazia.
+- **Regras:** preço na virada do mês (PRD §15, a conferir no Asaas); retenção de eventos do Asaas não processados; trocar a senha não remove o push dos outros aparelhos; para gestores, parte das telas de `/m` filtra só na tela.
+- **Testes:** aparelhos reais, leitor de tela, E2E dos fluxos do PRD §19 (hoje só há testes básicos), Asaas e Fusai em sandbox. `agenda.test.ts` do worker precisa do Git Bash antes do `bash.exe` do Windows no PATH.
+
+**Próximo:** pendências, Onda 3 (E2E, apps e medição na VPS) e Onda 4 (auditoria).

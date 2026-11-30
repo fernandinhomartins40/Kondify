@@ -103,8 +103,16 @@ describe('configurações', () => {
     expect(multa.statusCode).toBe(400);
     expect(multa.json().campos).toHaveProperty(['configuracoes.cobranca.multaPontosBase']);
     expect((await salvar({ cobranca: null })).statusCode).toBe(400);
-    const atual = (await jardim('condominioObter', julia)).json().configuracoes;
+    const atual = (await jardim('condominioObter', carlos)).json().configuracoes;
     expect(atual).toMatchObject({ cobranca: { multaPontosBase: 100 }, whatsapp: false });
+    // Morador: sem a configuração financeira real, mas sabe se a IA está ligada.
+    expect((await salvar({ ia: { ligada: true } })).statusCode).toBe(200);
+    const doMorador = (await jardim('condominioObter', julia)).json().configuracoes;
+    expect(doMorador).toMatchObject({
+      cobranca: { valorOrdinariaMensal: 0, multaPontosBase: 200 },
+      ia: { ligada: true },
+    });
+    await salvar({ ia: { ligada: false } });
     expect((await salvar({ whatsapp: true }, marta)).statusCode).toBe(403);
   });
 
