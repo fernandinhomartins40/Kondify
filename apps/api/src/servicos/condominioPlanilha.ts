@@ -1,3 +1,6 @@
+// O e2e compila este arquivo sem o tsconfig da API: a referência leva junto os tipos do saxen.
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="../saxen.d.ts" />
 /**
  * Leitura de CSV e XLSX enviados pelo usuário (PRD §6.3), com limites fixos: 5 MB, 20 mil linhas
  * e 50 colunas. O XLSX é um ZIP de XML:
