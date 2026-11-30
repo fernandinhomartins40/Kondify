@@ -21,8 +21,8 @@ import {
 type Multa = RespostaDe<'multaCriar'>;
 type Tipo = Multa['tipo'];
 
-const TIPO: Record<Tipo, string> = { advertencia: 'Advertência', multa: 'Multa' };
-const STATUS: Record<Multa['status'], string> = {
+export const TIPO: Record<Tipo, string> = { advertencia: 'Advertência', multa: 'Multa' };
+export const STATUS: Record<Multa['status'], string> = {
   notificada: 'Notificada',
   em_defesa: 'Defesa recebida',
   mantida: 'Mantida',

@@ -10,7 +10,7 @@ import { Pagina, opcoesDe, usePaginas } from '../comunicados/comum';
 type Documento = RespostaDe<'documentoObter'>;
 type Pasta = Documento['pasta'];
 
-const PASTA: Record<Pasta, string> = {
+export const PASTA: Record<Pasta, string> = {
   convencao: 'Convenção',
   regimento: 'Regimento',
   atas: 'Atas',
