@@ -137,9 +137,7 @@ describe('GET /m', () => {
       tx
         .update(schema.membros)
         .set({ ativo: false })
-        .where(
-          and(eq(schema.membros.usuarioId, ID.julia), eq(schema.membros.unidadeId, DO_PEDRO)),
-        ),
+        .where(and(eq(schema.membros.usuarioId, ID.julia), eq(schema.membros.unidadeId, DO_PEDRO))),
     );
     const depois = await inicio('julia');
     expect(depois.encomendasPendentes).toBe(1);

@@ -1,0 +1,85 @@
+.cartoes {
+  display: grid;
+  /* Sem o 0, um código longo empurraria a página em telas de 320 px. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-3);
+  margin: 0 0 var(--esp-3);
+  padding: 0;
+  list-style: none;
+}
+.cartoes > li {
+  padding: var(--esp-3) var(--esp-4);
+  overflow-wrap: anywhere;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+}
+.cartoes h2,
+.cartoes h3 {
+  margin-bottom: var(--esp-2);
+  font-size: 1.1rem;
+}
+.cartoes p {
+  margin-bottom: var(--esp-2);
+}
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.vazio {
+  color: var(--cor-texto-suave);
+}
+.destaque {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.atalhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--esp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rotulo {
+  margin-bottom: var(--esp-1);
+  font-weight: 600;
+}
+.codigo {
+  padding: var(--esp-2) var(--esp-3);
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-mono);
+  font-size: var(--texto-p);
+  background: var(--cor-superficie-2);
+  border-radius: var(--raio-p);
+}
+.qr {
+  margin: var(--esp-3) 0;
+}
+.qr svg,
+.qr img {
+  width: min(100%, 240px);
+  height: auto;
+  background: #fff;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-p);
+}
+.qr path {
+  fill: #000;
+}
+.conversa {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.grupo {
+  margin: 0 0 var(--esp-4);
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.grupo legend {
+  padding: 0;
+  font-weight: 600;
+}

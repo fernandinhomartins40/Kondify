@@ -1,10 +1,15 @@
-/**
- * Rotas do módulo morador (Onda 2). Devolva elementos <Route> com caminhos RELATIVOS à área
- * (ex.: 'unidades' dentro de /gestao). O agregador (modulos/index.tsx) os põe antes do '*'.
- */
+/** Rotas da área do morador (A12, PRD §5.3), relativas à área. */
 import type { ReactNode } from 'react';
+import { Route } from 'react-router-dom';
 import type { IdArea } from '../app/areas';
+import { Inicio } from '../m/Inicio';
+import { PorCondominio } from '../m/comum';
 
-export function rotasMorador(_area: IdArea): ReactNode {
-  return null;
+export function rotasMorador(area: IdArea): ReactNode {
+  if (area !== 'm') return null;
+  return (
+    <Route element={<PorCondominio />}>
+      <Route index element={<Inicio />} />
+    </Route>
+  );
 }
