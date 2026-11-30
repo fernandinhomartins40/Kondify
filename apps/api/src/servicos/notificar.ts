@@ -1,13 +1,12 @@
 /**
- * Põe avisos na fila do worker (PRD §12), na mesma transação da mudança que os causou. O formato é
- * o do tipo `Notificacao` de apps/worker/src/notificacoes.ts, que a API não pode importar.
+ * Enfileira `notificacao.enviar` para o worker (PRD §12). Os campos seguem o tipo `Notificacao` de
+ * apps/worker/src/notificacoes.ts, que a API não importa. Roda na transação do condomínio: se ela
+ * for desfeita, o aviso também é.
  */
 import { schema, type Transacao } from '@kondify/db';
 import type { CANAIS_NOTIFICACAO, CATEGORIAS_NOTIFICACAO, Dia } from '@kondify/shared';
 
-const { jobs } = schema;
-const MAX_POR_INSERT = 1000;
-
+/** Conteúdo do aviso, igual para todos os destinatários. */
 export interface Aviso {
   categoria: (typeof CATEGORIAS_NOTIFICACAO)[number];
   titulo: string;
@@ -20,28 +19,30 @@ export interface Aviso {
   validoAteDia?: Dia;
 }
 
-/** Um job por pessoa. A chave `<chave>:<usuarioId>` impede repetir o mesmo aviso. */
+export interface AvisoParaEnviar extends Aviso {
+  condominioId: string;
+  /** A mesma chave nunca gera outro aviso. */
+  chave: string;
+  usuarioId: string;
+}
+
 export async function enfileirarNotificacao(
   tx: Transacao,
-  n: {
-    condominioId: string;
-    chave: string;
-    usuarioIds: string[];
-    aviso: Aviso;
-    executarEm: Date;
-  },
+  avisos: AvisoParaEnviar[],
+  executarEm: Date,
 ): Promise<void> {
-  for (let i = 0; i < n.usuarioIds.length; i += MAX_POR_INSERT)
+  for (let i = 0; i < avisos.length; i += 1000) {
     await tx
-      .insert(jobs)
+      .insert(schema.jobs)
       .values(
-        n.usuarioIds.slice(i, i + MAX_POR_INSERT).map((usuarioId) => ({
+        avisos.slice(i, i + 1000).map(({ condominioId, chave, ...payload }) => ({
           tipo: 'notificacao.enviar',
-          condominioId: n.condominioId,
-          chaveUnica: `${n.chave}:${usuarioId}`,
-          payload: { ...n.aviso, usuarioId },
-          executarEm: n.executarEm,
+          condominioId,
+          chaveUnica: chave,
+          payload,
+          executarEm,
         })),
       )
-      .onConflictDoNothing({ target: jobs.chaveUnica });
+      .onConflictDoNothing({ target: schema.jobs.chaveUnica });
+  }
 }

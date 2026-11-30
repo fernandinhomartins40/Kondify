@@ -1,0 +1,16 @@
+.area {
+  width: 100%;
+}
+.lista {
+  margin: 0;
+  padding-left: var(--esp-4);
+}
+.chat {
+  max-height: 320px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.hash {
+  font-family: var(--fonte-mono);
+  overflow-wrap: anywhere;
+}

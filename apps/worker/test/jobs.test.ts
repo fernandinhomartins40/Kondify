@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, like } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { schema } from '@kondify/db';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { escutar, schema } from '@kondify/db';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
 import { somarDias } from '@kondify/shared';
 import { ConfiguracoesCondominio } from '@kondify/shared/api';
@@ -314,8 +314,24 @@ describe('encerramento dos itens de assembleia', () => {
         voto('marta', 'sim'),
         voto('pedro', 'abstencao'),
       ]);
+    const avisosSse: string[] = [];
+    const parar = await escutar(
+      b.db,
+      'kondify_assembleia',
+      (x) => avisosSse.push(x),
+      () => {},
+    );
     const rodar = () => encerrarItensVencidos(b.db, criarLog(), AGORA);
     expect(await Promise.all([rodar(), rodar()])).toEqual([true, true]);
+    const { assembleiaId } = await ler(id);
+    await vi.waitFor(() => expect(avisosSse).toHaveLength(1));
+    expect(JSON.parse(avisosSse[0]!)).toEqual({
+      condominioId: jardim,
+      assembleiaId,
+      tipo: 'item',
+      id,
+    });
+    await parar();
     expect(await ler(id)).toMatchObject({
       status: 'encerrado',
       encerradoEm: AGORA,
@@ -338,36 +354,105 @@ describe('encerramento dos itens de assembleia', () => {
     expect(registros.map((r) => r.acao)).toEqual(['assembleia.item_encerrado']);
   });
 
-  it('item secreto usa só votos_secretos; a maioria absoluta conta o condomínio inteiro', async () => {
+  it('maioria absoluta conta o condomínio inteiro, e 50% exatos não bastam', async () => {
     const criarItem = await preparar();
-    const id = await criarItem(1, { secreto: true, quorum: 'maioria_absoluta' });
-    await b.db.insert(s.votosSecretos).values(
-      Array.from({ length: 4 }, () => ({
-        condominioId: jardim,
-        itemId: id,
-        opcao: 'sim',
-        peso: '0.125000',
-      })),
-    );
-    await encerrarItensVencidos(b.db, criarLog(), AGORA);
-    // 50% exatos não são maioria absoluta.
+    const id = await criarItem(1, { quorum: 'maioria_absoluta' });
+    const todas = await b.db.select().from(s.unidades).where(eq(s.unidades.condominioId, jardim));
+    const votar = (lista: typeof todas, itemId: string, opcao = 'sim') =>
+      b.db.insert(s.votos).values(
+        lista.map((u) => ({
+          condominioId: jardim,
+          itemId,
+          unidadeId: u.id,
+          opcao,
+          peso: u.fracaoIdeal,
+          votanteUsuarioId: ids.julia!,
+          comprovante: 'c',
+        })),
+      );
+    await votar(todas.slice(0, 4), id);
+    const cinco = await criarItem(2, { quorum: 'maioria_absoluta' });
+    await votar(todas.slice(0, 5), cinco);
+    expect(await encerrarItensVencidos(b.db, criarLog(), AGORA)).toBe(true);
     expect((await ler(id)).resultado).toMatchObject({
       pesoTotalVotante: '0.500000',
       quorumAtingido: false,
       aprovado: false,
     });
+    expect((await ler(cinco)).resultado).toMatchObject({ aprovado: true });
   });
 
-  it('não encerra fora do prazo, em assembleia cancelada nem com opções personalizadas', async () => {
+  it('opções personalizadas: a mais votada precisa do quórum, e empate não elege', async () => {
+    const criarItem = await preparar();
+    const todas = await b.db.select().from(s.unidades).where(eq(s.unidades.condominioId, jardim));
+    const criar = async (ordem: number, escolhas: string[], quorum = 'maioria_simples') => {
+      const id = await criarItem(ordem, {
+        quorum,
+        opcoes: ['Azul', 'Verde', 'Cinza', 'abstencao'],
+      });
+      await b.db.insert(s.votos).values(
+        escolhas.map((opcao, i) => ({
+          condominioId: jardim,
+          itemId: id,
+          unidadeId: todas[i]!.id,
+          opcao,
+          peso: todas[i]!.fracaoIdeal,
+          votanteUsuarioId: ids.julia!,
+          comprovante: 'c',
+        })),
+      );
+      return id;
+    };
+    const eleita = await criar(1, ['Verde', 'Verde', 'Azul', 'abstencao']);
+    const empate = await criar(2, ['Verde', 'Azul']);
+    const minoria = await criar(3, ['Verde', 'Verde', 'Azul', 'Cinza']);
+    const qualificada = await criar(4, ['Verde', 'Verde'], 'dois_tercos');
+    const semVotos = await criar(5, ['abstencao']);
+    expect(await encerrarItensVencidos(b.db, criarLog(), AGORA)).toBe(true);
+    expect((await ler(eleita)).resultado).toMatchObject({
+      porOpcao: [
+        { opcao: 'Azul', peso: '0.125000', votos: 1 },
+        { opcao: 'Verde', peso: '0.250000', votos: 2 },
+        { opcao: 'Cinza', peso: '0.000000', votos: 0 },
+        { opcao: 'abstencao', peso: '0.125000', votos: 1 },
+      ],
+      abstencoes: 1,
+      aprovado: true,
+    });
+    for (const id of [empate, minoria, qualificada, semVotos])
+      expect(await ler(id)).toMatchObject({ status: 'encerrado', resultado: { aprovado: false } });
+  });
+
+  it('sem prazo informado, o item termina 60 dias depois do início', async () => {
+    const criarItem = await preparar();
+    const id = await criarItem(1);
+    await b.db.update(s.assembleias).set({ encerraEm: null });
+    await encerrarItensVencidos(b.db, criarLog(), new Date(AGORA.getTime() + 60 * DIA - 1));
+    expect((await ler(id)).status).toBe('aberto');
+    await encerrarItensVencidos(b.db, criarLog(), new Date(AGORA.getTime() + 60 * DIA));
+    expect((await ler(id)).status).toBe('encerrado');
+  });
+
+  it('não encerra fora do prazo, em assembleia cancelada, secreto ou com peso mudado', async () => {
     const criarItem = await preparar();
     const futuro = await criarItem(1, { encerraEm: depois(1) });
     const pendente = await criarItem(2, { status: 'pendente' });
-    const opcoes = await criarItem(3, { opcoes: ['Azul', 'Verde'] });
+    const secreto = await criarItem(3, { secreto: true });
+    const pesoMudado = await criarItem(4);
+    await b.db.insert(s.votos).values({
+      condominioId: jardim,
+      itemId: pesoMudado,
+      unidadeId: unidade.julia!,
+      opcao: 'sim',
+      peso: '1.000000',
+      votanteUsuarioId: ids.julia!,
+      comprovante: 'c',
+    });
     const cancelada = await (await preparar('cancelada'))(1);
     const log = criarLog();
     expect(await encerrarItensVencidos(b.db, log, AGORA)).toBe(false);
-    expect(log.linhas.join()).toContain('A8');
-    for (const id of [futuro, pendente, opcoes, cancelada])
+    expect(log.linhas.join()).toContain('D12');
+    for (const id of [futuro, pendente, secreto, pesoMudado, cancelada])
       expect(await ler(id)).toMatchObject({ resultado: null, encerradoEm: null });
     await b.db.update(s.assembleiaItens).set({ status: 'encerrado' });
   });

@@ -84,6 +84,28 @@ export async function conectarPglite(pasta?: string, opcoes: OpcoesConexao = {})
   return { tipo: 'pglite', db, pg, fechar: () => pg.close() };
 }
 
+/**
+ * LISTEN do Postgres numa conexão própria, uma só por cliente, com reconexão automática
+ * (postgres.js). `aoConectar` roda a cada (re)conexão: avisos podem ter se perdido até ali. No
+ * PGlite não há rede: é a própria instância que avisa. Devolve a função que para de escutar.
+ */
+export async function escutar(
+  db: BancoDados,
+  canal: string,
+  aoReceber: (texto: string) => void,
+  aoConectar: () => void,
+): Promise<() => Promise<void>> {
+  // O drizzle guarda o driver em `$client`, mas o tipo comum `BancoDados` não o mostra.
+  const cliente = (db as unknown as { $client: postgres.Sql | PGlite }).$client;
+  if (typeof cliente === 'function') {
+    const { unlisten } = await cliente.listen(canal, aoReceber, aoConectar);
+    return unlisten;
+  }
+  const parar = await cliente.listen(canal, aoReceber);
+  aoConectar();
+  return () => parar();
+}
+
 export async function migrar(conexao: Conexao): Promise<void> {
   const config = { migrationsFolder: PASTA_MIGRACOES };
   if (conexao.tipo === 'pglite') {

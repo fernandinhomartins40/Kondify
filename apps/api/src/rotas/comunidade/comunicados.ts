@@ -129,17 +129,20 @@ const cancelarAvisos = (tx: Transacao, id: string) =>
 /** O aviso não leva o título: até a hora do envio, a pessoa pode ter saído do público. */
 async function avisarPublico(ctx: Quem, c: Comunicado) {
   const ids = await membrosAtivos(ctx.tx, destinatarios(c));
-  await enfileirarNotificacao(ctx.tx, {
-    condominioId: ctx.condominio.id,
-    chave: `comunicado:${c.id}`,
-    usuarioIds: ids.filter((id) => id !== c.criadoPor),
-    aviso: {
-      categoria: 'comunicado',
-      titulo: 'Novo comunicado do condomínio',
-      corpo: 'Abra o Kondify para ler.',
-    },
-    executarEm: c.publicadoEm!,
-  });
+  await enfileirarNotificacao(
+    ctx.tx,
+    ids
+      .filter((id) => id !== c.criadoPor)
+      .map((usuarioId) => ({
+        condominioId: ctx.condominio.id,
+        chave: `comunicado:${c.id}:${usuarioId}`,
+        usuarioId,
+        categoria: 'comunicado' as const,
+        titulo: 'Novo comunicado do condomínio',
+        corpo: 'Abra o Kondify para ler.',
+      })),
+    c.publicadoEm!,
+  );
 }
 
 /** Para a auditoria: sem o texto nem os anexos. */

@@ -30,11 +30,16 @@ export async function avisar(
   aviso: Aviso,
 ): Promise<void> {
   const ids = await membrosAtivos(ctx.tx, para);
-  await enfileirarNotificacao(ctx.tx, {
-    condominioId: ctx.condominio.id,
-    chave,
-    usuarioIds: ids.filter((id) => id !== ctx.usuario.id),
-    aviso,
-    executarEm: ctx.agora,
-  });
+  await enfileirarNotificacao(
+    ctx.tx,
+    ids
+      .filter((id) => id !== ctx.usuario.id)
+      .map((usuarioId) => ({
+        ...aviso,
+        condominioId: ctx.condominio.id,
+        chave: `${chave}:${usuarioId}`,
+        usuarioId,
+      })),
+    ctx.agora,
+  );
 }
