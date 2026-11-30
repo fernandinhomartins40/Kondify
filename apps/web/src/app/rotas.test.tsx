@@ -18,9 +18,9 @@ describe('páginas públicas', () => {
   it('landing com a proposta do PRD §18', () => {
     fetchFalso({});
     renderizar('/');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(TEXTOS.landing);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(TEXTOS.titulo);
     expect(screen.getByText(TEXTOS.transparencia)).toBeInTheDocument();
-    expect(screen.getByText(/R\$ 10\.000,00/)).toBeInTheDocument();
+    expect(screen.getByText(/Quanto pode voltar para o seu condomínio/)).toBeInTheDocument();
   });
 
   it.each([
