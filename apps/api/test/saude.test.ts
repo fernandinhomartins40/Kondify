@@ -1,3 +1,4 @@
+import { connect, type AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
 import type { FastifyInstance } from 'fastify';
@@ -75,4 +76,17 @@ describe('configuração', () => {
       expect(CAMINHOS_REDACAO).toContain(c);
     }
   });
+});
+
+it('desligar não espera a conexão que nunca mandou um pedido', async () => {
+  const outro = await criarApp({ db: banco.db, config: configTeste() });
+  await outro.listen({ host: '127.0.0.1', port: 0 });
+  const aceita = new Promise((r) => outro.server.once('connection', r));
+  const cliente = connect((outro.server.address() as AddressInfo).port, '127.0.0.1');
+  cliente.on('error', () => undefined);
+  await aceita;
+  const inicio = Date.now();
+  await outro.close();
+  expect(Date.now() - inicio).toBeLessThan(2000);
+  cliente.destroy();
 });

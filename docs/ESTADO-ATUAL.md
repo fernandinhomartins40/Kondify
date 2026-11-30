@@ -184,3 +184,43 @@ Feitas por 3 agentes em worktrees e juntadas na `main`. Também foram removidos 
 - **Schema:** índice mensal de correção (hoje, correção zero mesmo se ligada), dados do pagamento na pendência e QR do Pix.
 - **Outros:** o e-mail do convite entra na fila antes do commit; o painel e o balancete precisam tratar do mesmo jeito os "Saldos iniciais" e os estornos (A5 e A6 foram testadas separadamente); conferir o contrato da Evolution API antes de ligar o WhatsApp.
 - **Sem teste nesta etapa:** E2E, Semgrep, imagens Docker e envio real. No Postgres real, só a A6 foi testada.
+
+---
+
+## 12. Atualização: A7, A8 e A9 integradas, e site no ar
+
+**Produção:** https://www.kondify.com.br, com HTTPS, na porta local 3800. O primeiro deploy foi o `e1b53bc`. Faltam no `.env` da VPS: `BACKUP_CHAVE_PUBLICA` (**sem ela, o backup fica sem cifra: não cadastre dados reais**), Velomail ou SMTP, `ASAAS_API_KEY` e os preços.
+
+| Tarefa | Situação |
+| --- | --- |
+| A7 Bancos | prontos: conexões, boletos, webhooks, retorno CNAB, remessa automática e telas. `remessaCriar` em 501; webhook da Efí pendente. **Nenhum adaptador foi homologado** |
+| A8 Assembleia | pronta, menos o voto secreto (501, D40) e a assinatura de procuração pela tela (contrato) |
+| A9 Comunidade | API e telas da gestão prontas. Defesa de multa com anexos responde 400 (falta schema) |
+| Worker | `gerar-cobrancas` e `consultar-cobrancas` ligados. `assinaturas-saas` depende da A10 |
+| A10 e A12 | não iniciadas nesta atualização |
+
+**Verificação:** os testes rodaram no PGlite e, para api, db e worker, também num Postgres 16 real. Continuam sem teste: bancos reais, envio real de e-mail e push, SSE pelo nginx, e login e download em produção.
+
+**Validação jurídica obrigatória antes de usar com clientes** (além da D6)
+- **Voto:** quórum personalizado baixo pode aprovar mesmo com mais "não" que "sim"; regra de maioria nas opções personalizadas; inadimplentes na base do quórum e na presença; coproprietários e procurador trocando votos; gestão ou inadimplente como procurador; falta de segunda convocação; voto sem presença.
+- **Edital:** contagem dos 10 dias; unidades sem proprietário com conta; **quem desligou os avisos pode não receber a convocação** (falta envio obrigatório); falta o registro de leitura (PRD §9.2); bloqueio do encerramento antecipado.
+- **Ata e assinatura:** dados públicos na ata; quem saiu do condomínio ainda pode assinar; CPF opcional; a API aceita 1 signatário (a tela exige 2).
+- **LGPD:** nome, e-mail e IP nas evidências imutáveis, mesmo após excluir a conta; a verificação de uma procuração revogada continua válida.
+
+**Para a A10:** "Pedir cotação" abre `/gestao/cotacoes?manutencao=<id>`, que deve virar `itemManutencaoId`. Valem também as pendências da A10 na seção 11.
+
+**Para a A12**
+- No `mInicio`, use `comunicadosVisiveis()` (`servicos/comunidadeLeitura.ts`): comunicado agendado tem `publicado_em` no futuro. Valem também as pendências da A12 na seção 11.
+- Não chame `visitanteEntrada` depois de `visitanteValidar`.
+- Na ocupação dos vizinhos, a reserva vem com rótulo "Ocupado", `unidadeId` de zeros e taxa 0.
+- Na assembleia, use `useEventos` e `Assinar`: `EventSource` não envia `X-Condominio`. No app nativo, a tela consulta a cada 5 s e não mostra o chat.
+
+**Pendências para o líder**
+- **Contrato:**
+  - Assembleia: `documentoId` e `hashSha256` em `ProcuracaoResposta`; `anexos` em `AssembleiaResposta` e um verificador de arquivo (**hoje o morador não baixa os anexos do edital**); `quorumPersonalizadoPontosBase` em `ItemPautaResposta`; limpar prazo e link no PATCH; GET e moderação do chat; hash da versão com manifesto em `VerificacaoResposta`; papel na mesa.
+  - Comunidade: `unidadeId` anulável e motivo em `ReservaResposta`; foto em `EncomendaResposta`; público-alvo em `ComunicadoResposta`; rótulo da unidade na multa; `alertaDiasAntes` no contrato; `ativo`, observação e histórico na manutenção.
+  - Bancos: `emAndamento` e `testadoEm` nulo em `conexaoTestar`; campos por provedor; resolução de registro sem resposta; cancelamento de boleto externo.
+- **Schema:** regras e pesos de voto congelados por assembleia; trigger em `votos`; procuração ativa única por unidade; outorgante sem conta; `multas.defesa_anexos`; vínculo de documento com unidade; constraint de exclusão nas reservas; `cobrancas.id_externo`; tipos próprios de pendência; `remessas_cnab.criado_por` opcional.
+- **Regras:** impedir mudança de frações e de regras de voto com item aberto (A5); recusar `versaoDe` de documento em assinatura; mover a apuração de opções personalizadas para `shared/quorum`; a troca de síndico só aceita a ata original, mas a tela mostra também a versão com manifesto.
+- **Bancos:** webhook da Efí (a API recusa formulário com 415); `remessaCriar` (a API não lê CPF); upload de `.ret`, `.rem` e `.txt`; fila dos bancos separada da de e-mails; aviso quando a baixa CNAB for recusada.
+- **Arquivos:** remover documento ou comunicado mantém o arquivo no disco, e ele volta à regra geral de acesso. Falta uma regra de retenção.

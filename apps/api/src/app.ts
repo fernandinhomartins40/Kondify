@@ -6,6 +6,7 @@
  * registrador (`http/registrar.ts`), que aplica guarda, rate limit persistente e validação de
  * entrada e de resposta. Rotas cujo módulo ainda não existe respondem 501 depois das guardas.
  */
+import type { Socket } from 'node:net';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
@@ -277,6 +278,18 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
 
   // SSE da assembleia: as conexões abertas segurariam o desligamento.
   app.addHook('preClose', () => centralDeEventos(deps).fechar());
+
+  // O Node não fecha no desligamento a conexão que nunca mandou um pedido: ela o seguraria por
+  // mais de 1 min. Pedidos em andamento continuam até o fim.
+  const semPedido = new Set<Socket>();
+  app.server.on('connection', (s: Socket) => {
+    semPedido.add(s);
+    s.once('close', () => semPedido.delete(s));
+  });
+  app.server.on('request', (req) => semPedido.delete(req.socket));
+  app.addHook('preClose', async () => {
+    for (const s of semPedido) s.destroy();
+  });
 
   registrarRotas(app, deps, { handlers: { ...HANDLERS, ...opcoes.handlers } });
 

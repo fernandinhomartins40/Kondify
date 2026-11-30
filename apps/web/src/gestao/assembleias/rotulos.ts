@@ -60,7 +60,7 @@ export function decisao(item: Item): string {
 export function lerPercentual(texto: string): number | null {
   const m = /^(\d{1,3})(?:[.,](\d{1,2}))?$/.exec(texto.trim().replace(/\s*%$/, ''));
   if (!m) return null;
-  const pb = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+  const pb = Number(m[1]! + (m[2] ?? '').padEnd(2, '0'));
   return pb >= 1 && pb <= 10_000 ? pb : null;
 }
 

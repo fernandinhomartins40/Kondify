@@ -192,3 +192,34 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - O Trivy barrou a `nginxinc/nginx-unprivileged:1.28-alpine` (nginx 1.28.2): 19 alertas, 6 críticos. A linha 1.28 virou legada, essa imagem parou em fevereiro de 2026 e o `apk upgrade` não atualizava o nginx dela. A 1.30-alpine (1.30.6) ainda tinha falhas corrigidas na 1.30.7 e na 1.30.8.
 - A imagem agora é `alpine:3.24` com o pacote `nginx` do Alpine (1.30.8 na data da troca), sempre na versão mais nova a cada build (D37).
 - Continua sem root, com uid e gid 101 fixos (o grupo 101 lê os uploads pelo X-Accel), porta 8080, `SIGQUIT` e só `/tmp` gravável. A configuração principal fica em `infra/nginx/nginx.conf`.
+
+## D39. Bancos (tarefa A7)
+- **`@kondify/financeiro`:** pacote novo, sem Fastify nem dependência externa, com as regras de dinheiro que a API e o worker usam. Os caminhos antigos em `apps/api` só reexportam.
+- **Conexões:** só o síndico lista e testa. A credencial e o certificado usam AES-256-GCM, com AAD por conexão e por parte. O certificado vai no corpo do pedido; se vier por `certificadoArquivoId`, a linha e o arquivo são apagados. Com boletos ativos, não dá para remover a conexão nem mudar os dados da conta.
+- **Registro:** a cobrança é marcada antes da chamada ao banco. Sem resposta, só o PJBank permite consultar antes de tentar de novo; Sicredi, Cora e Efí criam pendência e nunca registram outra vez.
+- **Vencimento em banco real:** cancela a cobrança e cria outra, com outro id. O boleto novo espera a confirmação do cancelamento.
+- **Sem boleto:** cobrança com desconto de pontualidade (exceto parcela de acordo) ou sem responsável com CPF.
+- **Webhook:** `:contaId` é o id da conexão, e a chave do evento inclui a conexão. Baixa estornada não é refeita por aviso com a mesma data.
+- **CNAB:** o retorno confere banco e CNPJ e recusa arquivo repetido. A remessa sai pelo worker, com numeração travada. A consulta aos bancos roda a cada 2 h.
+
+## D40. Assembleia e assinatura (tarefa A8)
+- **Voto secreto desativado (501):** com o schema atual, `xmin`, ordem física, UUIDv7 e fração ligam o voto à unidade, contra a D12. Um contador por opção também revela votos quando se comparam backups. Só ativar depois de revisão de especialista.
+- **Votação:** sem prazo no edital, termina 60 dias após o início. Com prazo publicado, não encerra antes. No instante exato do prazo, o voto já não vale. O worker encerra só os itens; a assembleia é encerrada pelo síndico. Se frações ou pesos mudarem no meio, a apuração para. A opção escolhida não vai para a auditoria.
+- **Opções personalizadas:** a mais votada precisa atingir o quórum sozinha, e empate não elege.
+- **Procuração:** perde o efeito se o outorgante deixar de ser proprietário. A digital só vale depois de assinada.
+- **Ata e assinatura:** a ata fica `publica` desde a finalização, e editá-la invalida as assinaturas. O original não muda: a última assinatura cria uma nova versão com o manifesto e o original anexado. O código vai só por e-mail.
+- **SSE:** o NOTIFY leva só ids. Sessão, 2FA e vínculo são conferidos antes de cada envio e a cada 25 s. O evento enviado a quem tem acesso inclui nomes na fila de fala e nome e texto no chat, como no contrato `EventoAssembleia`. Limites por processo: 3 conexões por usuário, 500 por assembleia e 1 h cada.
+
+## D41. Comunidade, portaria e documentos (tarefa A9)
+- **Documentos:** `gestao` = síndico, subsíndico e administrativo; `conselho` = também conselheiro e contador; `publica` = também moradores. O porteiro só vê a convenção e o regimento públicos. Quem vai assinar lê o documento. O morador não baixa o próprio nada consta, porque o documento não tem vínculo com a unidade.
+- **Comunicados:** depois de publicado, só dá para fixar ou remover. Os destinatários do aviso são fixados no agendamento.
+- **Ocorrências:** a privada é só do autor, do síndico e do subsíndico.
+- **Multas:** uma defesa por notificação. Sem defesa, só pode ser mantida depois do prazo.
+- **Reservas:** a trava é a linha da área, e reserva pendente já ocupa o horário. O limite é por área, unidade e mês em São Paulo. A taxa é fixada ao reservar, e a inadimplência é conferida só nesse momento. Com a taxa já cobrada, o morador não cancela; a gestão pode cancelar até o início, e a taxa continua.
+- **Visitantes:** uma entrada por autorização. `visitanteValidar` já registra a entrada.
+- **Manutenção:** o próximo vencimento conta da execução mais recente. O custo não gera lançamento.
+
+## D42. Arquivos restritos, logs sem URL e desligamento (integração)
+- **Arquivos:** o papel e o id já não bastam em `GET /arquivos/:id`. Para quem não enviou o arquivo, foto de ocorrência e arquivo de documento seguem a regra do próprio registro (`servicos/arquivosRestritos.ts`). A remessa CNAB (tem CPFs) nunca sai por essa rota, só pela rota dela, que audita o download.
+- **Logs:** a API grava o modelo da rota, nunca a URL, porque o código do convite fica no caminho e o token do banco, na query. No nginx interno e no do host, o `error_log` do site usa `emerg`. Exceção conhecida: o bloco HTTP → HTTPS criado pelo certbot pode registrar um link aberto em `http://`. Cadastre webhooks só com `https://www`.
+- **Desligamento:** o Node não fecha a conexão que nunca mandou um pedido, e ela segurava o desligamento por cerca de 69 s. A API agora a encerra no `preClose`, sem cortar pedidos em andamento. O problema apareceu nos testes com Postgres real e tem teste próprio em `saude.test.ts`.
