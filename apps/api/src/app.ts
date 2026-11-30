@@ -47,6 +47,7 @@ import { handlersIa } from './rotas/ia.js';
 import { handlersSaas } from './rotas/saas.js';
 import { handlersSuper } from './rotas/super.js';
 import { LIMITE_MAXIMO_ARQUIVO } from './servicos/arquivos.js';
+import { centralDeEventos } from './servicos/assembleiasEventos.js';
 import { criarMailerFila, criarMailerMemoria } from './servicos/authEmail.js';
 import { carregarSessao } from './servicos/sessao.js';
 
@@ -257,6 +258,9 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     return reply.status(500).send(erroApi('interno'));
   });
   app.setNotFoundHandler((_req, reply) => reply.status(404).send(erroApi('nao_encontrado')));
+
+  // SSE da assembleia: as conexões abertas segurariam o desligamento.
+  app.addHook('preClose', () => centralDeEventos(deps).fechar());
 
   registrarRotas(app, deps, { handlers: { ...HANDLERS, ...opcoes.handlers } });
 
