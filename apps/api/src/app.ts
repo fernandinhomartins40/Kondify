@@ -48,6 +48,7 @@ import { handlersSaas } from './rotas/saas.js';
 import { handlersSuper } from './rotas/super.js';
 import { LIMITE_MAXIMO_ARQUIVO } from './servicos/arquivos.js';
 import { criarMailerFila, criarMailerMemoria } from './servicos/authEmail.js';
+import { criarVerificadorComunidade } from './servicos/comunidadeLeitura.js';
 import { carregarSessao } from './servicos/sessao.js';
 
 declare module 'fastify' {
@@ -157,7 +158,11 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     relogio: opcoes.relogio ?? relogioSistema,
     log: app.log,
     rateLimit: opcoes.rateLimit ?? true,
-    verificadoresArquivo: [verificadorAnexoPublico, ...(opcoes.verificadoresArquivo ?? [])],
+    verificadoresArquivo: [
+      verificadorAnexoPublico,
+      criarVerificadorComunidade(() => deps.relogio.agora()),
+      ...(opcoes.verificadoresArquivo ?? []),
+    ],
     enviarEmail(m: MensagemEmail) {
       const p: Promise<void> = deps.mailer
         .enviar(m)
