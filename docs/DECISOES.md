@@ -262,3 +262,8 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - O dono mantém a chave na secret `ASAAS_API_KEY`. O workflow a envia pela entrada padrão do SSH, e o `deploy.sh` a grava no `.env` da VPS, entre aspas simples.
 - Só aceita `$aact_prod_...` ou `$aact_hmlg_...`, e o prefixo define `ASAAS_BASE_URL`. Secret vazia, `PREENCHER` ou em outro formato mantém a configuração atual. Apagar a secret não remove a chave da VPS.
 - O webhook só é configurado quando algo muda (a marca é um hash). A falha vira aviso, e o deploy seguinte tenta de novo.
+
+## D49. Modelo único dos e-mails (30/11/2026, pedido do dono)
+- Todo e-mail usa `montarEmail` (`@kondify/shared/emails`). O HTML e o texto saem dos mesmos blocos, com tudo escapado, assunto em uma linha e links só em https (http apenas em localhost). Sem script, fonte externa ou pixel de rastreio.
+- A logo é o PNG `/emails/logo-v1.png`, gerado do SVG oficial com `pnpm --filter @kondify/web icones`. Ao trocar a arte, use um nome novo, por causa do cache. Com imagens bloqueadas, aparece o nome "Kondify" quando o programa de e-mail mostra o texto alternativo.
+- No nginx, só `/emails/` usa `Cross-Origin-Resource-Policy: cross-origin`; o resto do site continua `same-origin`.

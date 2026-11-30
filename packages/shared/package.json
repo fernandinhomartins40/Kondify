@@ -17,6 +17,11 @@
       "@kondify/source": "./src/api/index.ts",
       "types": "./dist/api/index.d.ts",
       "default": "./dist/api/index.js"
+    },
+    "./emails": {
+      "@kondify/source": "./src/emails/index.ts",
+      "types": "./dist/emails/index.d.ts",
+      "default": "./dist/emails/index.js"
     }
   },
   "scripts": {

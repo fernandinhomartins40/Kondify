@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => {
               cleanupOutdatedCaches: true,
               // Eventos de push. Fica fora do precache: o navegador busca a versão nova com o sw.js.
               importScripts: ['/sw-push.js'],
-              globIgnores: ['**/node_modules/**/*', 'sw-push.js'],
+              globIgnores: ['**/node_modules/**/*', 'sw-push.js', 'emails/**'],
             },
             devOptions: { enabled: false },
           }),
