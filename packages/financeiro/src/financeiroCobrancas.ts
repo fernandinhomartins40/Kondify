@@ -36,6 +36,7 @@ import type { ConfiguracoesCondominio } from '@kondify/shared/api';
 import { falha } from './erros.js';
 import { auditar, type Origem } from './auditoria.js';
 import {
+  cancelarNoBanco,
   conexaoAtiva,
   exigirBancoAlteravel,
   registrarNoBanco,
@@ -632,6 +633,70 @@ export async function gerarCobrancasMensais(
 
 /* --------------------------------------------------------------- segunda via */
 
+/**
+ * Cancela a cobrança e cria outra igual, com a nova data e, se houver, os encargos. A nova só vai ao
+ * banco depois que ele confirmar o cancelamento do boleto anterior.
+ */
+export async function substituirCobranca(
+  tx: Transacao,
+  d: Detalhe,
+  novo: { vencimento: Dia; totalCentavos: Centavos },
+  agora: Date,
+  ambiente: Ambiente,
+): Promise<string> {
+  const { cobranca: c } = d;
+  const { condominioId } = c;
+  const base = baseDaDivida(d);
+  exigirBancoAlteravel(c, ambiente);
+  await tx
+    .update(cobrancas)
+    .set({ status: 'cancelada', canceladaEm: agora })
+    .where(eq(cobrancas.id, c.id));
+  const [nova] = await tx
+    .insert(cobrancas)
+    .values({
+      condominioId,
+      unidadeId: c.unidadeId,
+      competencia: c.competencia,
+      vencimento: novo.vencimento,
+      valorCentavos: novo.totalCentavos,
+      status: 'emitida',
+      origemAcordoId: c.origemAcordoId,
+      emitidaEm: agora,
+      criadoEm: agora,
+    })
+    .returning();
+  const itens: NovoItem[] = d.itens
+    .filter((i) => !(i.tipo === 'encargos' && i.referenciaId))
+    .map((i) => ({ ...i, referenciaId: i.referenciaId ?? undefined }));
+  if (novo.totalCentavos !== base.valorCentavos)
+    itens.push({
+      tipo: 'encargos',
+      descricao: `Encargos de atraso desde ${formatarDia(base.vencimento)}`,
+      valorCentavos: novo.totalCentavos - base.valorCentavos,
+      referenciaId: d.original?.id ?? c.id,
+    });
+  await tx.insert(cobrancaItens).values(
+    itens.map(({ tipo, descricao, valorCentavos, referenciaId }) => ({
+      tipo,
+      descricao,
+      valorCentavos,
+      referenciaId,
+      condominioId,
+      cobrancaId: nova!.id,
+    })),
+  );
+  await tx.update(reservas).set({ cobrancaId: nova!.id }).where(eq(reservas.cobrancaId, c.id));
+  await tx.update(multas).set({ cobrancaId: nova!.id }).where(eq(multas.cobrancaId, c.id));
+  await cancelarNoBanco(tx, [c], [nova!], agora);
+  const conexao =
+    c.provedor === 'simulado'
+      ? { id: c.conexaoId, provedor: c.provedor }
+      : await conexaoAtiva(tx, condominioId);
+  await registrarNoBanco(tx, [nova!], conexao, agora, ambiente);
+  return nova!.id;
+}
+
 /** Troca a cobrança por outra com encargos até a nova data. Devolve o id da que vale. */
 export async function emitirSegundaVia(
   tx: Transacao,
@@ -655,54 +720,7 @@ export async function emitirSegundaVia(
   const { cobranca: cfg } = await lerConfiguracoes(tx, condominioId);
   const base = baseDaDivida(d!);
   const { totalCentavos } = comRegra(() => segundaVia(base, novoVencimento, cfg));
-  exigirBancoAlteravel(c, ambiente);
-
-  await tx
-    .update(cobrancas)
-    .set({ status: 'cancelada', canceladaEm: agora })
-    .where(eq(cobrancas.id, c.id));
-  const [nova] = await tx
-    .insert(cobrancas)
-    .values({
-      condominioId,
-      unidadeId: c.unidadeId,
-      competencia: c.competencia,
-      vencimento: novoVencimento,
-      valorCentavos: totalCentavos,
-      status: 'emitida',
-      origemAcordoId: c.origemAcordoId,
-      emitidaEm: agora,
-      criadoEm: agora,
-    })
-    .returning();
-  const originalId = d!.original?.id ?? c.id;
-  const itens: NovoItem[] = d!.itens
-    .filter((i) => !(i.tipo === 'encargos' && i.referenciaId))
-    .map((i) => ({ ...i, referenciaId: i.referenciaId ?? undefined }));
-  itens.push({
-    tipo: 'encargos',
-    descricao: `Encargos de atraso desde ${formatarDia(base.vencimento)}`,
-    valorCentavos: totalCentavos - base.valorCentavos,
-    referenciaId: originalId,
-  });
-  await tx.insert(cobrancaItens).values(
-    itens.map(({ tipo, descricao, valorCentavos, referenciaId }) => ({
-      tipo,
-      descricao,
-      valorCentavos,
-      referenciaId,
-      condominioId,
-      cobrancaId: nova!.id,
-    })),
-  );
-  await tx.update(reservas).set({ cobrancaId: nova!.id }).where(eq(reservas.cobrancaId, c.id));
-  await tx.update(multas).set({ cobrancaId: nova!.id }).where(eq(multas.cobrancaId, c.id));
-  const conexao =
-    c.provedor === 'simulado'
-      ? { id: c.conexaoId, provedor: c.provedor }
-      : await conexaoAtiva(tx, condominioId);
-  await registrarNoBanco(tx, [nova!], conexao, agora, ambiente);
-  return nova!.id;
+  return substituirCobranca(tx, d!, { vencimento: novoVencimento, totalCentavos }, agora, ambiente);
 }
 
 /* --------------------------------------------------------------------- baixa */

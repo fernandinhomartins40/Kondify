@@ -5,6 +5,7 @@ import { diaEmSaoPaulo, somarCentavos, type Dia } from '@kondify/shared';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import {
+  cancelarNoBanco,
   conexaoAtiva,
   exigirBancoAlteravel,
   registrarNoBanco,
@@ -22,6 +23,7 @@ import {
   filtroStatus,
   gerarCompetencia,
   statusAtual,
+  substituirCobranca,
   travarCobranca,
   type Detalhe,
 } from '../../servicos/financeiroCobrancas.js';
@@ -192,7 +194,33 @@ export const handlersCobrancas: Handlers = {
         'estado_invalido',
         'Só cobrança em dia muda de vencimento. Se já venceu, use a segunda via, que calcula os encargos.',
       );
-    exigirBancoAlteravel(c, ctx.deps.config.ambiente);
+    const { ambiente } = ctx.deps.config;
+    exigirBancoAlteravel(c, ambiente);
+    const auditarTroca = (novaId: string) =>
+      registrar(
+        ctx,
+        'cobranca.vencimento_alterado',
+        'cobranca',
+        c.id,
+        { vencimento: c.vencimento },
+        {
+          vencimento: novoVencimento,
+          motivo,
+          ...(novaId !== c.id && { novaCobrancaId: novaId }),
+        },
+      );
+    if (c.nossoNumero && c.provedor !== 'simulado') {
+      // Cada boleto real tem a própria cobrança: cancela o atual e emite outro pelo mesmo valor.
+      const novaId = await substituirCobranca(
+        ctx.tx,
+        d!,
+        { vencimento: novoVencimento, totalCentavos: c.valorCentavos },
+        ctx.agora,
+        ambiente,
+      );
+      await auditarTroca(novaId);
+      return obter(ctx, novaId);
+    }
     const [nova] = await ctx.tx
       .update(cobrancas)
       .set({ vencimento: novoVencimento })
@@ -203,16 +231,9 @@ export const handlersCobrancas: Handlers = {
         c.provedor === 'simulado'
           ? { id: c.conexaoId, provedor: c.provedor }
           : await conexaoAtiva(ctx.tx, ctx.condominio.id);
-      await registrarNoBanco(ctx.tx, [nova!], conexao, ctx.agora, ctx.deps.config.ambiente);
+      await registrarNoBanco(ctx.tx, [nova!], conexao, ctx.agora, ambiente);
     }
-    await registrar(
-      ctx,
-      'cobranca.vencimento_alterado',
-      'cobranca',
-      c.id,
-      { vencimento: c.vencimento },
-      { vencimento: novoVencimento, motivo },
-    );
+    await auditarTroca(c.id);
     return obter(ctx, c.id);
   },
 
@@ -230,6 +251,7 @@ export const handlersCobrancas: Handlers = {
       .update(cobrancas)
       .set({ status: 'cancelada', canceladaEm: ctx.agora })
       .where(eq(cobrancas.id, c.id));
+    await cancelarNoBanco(ctx.tx, [c], [], ctx.agora);
     if (c.status === 'rascunho') {
       // Rascunho descartado nunca foi cobrado: as taxas e multas voltam para a próxima geração.
       await ctx.tx.update(reservas).set({ cobrancaId: null }).where(eq(reservas.cobrancaId, c.id));
