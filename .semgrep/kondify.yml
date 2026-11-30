@@ -36,10 +36,16 @@ rules:
     pattern-either:
       - pattern: console.$F(..., $REQ.body, ...)
       - pattern: console.$F(..., $REQ.headers, ...)
-      - pattern: '$LOG.$F({..., body: $REQ.body, ...}, ...)'
-      - pattern: '$LOG.$F({..., headers: $REQ.headers, ...}, ...)'
-      - pattern: $LOG.$F($REQ.body, ...)
-      - pattern: $LOG.$F($REQ.headers, ...)
+      # Só métodos de log (não casa JSON.parse(init.body) nem expect(envio.body)).
+      - patterns:
+          - pattern-either:
+              - pattern: '$LOG.$F({..., body: $REQ.body, ...}, ...)'
+              - pattern: '$LOG.$F({..., headers: $REQ.headers, ...}, ...)'
+              - pattern: $LOG.$F($REQ.body, ...)
+              - pattern: $LOG.$F($REQ.headers, ...)
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(trace|debug|info|warn|error|fatal|log)$
 
   - id: kondify-rota-sem-guarda
     message: >-
@@ -52,10 +58,15 @@ rules:
       include: ["apps/api/src/**"]
       exclude: ["apps/api/src/http/registrar.ts"]
     # Só registros com caminho em texto (não casa db.delete() do Drizzle nem Set.delete()).
+    # Literal sem cara de rota, como Map.get('1.1'), também fica de fora.
     pattern-either:
       - patterns:
           - pattern-either:
-              - pattern: $APP.$M("...", ...)
+              - patterns:
+                  - pattern: $APP.$M("$CAMINHO", ...)
+                  - metavariable-regex:
+                      metavariable: $CAMINHO
+                      regex: ^(/|\*|$)
               - pattern: $APP.$M(`...`, ...)
               - pattern: $APP.$M($PREFIXO + "...", ...)
           - metavariable-regex:

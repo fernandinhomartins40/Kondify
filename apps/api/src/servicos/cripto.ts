@@ -65,7 +65,9 @@ export function decifrar(config: ConfigCripto, cifrado: string, contexto = ''): 
   const chave = chaveDaVersao(config, Number(m[1]));
   if (!chave) return null;
   try {
-    const d = createDecipheriv(ALGORITMO, chave, Buffer.from(m[2]!, 'base64url'));
+    const d = createDecipheriv(ALGORITMO, chave, Buffer.from(m[2]!, 'base64url'), {
+      authTagLength: 16,
+    });
     d.setAAD(Buffer.from(contexto, 'utf8'));
     d.setAuthTag(Buffer.from(m[3]!, 'base64url'));
     return Buffer.concat([d.update(Buffer.from(m[4]!, 'base64url')), d.final()]).toString('utf8');
