@@ -157,3 +157,28 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - Consulta à VPS antes do primeiro deploy: a 3700 já é do container `fuseagencia-web` (site fuseagencia.com.br). O deploy do Kondify falharia.
 - A 3800 estava livre: sem escuta, sem container (nem parado) e sem uso no nginx do host.
 - `deploy.sh` e `setup-host.sh` agora recusam também a 3700.
+
+## D34. Condomínio: regras e dependência (tarefa A5)
+- **XLSX:** `saxen` 11.2.0 (MIT, sem dependências; não expande entidades externas) + `node:zlib`, com teto de 40 MB descompactados. Foram descartados `read-excel-file` (reserva memória pelo tamanho declarado no ZIP) e `exceljs` (maior e sem atualização desde 2024).
+- **Membros:** revogar tira todos os papéis da pessoa, cancela os convites pendentes e limpa o responsável financeiro. Para tirar só um papel, use PATCH com `ativo: false`. A troca de síndico exige uma ata na pasta `atas`, assinada por todos; o sistema não confere se a ata elege aquela pessoa.
+- **Último síndico:** `meExcluir` usa a mesma trava da troca, para o condomínio não ficar sem síndico.
+- **Acesso de suporte:** só GET, sem SSE, com papel de conselheiro e 2FA. Cada requisição é auditada.
+- **Importação:** moradores viram convites `expirado`, sem token, para o síndico enviar depois. O saldo inicial vira lançamento em "Saldos iniciais". Cobrança com nosso número fica `registrada` sem `provedor`; sem ele, fica `emitida`.
+
+## D35. Financeiro: regras (tarefa A6)
+- **Geração:** tudo ou nada por mês, sem refazer mês que já tenha cobranças canceladas. Cancelar rascunho libera reservas e multas; cancelar cobrança emitida, não.
+- **Segunda via:** encargos sempre sobre o principal e o vencimento originais (sem multa sobre multa). O morador escolhe uma data em até 10 dias. "Vencida" é calculada na leitura.
+- **Baixa:** toda baixa usa `baixarCobranca()` e todo lançamento usa `lancar()`. Valor divergente vira pendência crítica. Estornar um lançamento da baixa estorna todos os dela e reabre só aquela cobrança.
+- **Fechamento:** não há lançamento futuro. Fechar um mês bloqueia também os anteriores, e só o último fechado pode reabrir (a prestação dele vira "devolvida"). Basta 1 conselheiro para aprovar a prestação.
+- **Contas a pagar:** a exigência de aprovação é fixada no envio e conta por pessoa. Uma reprovação encerra. Criador e síndico não são impedidos de aprovar (o PRD não exige).
+- **Acordos e garantidora:** na quebra, as parcelas abertas ficam vencidas e as cobranças originais continuam `em_acordo`. A cessão vale pela data de vencimento.
+- **OFX:** valor igual e até 3 dias de diferença. Use só `lerExtrato()`, que barra arquivos feitos para travar o `lerOfx`.
+- **Banco real:** até a A7, a cobrança sai sem boleto, com o motivo em `erroRegistro`. O `simulado` é recusado em produção.
+
+## D36. Worker, Velomail e notificações (tarefa A11)
+- **Velomail** (como a D37 do Fuse Aprova): `POST https://www.velomail.com.br/api/emails/send`, chave em `x-api-key`, e-mail puro em `from`, nome em `from_name` e `tracking_enabled: false`. A URL é fixa, sem seguir redirecionamento, com prazo de 15 s. O domínio do remetente precisa estar verificado no Velomail.
+- **Falhas:** 400, 413 e 422 são definitivas; 401, 403, 429 e 503 são temporárias. Os demais 5xx, o prazo estourado e a conexão perdida são incertos. E-mail com resultado incerto só é repetido no mesmo provedor e pode duplicar; as demais notificações não são repetidas. SMTP é a alternativa, sempre com TLS e sem pool.
+- **Fila:** lease de 5 min e 8 tentativas (esperas de 30 s a 32 min). O payload sai logo após o envio ou a falha definitiva; se as tentativas acabarem, em 24 h. A linha do dead-letter sai em 180 dias.
+- **Régua:** um aviso por pessoa por dia, somando os condomínios; se houver mais de um, vale o de maior atraso e os outros não são reenviados. O valor só aparece no e-mail.
+- **Retenção:** auditoria de `auth.*` e `2fa.*` por 1 ano e o resto por 5 anos; eventos de webhook processados por 180 dias, exceto os bancários ligados a pendência.
+- **Desligamento:** `stop_grace_period: 35s` no worker, porque ele pode esperar até 30 s para terminar um envio.

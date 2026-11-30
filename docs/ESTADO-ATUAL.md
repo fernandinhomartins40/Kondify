@@ -155,3 +155,32 @@ Pendências deixadas pelos agentes para a Onda 2: A11 processar jobs `email.envi
 A6 a A12 não foram iniciadas.
 
 **Para os próximos módulos:** a FK do Postgres não passa pelo RLS. Todo id recebido precisa ser buscado na transação do condomínio antes de gravar (`exigirUnidade` em `servicos/unidades.ts`). Para 23505 e 23503, use `comErroDoBanco` (`http/erros.ts`). Ao implementar uma rota, troque os testes que esperavam 501 dela.
+
+---
+
+## 11. Atualização: A5, A6 e A11 integradas
+
+Feitas por 3 agentes em worktrees e juntadas na `main`. Também foram removidos 67 arquivos `.whl` (87 MB) commitados por engano na A3; eles continuam no histórico. Decisões: D33 a D36.
+
+| Tarefa | Situação |
+| --- | --- |
+| A5 Condomínio | API e telas prontas. Escolher a ata, a convenção e o regimento depende de `documentosListar` (A9) |
+| A6 Financeiro | API e telas da gestão prontas, além das rotas `mCobranca*`, `mTransparencia` e `mUnidade` (`mInicio` em 501). Registro em banco real depende da A7 |
+| A11 Worker | fila, e-mail (Velomail ou SMTP), Web Push, WhatsApp opcional e agenda prontos. Devolvem "pendente": `gerar-cobrancas`, `consultar-cobrancas` e `assinaturas-saas` |
+| A7, A8, A9, A10 e A12 | não iniciadas |
+
+**Para os próximos módulos**
+- **Líder:** mover ou exportar `gerarCobrancasMensais` e `quebrarAcordos` (`apps/api/src/servicos/financeiroCobrancas.ts`) para o worker poder usá-las, porque ele não importa `apps/api`.
+- **A7:** usar `baixarCobranca()`; trocar `registrarNoBanco` e `exigirBancoAlteravel` (`financeiroBanco.ts`); tratar cobranças importadas sem `provedor`; corrigir `lerOfx` em `packages/bancos` (profundidade das tags e comentários sem fechamento).
+- **A8:** ao votar, travar o item e conferir se está aberto e no prazo; gravar `votos.peso` como 1 no voto por unidade; tratar itens com opções personalizadas, que o worker não encerra.
+- **A9:** implementar `documentosListar` e `documentoBaixar` (os PDFs de prestação e nada consta já são gerados).
+- **A10:** criar a conta do síndico novo (não existe rota de cadastro, então ele não chega a `/novo-condominio`); definir o prazo do piloto (`piloto_ate` nasce nulo); abrir no `/super` um condomínio com acesso de suporte; ao reprocessar um job, zerar `tentativas`, manter o payload e `envioIniciado` e recusar payload vazio.
+- **A12:** criar `mInicio` (API) e o listener `push` no service worker (`{ titulo, corpo, url, tag }`); testar os downloads no app nativo.
+- **Notificações:** os módulos enfileiram `notificacao.enviar` (tipo `Notificacao` em `apps/worker/src/notificacoes.ts`) com `condominio_id` e `chave_unica`.
+
+**Pendências para o líder**
+- **Segurança e privacidade:** `condominioObter` mostra configurações financeiras ao porteiro; o link manual de convite permite criar conta com o e-mail de outra pessoa; `meExcluir` não limpa `notificacoes`; `importacaoPreview` não tem limite de requisições.
+- **Contrato:** e-mail em `authConviteAceitar` (hoje, convite sem e-mail responde 400); descrição de `membroRevogar` (não encerra sessões); `planoContaId` em `ResolverPendenciaEntrada`; valores por tipo de unidade; várias unidades em `mUnidade`; anexo no pagamento; paginação em consumo e conciliação; modelos de mensagem; modelo de importação em XLSX.
+- **Schema:** índice mensal de correção (hoje, correção zero mesmo se ligada), dados do pagamento na pendência e QR do Pix.
+- **Outros:** o e-mail do convite entra na fila antes do commit; o painel e o balancete precisam tratar do mesmo jeito os "Saldos iniciais" e os estornos (A5 e A6 foram testadas separadamente); conferir o contrato da Evolution API antes de ligar o WhatsApp.
+- **Sem teste nesta etapa:** E2E, Semgrep, imagens Docker e envio real. No Postgres real, só a A6 foi testada.

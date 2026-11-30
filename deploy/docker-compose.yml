@@ -163,6 +163,8 @@ services:
   worker:
     image: ${KONDIFY_WORKER_IMAGE:?defina KONDIFY_WORKER_IMAGE (o deploy.sh grava no .env)}
     container_name: kondify-worker
+    # O worker espera até 30 s para terminar um envio (D36).
+    stop_grace_period: 35s
     restart: unless-stopped
     init: true
     <<: *endurecido
