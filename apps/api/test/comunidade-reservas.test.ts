@@ -11,8 +11,8 @@ import {
   DO_LUCAS,
   DO_PEDRO,
   criarComunidade,
-  idDe,
   type Comunidade,
+  type Pessoa,
 } from './comunidade-ajuda.js';
 
 const { auditoria, cobrancaItens, cobrancas, reservas } = schema;
@@ -45,7 +45,6 @@ beforeEach(async () => {
   areaId = await novaArea();
 });
 
-type Pessoa = Parameters<typeof idDe>[0];
 const UNIDADE: Partial<Record<Pessoa, string>> = {
   julia: DA_JULIA,
   pedro: DO_PEDRO,

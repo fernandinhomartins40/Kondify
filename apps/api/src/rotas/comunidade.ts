@@ -4,6 +4,7 @@ import { handlersComunicados } from './comunidade/comunicados.js';
 import { handlersDocumentos } from './comunidade/documentos.js';
 import { handlersMultas } from './comunidade/multas.js';
 import { handlersOcorrencias } from './comunidade/ocorrencias.js';
+import { handlersPortaria } from './comunidade/portaria.js';
 import { handlersReservas } from './comunidade/reservas.js';
 
 export const handlersComunidade: Handlers = {
@@ -11,5 +12,6 @@ export const handlersComunidade: Handlers = {
   ...handlersDocumentos,
   ...handlersMultas,
   ...handlersOcorrencias,
+  ...handlersPortaria,
   ...handlersReservas,
 };

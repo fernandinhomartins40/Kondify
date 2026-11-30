@@ -18,7 +18,7 @@ export const DO_LUCAS = idFixo('unidade:aurora:-:12');
 /** Com 2FA: gestão, conselho e contador. Os demais entram só com a senha. */
 const COM_2FA = ['carlos', 'marta', 'rafael', 'beatriz', 'antonia'] as const;
 const SEM_2FA = ['julia', 'pedro', 'antonio', 'lucas'] as const;
-type Pessoa = (typeof COM_2FA)[number] | (typeof SEM_2FA)[number];
+export type Pessoa = (typeof COM_2FA)[number] | (typeof SEM_2FA)[number];
 const DO_AURORA: Pessoa[] = ['beatriz', 'lucas'];
 
 /** Administrativa do Jardim (o seed não tem). */
