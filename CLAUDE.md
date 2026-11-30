@@ -13,7 +13,7 @@ Se o PRD e o plano divergirem, **o PRD vale para o comportamento e o plano vale 
 ## Regras inegociáveis
 - **Stack, deploy e builds de app idênticos ao Fuse Aprova:** pnpm + Turborepo, TypeScript estrito, React 18 + Vite + PWA, Fastify, Drizzle + PostgreSQL 16, node-cron, Capacitor 8, Docker Compose na mesma VPS, GHCR por digest, workflow único com rollback, builds Android e iOS no GitHub Actions (macOS do GitHub para iOS).
 - **Sem fases internas na entrega:** implemente tudo o que está marcado ✅ no PRD. O que está ⏭️ fica fora (só deixe o modelo preparado quando o PRD disser).
-- **Identidade:** nome Kondify, slug `kondify`, domínio `www.kondify.com.br` (apex `kondify.com.br` com 301), porta local 3700, app ID `br.com.kondify.app` (plano §1).
+- **Identidade:** nome Kondify, slug `kondify`, domínio `www.kondify.com.br` (apex `kondify.com.br` com 301), porta local 3800, app ID `br.com.kondify.app` (plano §1).
 - **O dinheiro do condomínio nunca passa pela plataforma.** Valores sempre em centavos inteiros. Lançamento financeiro é imutável.
 - **Isolamento entre condomínios em três camadas** (guarda, repositório, RLS) com teste automatizado em todas as rotas.
 - **Segurança desde o primeiro commit:** siga o plano §9 (controles, gates de CI, skills de segurança, lições da auditoria do Fuse Aprova). Rode `/security-review` no seu diff antes de concluir qualquer tarefa.

@@ -10,7 +10,7 @@
 #      (plugin nginx), openssl e age (backup cifrado);
 #   2. cria /root/kondify/{deploy,backups,arquivos,estado};
 #   3. instala o site do nginx do host para www.kondify.com.br (proxy para
-#      127.0.0.1:3700) e o 301 do apex kondify.com.br -> www, este só se o
+#      127.0.0.1:3800) e o 301 do apex kondify.com.br -> www, este só se o
 #      apex resolver para esta VPS;
 #   4. roda `nginx -t` antes de QUALQUER reload; se falhar, volta o arquivo
 #      anterior e não recarrega;
@@ -19,7 +19,7 @@
 #
 # NÃO faz: não mexe em sites de outros domínios, nem no sshd (a configuração
 # de acesso SSH da VPS fica como está), nem no firewall, nem em containers, nem nas
-# portas de outros projetos (3500 fusai, 3600 fuseaprova).
+# portas de outros projetos (3500 fusai, 3600 fuseaprova, 3700 fuseagencia).
 # =============================================================================
 set -euo pipefail
 
@@ -33,8 +33,8 @@ MODELO_SITE="$DIR/nginx-host/kondify.com.br"
 SITE_DISPONIVEL=/etc/nginx/sites-available/kondify.com.br
 SITE_ATIVO=/etc/nginx/sites-enabled/kondify.com.br
 MARCA_SITE=/etc/nginx/.kondify-site.sha256
-PORTA_APP=3700
-[[ "$PORTA_APP" != 3500 && "$PORTA_APP" != 3600 ]] || { echo "porta de outro projeto" >&2; exit 1; }
+PORTA_APP=3800
+[[ "$PORTA_APP" != 3500 && "$PORTA_APP" != 3600 && "$PORTA_APP" != 3700 ]] || { echo "porta de outro projeto" >&2; exit 1; }
 
 log()   { printf '[setup-host %s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 aviso() { printf '[setup-host %s] AVISO: %s\n' "$(date '+%H:%M:%S')" "$*" >&2; }

@@ -6,7 +6,7 @@
 # o `certbot --nginx` acrescenta os blocos `listen 443 ssl` e o redirecionamento
 # HTTP -> HTTPS. Não edite na VPS: mude aqui no repositório e rode o workflow de novo.
 #
-# - www.kondify.com.br -> 127.0.0.1:3700 (container nginx do projeto kondify)
+# - www.kondify.com.br -> 127.0.0.1:3800 (container nginx do projeto kondify)
 # - kondify.com.br     -> 301 para https://www.kondify.com.br (bloco APEX só fica se o
 #                         apex resolver para esta VPS)
 #
@@ -19,7 +19,7 @@ map $http_upgrade $kondify_connection_upgrade {
 }
 
 upstream kondify_app {
-    server 127.0.0.1:3700;
+    server 127.0.0.1:3800;
     keepalive 16;
 }
 

@@ -13,7 +13,7 @@ Referência: OWASP ASVS 5.0 nível 2 e OWASP Top 10 2025 (plano §9). Este docum
 | Lançamentos | adulteração | imutáveis (trigger + REVOKE), estorno auditado |
 | Votos | quebra de sigilo | `votos_secretos` sem identidade nem horário (D12) |
 | Servidor | SSRF, upload malicioso | allowlist de hosts por integração, push só de origens conhecidas (R1-06), magic bytes, X-Accel |
-| VPS compartilhada | impacto em outros projetos | containers sem root, `cap_drop ALL`, limites de memória/CPU/PIDs, só `127.0.0.1:3700`, limpeza só de `kondify-*` |
+| VPS compartilhada | impacto em outros projetos | containers sem root, `cap_drop ALL`, limites de memória/CPU/PIDs, só `127.0.0.1:3800`, limpeza só de `kondify-*` |
 | Segredos | commit acidental | `.env`/`postgres.env` fora do git, gitleaks no CI |
 
 ## 2. Controles já presentes (Onda 0)

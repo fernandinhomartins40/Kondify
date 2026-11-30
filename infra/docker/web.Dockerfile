@@ -4,7 +4,7 @@
 #
 # Serve a PWA (apps/web/dist), encaminha /api/* para a api:3000 e entrega os arquivos
 # protegidos por X-Accel-Redirect (/arquivos-protegidos/, só depois da autorização da API).
-# O TLS fica no nginx do HOST da VPS, que faz proxy para 127.0.0.1:3700.
+# O TLS fica no nginx do HOST da VPS, que faz proxy para 127.0.0.1:3800.
 # Assets pré-comprimidos em gzip no build (gzip_static); ver DECISOES D13 sobre brotli.
 #
 # Build args (opcionais, NÃO são segredos: vão para o bundle público):

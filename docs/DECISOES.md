@@ -152,3 +152,8 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **Convite para e-mail que já tem conta:** acrescenta o papel só com a senha atual da conta (o convite nunca troca senha). CPF já usado por outra conta não é gravado nem revelado (R1-08); fica na auditoria.
 - **E-mail:** a API enfileira `email.enviar` em `jobs` (D3); o envio (Velomail/SMTP) é da A11, que deve apagar o payload (contém o link de recuperação) depois de enviar. Em teste, mailer em memória.
 - **Download:** quem enviou e os papéis de gestão, conselho e contador baixam qualquer arquivo do condomínio; os módulos registram `verificadoresArquivo` para os arquivos que referenciam (ex.: anexo de comunicado para moradores). Sem permissão: 404.
+
+## D33. Porta local 3800 (substitui a 3700 da D2)
+- Consulta à VPS antes do primeiro deploy: a 3700 já é do container `fuseagencia-web` (site fuseagencia.com.br). O deploy do Kondify falharia.
+- A 3800 estava livre: sem escuta, sem container (nem parado) e sem uso no nginx do host.
+- `deploy.sh` e `setup-host.sh` agora recusam também a 3700.

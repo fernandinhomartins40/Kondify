@@ -23,7 +23,7 @@
 #   4. cria/completa o .env e o postgres.env (gera segredos que faltam, mantém os existentes);
 #   5. sobe o postgres, faz backup (pg_dump, cifrado com age) e roda a migração com o
 #      usuário dono; garante os usuários kondify_api (sem BYPASSRLS) e kondify_backup;
-#   6. troca api, worker e nginx e espera GET /api/saude em 127.0.0.1:3700;
+#   6. troca api, worker e nginx e espera GET /api/saude em 127.0.0.1:3800;
 #   7. se a saúde falhar, volta sozinho para as imagens anteriores;
 #   8. grava as imagens no .env e limpa imagens antigas SÓ deste projeto.
 #
@@ -50,7 +50,7 @@ UID_APP=1000   # usuário `node` dos containers da api e do worker
 GID_NGINX=101  # grupo do nginx-unprivileged (lê /arquivos-protegidos/ pelo X-Accel)
 TEMPO_SAUDE="${TEMPO_SAUDE:-180}"
 # Portas locais de outros projetos da VPS: nunca usar (plano §1).
-PORTAS_PROIBIDAS=(3500 3600)
+PORTAS_PROIBIDAS=(3500 3600 3700)
 
 log()   { printf '[deploy %s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
 aviso() { printf '[deploy %s] AVISO: %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >&2; }
@@ -117,12 +117,12 @@ if ! flock -w 600 9; then
   fail "outro deploy do Kondify está em andamento há mais de 10 min"
 fi
 
-# Porta local do nginx do projeto (só 127.0.0.1). Ambiente > .env > 3700.
+# Porta local do nginx do projeto (só 127.0.0.1). Ambiente > .env > 3800.
 PORTA="${KONDIFY_PORTA:-$(ler_env KONDIFY_PORTA)}"
-PORTA="${PORTA:-3700}"
+PORTA="${PORTA:-3800}"
 [[ "$PORTA" =~ ^[0-9]{2,5}$ ]] || fail "KONDIFY_PORTA inválida ($PORTA)"
 for p in "${PORTAS_PROIBIDAS[@]}"; do
-  [[ "$PORTA" != "$p" ]] || fail "KONDIFY_PORTA=$PORTA é de outro projeto da VPS (3500 fusai, 3600 fuseaprova)"
+  [[ "$PORTA" != "$p" ]] || fail "KONDIFY_PORTA=$PORTA é de outro projeto da VPS (3500 fusai, 3600 fuseaprova, 3700 fuseagencia)"
 done
 
 ANT_API="$(ler_env KONDIFY_API_IMAGE)"

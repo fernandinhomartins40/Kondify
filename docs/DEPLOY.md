@@ -1,6 +1,6 @@
 # Deploy do Kondify (GitHub Actions → VPS)
 
-O deploy é **só pelo GitHub Actions** (push na `main` ou "Run workflow"); não rode `deploy.sh` à mão. Mesma VPS, mesmo modelo e mesmos scripts do Fuse Aprova, com prefixo `kondify` e porta `127.0.0.1:3700` (DECISOES D2).
+O deploy é **só pelo GitHub Actions** (push na `main` ou "Run workflow"); não rode `deploy.sh` à mão. Mesma VPS, mesmo modelo e mesmos scripts do Fuse Aprova, com prefixo `kondify` e porta `127.0.0.1:3800` (DECISOES D33).
 
 ## Visão geral
 
@@ -15,7 +15,7 @@ push na main
 - **Imagens** são construídas no GitHub e publicadas em `ghcr.io/fernandinhomartins40/kondify-{api,worker,web}`; a VPS só faz pull **por digest**.
 - **Deploy** (`deploy/deploy.sh` na VPS): trava, pré-testa as imagens, cria/completa `.env` e `postgres.env`, sobe o postgres, **faz backup**, migra com o usuário dono, garante os usuários do banco (`kondify_api`, `kondify_backup`), troca api/worker/nginx e espera `/api/saude`. Se a saúde falhar, **volta sozinho** para as imagens anteriores.
 - **Rollback manual:** "Run workflow" → `acao=rollback` e o SHA completo do commit para onde voltar (sem testes, sem build, sem migração).
-- **Nada** mexe em containers, imagens, volumes, portas (3500, 3600) ou sites do nginx de outros projetos da VPS.
+- **Nada** mexe em containers, imagens, volumes, portas (3500, 3600, 3700) ou sites do nginx de outros projetos da VPS.
 
 Arquivos na VPS:
 
@@ -39,7 +39,7 @@ Em **Settings → Secrets and variables → Actions → New repository secret**,
 Variáveis opcionais do repositório (não são segredo, vão para o bundle): `VITE_SUPORTE_WHATSAPP`, `VITE_SUPORTE_EMAIL`.
 
 ### 1.2 Primeiro push na `main`
-O merge deste PR dispara o workflow. Ele instala o que faltar no host (docker, nginx, certbot, rsync, age), cria `/root/kondify`, gera os segredos no `.env`/`postgres.env` e sobe a stack em `127.0.0.1:3700`. Antes do DNS apontar, a verificação pública só **avisa** (o deploy em si funciona).
+O merge deste PR dispara o workflow. Ele instala o que faltar no host (docker, nginx, certbot, rsync, age), cria `/root/kondify`, gera os segredos no `.env`/`postgres.env` e sobe a stack em `127.0.0.1:3800`. Antes do DNS apontar, a verificação pública só **avisa** (o deploy em si funciona).
 
 ### 1.3 Preencher o `.env` da VPS
 O log do job "Deploy na VPS" lista o que falta. Na VPS:
@@ -105,7 +105,7 @@ shred -u /root/kondify-backup.txt   # não deixe a chave privada na VPS
 | Sintoma | O que fazer |
 | --- | --- |
 | "VPS inacessível" no primeiro contato SSH | A Hostinger filtra IPs de alguns runners: "Re-run all jobs". |
-| "a porta 127.0.0.1:3700 já está em uso" | Algum outro processo usa a 3700. Defina `KONDIFY_PORTA` no `.env` e ajuste `deploy/nginx-host/kondify.com.br` (nunca 3500 nem 3600). |
+| "a porta 127.0.0.1:3800 já está em uso" | Algum outro processo usa a 3800. Defina `KONDIFY_PORTA` no `.env` e ajuste `deploy/nginx-host/kondify.com.br` (nunca 3500, 3600 nem 3700). |
 | "o volume kondify-pgdata já existe, mas .env não" | Restaure o `.env`/`postgres.env` antigos; senhas novas não abrem o banco. |
 | Verificação pública só avisa | DNS ainda não aponta para a VPS ou o certificado não saiu: veja o job "nginx do host e HTTPS". |
 

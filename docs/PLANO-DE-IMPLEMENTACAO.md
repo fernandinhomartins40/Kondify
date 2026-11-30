@@ -15,12 +15,12 @@
 | Prefixo de variáveis | `KONDIFY` | `KONDIFY_API_IMAGE` etc. |
 | Domínio canônico | `www.kondify.com.br` | nginx do host, certbot, `APP_URL`, workflow |
 | Domínio apex | `kondify.com.br` | 301 para o `www` |
-| Porta local | `3700` | `127.0.0.1:3700` do nginx do projeto |
+| Porta local | `3800` | `127.0.0.1:3800` do nginx do projeto |
 | App ID | `br.com.kondify.app` | Capacitor, Play Store, App Store |
 
 - O código já nasce com esses valores; não há codinome nem script de renomeação.
 - O deploy funciona antes do DNS apontar: a verificação pública só avisa (igual ao Fuse Aprova). Quando o DNS apontar, o job "nginx do host e HTTPS" emite o certificado.
-- **Portas já usadas na VPS:** 3500 (fusai) e 3600 (fuseaprova). O `deploy.sh` e o `setup-host.sh` recusam essas portas e conferem se `3700` está livre (lógica já existente no Fuse Aprova; acrescente a 3600 à lista proibida).
+- **Portas já usadas na VPS:** 3500 (fusai), 3600 (fuseaprova) e 3700 (fuseagencia). O `deploy.sh` e o `setup-host.sh` recusam essas portas e conferem se `3800` está livre (lógica já existente no Fuse Aprova; acrescente a 3600 à lista proibida).
 
 ---
 
@@ -66,7 +66,7 @@
 1. Criar o repositório no GitHub e dar push.
 2. Criar a secret `DEPLOY_SSH_KEY` com a **mesma chave privada de deploy do Fuse Aprova** (a pública já está no `authorized_keys` do root da VPS).
 3. Variáveis do repositório (opcionais): `VITE_SUPORTE_WHATSAPP`, `VITE_SUPORTE_EMAIL`.
-4. O primeiro push na `main` instala tudo, gera os segredos no `.env` da VPS e sobe a stack em `127.0.0.1:3700`.
+4. O primeiro push na `main` instala tudo, gera os segredos no `.env` da VPS e sobe a stack em `127.0.0.1:3800`.
 5. Preencher no `.env` da VPS o que só o dono tem (Asaas, Velomail/SMTP, Fusai, Evolution) e recriar api e worker (o `deploy.sh` lista o que falta, como no Fuse Aprova).
 6. Apontar o DNS de `kondify.com.br` e `www.kondify.com.br` (registros A) para o IP da VPS e rodar o workflow de novo (ou dar push). O job "nginx do host e HTTPS" emite o certificado.
 7. Apps: secrets `ANDROID_*` (keystore **nova** para este app) e `APPSTORE_*`/`APPLE_TEAM_ID` (pode ser a mesma chave de API e o mesmo time do Fuse Aprova); rodar os workflows "App Android" e "App iOS" manualmente.
@@ -122,7 +122,7 @@ O agente principal (líder) orquestra. Subagentes trabalham em paralelo **com do
 2. Copiar `infra/`, `deploy/`, `.github/` e adaptar (mapa §2.1, §9.2, §10). O CI deve passar com um app mínimo: `GET /api/saude`, uma página web, um teste por pacote, a imagem buildando.
 3. `packages/shared`: tipos base, dinheiro, datas, e **todos os contratos de rota** (schemas Zod de entrada e saída das rotas do PRD §17), mesmo que as rotas ainda não existam.
 4. `packages/db`: schema completo do PRD §16, migração inicial, RLS, seed de desenvolvimento (2 condomínios fictícios com unidades, moradores, papéis, cobranças, assembleia).
-5. `docs/DECISOES.md` iniciado (D1: espelho do Fuse Aprova; D2: identidade Kondify e porta 3700; D3: fila no Postgres; D4: SSE na assembleia; D5: vídeo externo; D6: assinatura própria sem biometria).
+5. `docs/DECISOES.md` iniciado (D1: espelho do Fuse Aprova; D2: identidade Kondify; D3: fila no Postgres; D4: SSE na assembleia; D5: vídeo externo; D6: assinatura própria sem biometria).
 
 ### Onda 1: núcleos (paralelo)
 | Agente | Dono de | Entrega |
@@ -252,7 +252,7 @@ Objetivo: **nenhuma brecha típica de código gerado por IA** (IDOR, autorizaç�
 12. **CSRF:** cookies `SameSite=Lax` + exigir `Content-Type: application/json` e header `X-Requested-With` nas mutações; rotas de webhook isentas e verificadas por token.
 13. **IA:** contexto delimitado, instruções em documentos tratadas como dado, saída validada, limite por condomínio, sem dados de unidades no assistente do morador.
 14. **Segredos:** só no `.env` da VPS (600) e nas secrets do GitHub; nunca em imagem, log ou bundle.
-15. **Containers:** usuário não root (como no Fuse Aprova), `read_only: true` onde der, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, sem portas públicas além de `127.0.0.1:3700`.
+15. **Containers:** usuário não root (como no Fuse Aprova), `read_only: true` onde der, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, sem portas públicas além de `127.0.0.1:3800`.
 
 ### 9.2 Gates automáticos no CI (job `seguranca`)
 | Ferramenta | O que faz | Falha quando |
