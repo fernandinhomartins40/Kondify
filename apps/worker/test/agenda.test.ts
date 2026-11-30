@@ -41,7 +41,7 @@ describe('agenda do worker (PRD §13.4)', () => {
     expect(AGENDA['retencao-lgpd'].cron).toBe('0 4 * * 0');
   });
 
-  it('os jobs que dependem de outros módulos não simulam sucesso', async () => {
+  it('um job que falha não simula sucesso', async () => {
     const jobs = definirJobs({
       db: {} as never,
       log,
@@ -49,10 +49,8 @@ describe('agenda do worker (PRD §13.4)', () => {
       canais: semCanais,
     });
     expect(jobs).toHaveLength(Object.keys(AGENDA).length);
-    for (const [nome, tarefa] of [['assinaturas-saas', 'A10']]) {
-      expect(await jobs.find((j) => j.nome === nome)!.executar()).toBe(false);
-      expect(mensagens.at(-1)).toContain(`depende da tarefa ${tarefa}`);
-    }
+    expect(await jobs.find((j) => j.nome === 'assinaturas-saas')!.executar()).toBe(false);
+    expect(mensagens.at(-1)).toBe('job falhou');
     expect(await jobs.find((j) => j.nome === 'backup')!.executar()).toBe(false);
   });
 });

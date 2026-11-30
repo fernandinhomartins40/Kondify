@@ -14,17 +14,20 @@
 #
 # Endpoints conferidos em https://docs.asaas.com no projeto de referência (24/10/2026): GET/POST
 # /v3/webhooks e PUT /v3/webhooks/{id}. O PUT não aceita `email` nem `apiVersion`.
-# A tarefa A10 (assinatura do SaaS) confere de novo a documentação atual e a lista de eventos
-# da assinatura recorrente antes de usar este script (DECISOES D9).
+# Eventos de cobrança e de assinatura recorrente conferidos na documentação em 30/11/2026.
 set -euo pipefail
 
 ENV_FILE="${ENV_FILE:-/root/kondify/deploy/.env}"
 NOME_WEBHOOK='Kondify - assinatura do SaaS'
 # E-mail de aviso do Asaas quando a fila do webhook é interrompida (ASAAS_WEBHOOK_EMAIL no .env).
 EMAIL_WEBHOOK=''
-# Eventos que a API trata (cobranças geradas pela assinatura recorrente). A tarefa A10 cria
-# EVENTOS_ASAAS_WEBHOOK em packages/shared/src/api/saas.ts e um teste que confere esta lista.
-EVENTOS=(PAYMENT_RECEIVED PAYMENT_CONFIRMED PAYMENT_REFUNDED PAYMENT_CHARGEBACK_REQUESTED PAYMENT_OVERDUE PAYMENT_DELETED)
+# Os mesmos de EVENTOS_ASAAS em apps/api/src/servicos/saas.ts (um teste confere).
+EVENTOS=(
+  PAYMENT_CREATED PAYMENT_UPDATED PAYMENT_CONFIRMED PAYMENT_RECEIVED PAYMENT_OVERDUE
+  PAYMENT_DELETED PAYMENT_RESTORED PAYMENT_REFUNDED PAYMENT_REFUND_IN_PROGRESS
+  PAYMENT_RECEIVED_IN_CASH_UNDONE PAYMENT_CHARGEBACK_REQUESTED
+  SUBSCRIPTION_UPDATED SUBSCRIPTION_INACTIVATED SUBSCRIPTION_DELETED
+)
 
 erro() {
   printf 'ERRO: %s\n' "$*" >&2
@@ -75,7 +78,8 @@ URL_WEBHOOK="${APP_URL%/}/api/webhooks/asaas"
 case "$BASE" in
   https://api.asaas.com/*) AMBIENTE='PRODUÇÃO' ;;
   https://api-sandbox.asaas.com/*) AMBIENTE='sandbox' ;;
-  *) AMBIENTE="outro ($BASE)" ;;
+  # A chave nunca vai para outro host.
+  *) erro "ASAAS_BASE_URL não é um endereço oficial do Asaas." ;;
 esac
 
 umask 077

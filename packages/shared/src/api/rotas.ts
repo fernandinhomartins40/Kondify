@@ -136,6 +136,7 @@ const IA_DOCUMENTO: readonly PapelCondominio[] = [...OPERACAO, 'contador'];
 const L_LOGIN_IP = { max: 10, janelaMs: 15 * MIN, por: 'ip', balde: 'login' } as const;
 const L_TOTP = { max: 5, janelaMs: 15 * MIN, por: 'conta', balde: 'totp' } as const;
 const L_RECUPERAR = { max: 5, janelaMs: HORA, por: 'ip', balde: 'recuperar' } as const;
+const L_CADASTRO = { max: 5, janelaMs: HORA, por: 'ip', balde: 'cadastro' } as const;
 const L_CONVITE = { max: 20, janelaMs: HORA, por: 'ip', balde: 'convite' } as const;
 const L_WEBHOOK = { max: 600, janelaMs: MIN, por: 'ip', balde: 'webhook' } as const;
 const L_SENSIVEL = { max: 20, janelaMs: 15 * MIN, por: 'usuario' } as const;
@@ -213,6 +214,15 @@ export const ROTAS = {
     guarda: login,
     descricao: 'Revoga todas as sessões do usuário.',
     resposta: OkResposta,
+  }),
+  authCadastrar: rota({
+    metodo: 'POST',
+    caminho: '/auth/cadastro',
+    guarda: publica,
+    descricao: 'Conta nova (só web): envia o link para criar a senha. Sempre a mesma resposta.',
+    corpo: au.CadastrarEntrada,
+    resposta: OkResposta,
+    limite: L_CADASTRO,
   }),
   authRecuperar: rota({
     metodo: 'POST',

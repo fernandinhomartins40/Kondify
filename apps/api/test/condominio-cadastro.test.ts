@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comPlataforma, schema } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
 import type { NomeRota } from '@kondify/shared/api';
+import { EMAIL_CONFIRMADO_ATE } from '../src/servicos/cadastro.js';
 import { ID, ativarTotp, criarAmbiente, sessaoDe, type Ambiente, type Chamada } from './ajuda.js';
 
 let amb: Ambiente;
@@ -18,6 +19,16 @@ beforeAll(async () => {
   carlos = await sessaoDe(amb, ID.carlos, { doisFatores: true });
   marta = await sessaoDe(amb, ID.marta, { doisFatores: true });
   julia = await sessaoDe(amb, ID.julia);
+  await db((tx) =>
+    tx.insert(schema.tokensSenha).values(
+      [ID.carlos, ID.marta].map((usuarioId) => ({
+        usuarioId,
+        tokenHash: `confirmado:${usuarioId}`,
+        usadoEm: amb.relogio.agora(),
+        expiraEm: EMAIL_CONFIRMADO_ATE,
+      })),
+    ),
+  );
 });
 afterAll(async () => {
   await amb.fechar();

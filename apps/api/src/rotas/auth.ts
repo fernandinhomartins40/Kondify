@@ -18,6 +18,7 @@ import {
   usarCodigoRecuperacao,
 } from '../servicos/auth.js';
 import { emailRecuperacao, emailSenhaAlterada } from '../servicos/authEmail.js';
+import { EMAIL_CONFIRMADO_ATE, cadastrar } from '../servicos/cadastro.js';
 import { cifrar, gerarToken, hashCpf, hashToken } from '../servicos/cripto.js';
 import { bloqueioAtivo, minutosAte, registrarFalha, zerarFalhas } from '../servicos/ratelimit.js';
 import { conferirSenha, gerarHashSenha, problemaNaSenha } from '../servicos/senhas.js';
@@ -32,10 +33,10 @@ import {
 
 const { usuarios, tokensSenha, convites, condominios, membros, registrosAcesso } = schema;
 
-type CtxSessao = Contexto<'authEntrar'> | Contexto<'authConviteAceitar'>;
+type CtxSessao = Contexto<'authEntrar'> | Contexto<'authConviteAceitar'> | Contexto<'pCadastro'>;
 
 /** Abre a sessão, grava o registro de acesso (Marco Civil) e envia o cookie. */
-async function iniciarSessao(
+export async function iniciarSessao(
   ctx: CtxSessao,
   tx: Transacao,
   u: Pick<Usuario, 'id'>,
@@ -58,7 +59,7 @@ async function iniciarSessao(
   definirCookieSessao(ctx.reply, ctx.deps.config, s.token, s.expiraEm);
 }
 
-function resumoUsuario(u: Usuario) {
+export function resumoUsuario(u: Usuario) {
   return { id: u.id, nome: u.nome, papelPlataforma: u.papelPlataforma as 'usuario' | 'superadmin' };
 }
 
@@ -215,6 +216,12 @@ export const handlersAuth: Handlers = {
     return { ok: true as const };
   },
 
+  async authCadastrar(ctx) {
+    await ctx.plataforma((tx) => cadastrar(tx, ctx.deps.config, ctx.corpo, ctx.origem, ctx.agora));
+    // Sempre a mesma resposta (R1-08).
+    return { ok: true as const };
+  },
+
   async authRedefinir(ctx) {
     const { config } = ctx.deps;
     const { token, senha } = ctx.corpo;
@@ -241,7 +248,8 @@ export const handlersAuth: Handlers = {
     const ok = await ctx.plataforma(async (tx) => {
       const usado = await tx
         .update(tokensSenha)
-        .set({ usadoEm: ctx.agora })
+        // O link foi enviado ao e-mail da conta: usá-lo confirma o endereço.
+        .set({ usadoEm: ctx.agora, expiraEm: EMAIL_CONFIRMADO_ATE })
         .where(and(eq(tokensSenha.id, alvo.id), isNull(tokensSenha.usadoEm)))
         .returning({ id: tokensSenha.id });
       if (usado.length !== 1) return false;
@@ -262,7 +270,11 @@ export const handlersAuth: Handlers = {
     });
     if (!ok) throw falha('token_invalido');
     await ctx.plataforma((tx) => zerarFalhas(tx, chaveLoginConta(config, alvo.usuario.email)));
-    ctx.deps.enviarEmail(emailSenhaAlterada({ para: alvo.usuario.email, nome: alvo.usuario.nome }));
+    // Na primeira senha não há mudança para avisar.
+    if (alvo.usuario.senhaHash)
+      ctx.deps.enviarEmail(
+        emailSenhaAlterada({ para: alvo.usuario.email, nome: alvo.usuario.nome }),
+      );
     return { ok: true as const };
   },
 

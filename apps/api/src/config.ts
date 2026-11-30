@@ -23,6 +23,35 @@ export interface Config {
   vapidPublica: string;
   /** Token do webhook do Asaas (cabeçalho asaas-access-token). */
   asaasWebhookToken: string;
+  /** Há chave e o endereço é oficial. A chave fica só no worker, que faz as chamadas. */
+  asaasConfigurado: boolean;
+  /** Preço do SaaS (PRD §15); null = não configurado, e nunca vale zero. */
+  precoBaseCentavos: number | null;
+  precoPorUnidadeCentavos: number | null;
+  /** IA opcional (PRD §11); null = sem chave ou fora do endereço do Fusai. */
+  fusai: {
+    apiKey: string;
+    baseUrl: string;
+    modelo: string;
+    /** Só nos testes. */
+    fetch?: typeof fetch;
+  } | null;
+}
+
+const BASE_FUSAI = 'https://api.fusai.com.br/v1';
+
+function lerFusai(env: NodeJS.ProcessEnv): Config['fusai'] {
+  const apiKey = env.FUSAI_API_KEY ?? '';
+  const baseUrl = (env.FUSAI_BASE_URL || BASE_FUSAI).replace(/\/+$/, '');
+  if (!apiKey || baseUrl !== BASE_FUSAI) return null;
+  return { apiKey, baseUrl, modelo: env.FUSAI_MODELO || 'fuse/deepseek-chat' };
+}
+
+const BASES_ASAAS = ['https://api.asaas.com/v3', 'https://api-sandbox.asaas.com/v3'];
+
+/** Centavos inteiros; vazio ou inválido = não configurado. */
+function preco(v: string | undefined): number | null {
+  return v && /^\d{1,9}$/.test(v) ? Number(v) : null;
 }
 
 function numero(v: string | undefined, padrao: number): number {
@@ -63,6 +92,11 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     backupDir: env.BACKUP_DIR ?? join(tmpdir(), 'kondify-backups'),
     vapidPublica: env.VAPID_PUBLIC_KEY ?? '',
     asaasWebhookToken: env.ASAAS_WEBHOOK_TOKEN ?? '',
+    asaasConfigurado:
+      !!env.ASAAS_API_KEY && BASES_ASAAS.includes((env.ASAAS_BASE_URL ?? '').replace(/\/+$/, '')),
+    precoBaseCentavos: preco(env.PRECO_BASE_CENTAVOS),
+    precoPorUnidadeCentavos: preco(env.PRECO_POR_UNIDADE_CENTAVOS),
+    fusai: lerFusai(env),
   };
 }
 

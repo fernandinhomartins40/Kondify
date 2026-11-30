@@ -31,6 +31,12 @@ export const DoisFatoresEntrada = z.union([
   }),
 ]);
 
+/** Conta nova pelo site. A senha só é criada depois, no link enviado ao e-mail. */
+export const CadastrarEntrada = z.object({
+  nome: z.string().trim().min(2).max(120),
+  email: Email,
+  aceiteTermos: z.literal(true, { error: 'Aceite os termos para continuar.' }),
+});
 export const RecuperarEntrada = z.object({ email: Email });
 export const RedefinirEntrada = z.object({ token: z.string().min(20).max(200), senha: Senha });
 export const AceitarConviteEntrada = z.object({

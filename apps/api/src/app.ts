@@ -52,6 +52,7 @@ import { centralDeEventos } from './servicos/assembleiasEventos.js';
 import { criarMailerFila, criarMailerMemoria } from './servicos/authEmail.js';
 import { criarVerificadorComunidade } from './servicos/comunidadeLeitura.js';
 import { carregarSessao } from './servicos/sessao.js';
+import { contarErro } from './servicos/super.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -62,6 +63,11 @@ declare module 'fastify' {
     usuario: UsuarioSessao | null;
     /** Corpo bruto das rotas de webhook (validação de assinatura). */
     corpoBruto?: string;
+    /**
+     * Passo depois do commit, para o que não pode rodar com a transação da rota aberta (chamada
+     * de rede ou papel da plataforma). O que ele devolve, já validado, é a resposta.
+     */
+    depoisDoCommit: (() => Promise<unknown>) | null;
   }
 }
 
@@ -192,6 +198,7 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
   };
   app.decorate('deps', deps);
   app.decorateRequest('usuario', null);
+  app.decorateRequest('depoisDoCommit', null);
 
   await app.register(helmet, {
     contentSecurityPolicy: { directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
@@ -274,6 +281,16 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     req.log.error({ err: erro }, 'erro interno');
     return reply.status(500).send(erroApi('interno'));
   });
+  // Roda depois do handler, com a transação já encerrada. Se ele (ou o commit) falhou, a resposta
+  // é de erro e o passo é descartado.
+  app.addHook('preSerialization', async (req, reply, corpo) => {
+    const passo = req.depoisDoCommit;
+    req.depoisDoCommit = null;
+    return passo && reply.statusCode < 300 ? passo() : corpo;
+  });
+  app.addHook('onResponse', async (req, reply) =>
+    contarErro(deps, req.routeOptions.url, reply.statusCode),
+  );
   app.setNotFoundHandler((_req, reply) => reply.status(404).send(erroApi('nao_encontrado')));
 
   // SSE da assembleia: as conexões abertas segurariam o desligamento.
