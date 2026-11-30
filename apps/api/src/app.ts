@@ -52,6 +52,7 @@ import { centralDeEventos } from './servicos/assembleiasEventos.js';
 import { criarMailerFila, criarMailerMemoria } from './servicos/authEmail.js';
 import { criarVerificadorComunidade } from './servicos/comunidadeLeitura.js';
 import { carregarSessao } from './servicos/sessao.js';
+import { contarErro } from './servicos/super.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -274,6 +275,9 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     req.log.error({ err: erro }, 'erro interno');
     return reply.status(500).send(erroApi('interno'));
   });
+  app.addHook('onResponse', async (req, reply) =>
+    contarErro(deps, req.routeOptions.url, reply.statusCode),
+  );
   app.setNotFoundHandler((_req, reply) => reply.status(404).send(erroApi('nao_encontrado')));
 
   // SSE da assembleia: as conexões abertas segurariam o desligamento.

@@ -90,6 +90,15 @@ async function pedidoAberto(tx: Transacao, condominioId: string) {
   return parado && !dados.criacaoIniciada ? null : { dados, parado };
 }
 
+/** Assinatura vinculada ou pedido que ainda pode virar uma. */
+export async function temContratacao(tx: Transacao, condominioId: string): Promise<boolean> {
+  const [a] = await tx
+    .select({ id: assinaturasSaas.asaasAssinaturaId })
+    .from(assinaturasSaas)
+    .where(eq(assinaturasSaas.condominioId, condominioId));
+  return !!a?.id || !!(await pedidoAberto(tx, condominioId));
+}
+
 /** Inclui o que parou no dead-letter: ele vale até o superadmin reprocessar. */
 export async function cancelamentoEmAndamento(tx: Transacao, condominioId: string) {
   const [j] = await tx

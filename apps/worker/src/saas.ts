@@ -257,7 +257,12 @@ async function contratar(d: Deps, job: JobFila, ctx: ContextoJob): Promise<void>
       ctx.agora,
     );
     // Sem chave única: uma sincronização em andamento ainda não conhece esta assinatura.
-    await tx.insert(jobs).values({ tipo: 'saas.sincronizar', condominioId, executarEm: ctx.agora });
+    await tx.insert(jobs).values({
+      tipo: 'saas.sincronizar',
+      condominioId,
+      payload: { condominioId },
+      executarEm: ctx.agora,
+    });
   });
 }
 
@@ -272,6 +277,8 @@ async function enfileirarSincronizacao(tx: Transacao, ids: string[], agora: Date
       ids.map((condominioId) => ({
         tipo: 'saas.sincronizar',
         condominioId,
+        // Preenchido para o /super poder reprocessar: payload vazio é recusado lá.
+        payload: { condominioId },
         chaveUnica: `saas.sincronizar:${condominioId}`,
         executarEm: agora,
       })),
@@ -280,6 +287,7 @@ async function enfileirarSincronizacao(tx: Transacao, ids: string[], agora: Date
       target: jobs.chaveUnica,
       set: {
         status: 'pendente',
+        payload: sql`excluded.payload`,
         executarEm: agora,
         tentativas: 0,
         bloqueadoAte: null,

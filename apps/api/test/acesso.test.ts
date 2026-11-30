@@ -306,7 +306,7 @@ describe('2FA', () => {
     expect((await amb.chamar('superSaude', { cookie: outro })).json().codigo).toBe('proibido');
     await ativarTotp(amb, ID.super);
     const c2 = await sessaoDe(amb, ID.super, { doisFatores: true });
-    expect((await amb.chamar('superSaude', { cookie: c2 })).statusCode).toBe(501);
+    expect((await amb.chamar('superSaude', { cookie: c2 })).statusCode).toBe(200);
   });
 });
 
