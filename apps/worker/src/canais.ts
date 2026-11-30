@@ -10,6 +10,8 @@ import type { HandlersFila } from './fila.js';
 import type { Log } from './log.js';
 import { criarHandlersNotificacoes } from './notificacoes.js';
 import { criarEnviadorPushDoAmbiente, type EnviadorPush } from './push.js';
+import { criarHandlersSaas } from './saas.js';
+import { criarClienteAsaasDoAmbiente, type ClienteAsaas } from './saasAsaas.js';
 import { criarEnviadorWhatsapp, type EnviadorWhatsapp } from './whatsapp.js';
 
 export interface Canais {
@@ -19,6 +21,8 @@ export interface Canais {
   appUrl: string;
   /** Ausente: os jobs dos bancos ficam pendentes. */
   bancos?: ConfigBancos | undefined;
+  /** Ausente: os jobs da assinatura do SaaS ficam pendentes. */
+  asaas?: ClienteAsaas | undefined;
 }
 
 export function criarCanais(env: NodeJS.ProcessEnv, log: Log): Canais {
@@ -31,6 +35,7 @@ export function criarCanais(env: NodeJS.ProcessEnv, log: Log): Canais {
     whatsapp: criarEnviadorWhatsapp(env, log),
     appUrl: (env.APP_URL || 'https://www.kondify.com.br').replace(/\/+$/, ''),
     bancos: lerConfigBancos(env, log),
+    asaas: criarClienteAsaasDoAmbiente(env, log),
   };
 }
 
@@ -40,6 +45,7 @@ export function criarHandlers(db: BancoDados, canais: Canais): HandlersFila {
     ...(canais.email && { 'email.enviar': handlerEmail(canais.email) }),
     ...criarHandlersNotificacoes({ db, ...canais }),
     ...(canais.bancos && criarHandlersBancos({ db, ...canais.bancos })),
+    ...(canais.asaas && criarHandlersSaas({ db, asaas: canais.asaas })),
   };
 }
 

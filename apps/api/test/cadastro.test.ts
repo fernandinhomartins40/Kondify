@@ -2,7 +2,8 @@
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comPlataforma, schema } from '@kondify/db';
-import { VALIDADE_CADASTRO_MS } from '../src/servicos/cadastro.js';
+import { VALIDADE_CADASTRO_MS, emailConfirmado } from '../src/servicos/cadastro.js';
+import { gerarToken, hashToken } from '../src/servicos/cripto.js';
 import {
   ID,
   SENHA,
@@ -68,8 +69,7 @@ describe('cadastro de conta', () => {
     const [u] = await usuarioDe(email);
     expect(u).toMatchObject({ senhaHash: null, papelPlataforma: 'usuario' });
     expect(u!.termosAceitosEm).not.toBeNull();
-    const entrar = () =>
-      amb.chamar('authEntrar', { corpo: { email, senha: SENHA }, ip: ipNovo() });
+    const entrar = () => amb.chamar('authEntrar', { corpo: { email, senha: SENHA }, ip: ipNovo() });
     expect((await entrar()).statusCode).toBe(401);
 
     const token = await tokenDe(email);
@@ -151,6 +151,79 @@ describe('cadastro de conta', () => {
     const email = 'alvo@kondify.test';
     for (let i = 0; i < 5; i++) expect((await cadastrar(email)).json()).toEqual({ ok: true });
     expect(await emailsPara(email)).toHaveLength(3);
+  });
+
+  it('o token usado nunca volta a valer, nem com nova recuperação, e sai com a conta', async () => {
+    const email = 'sair@kondify.test';
+    await cadastrar(email);
+    const token = await tokenDe(email);
+    expect((await redefinir(token)).statusCode).toBe(200);
+    const [u] = await usuarioDe(email);
+    const tokens = () =>
+      db((tx) =>
+        tx.select().from(schema.tokensSenha).where(eq(schema.tokensSenha.usuarioId, u!.id)),
+      );
+    await amb.chamar('authRecuperar', { corpo: { email }, ip: ipNovo() });
+    await amb.chamar('authRecuperar', { corpo: { email }, ip: ipNovo() });
+    for (const dias of [0, 1, 400]) {
+      amb.relogio.avancar(dias * 24 * 60 * 60_000);
+      expect((await redefinir(token, 'outra frase 2026 ok')).json().codigo).toBe('token_invalido');
+    }
+    expect(await db((tx) => emailConfirmado(tx, u!.id))).toBe(true);
+
+    const r = await amb.chamar('meExcluir', {
+      cookie: await sessaoDe(amb, u!.id),
+      corpo: { senha: SENHA, confirmacao: 'EXCLUIR' },
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(await tokens()).toEqual([]);
+    expect(await db((tx) => emailConfirmado(tx, u!.id))).toBe(false);
+  });
+
+  it('pedir recuperação não confirma o e-mail: só usar o link', async () => {
+    for (let i = 0; i < 2; i++)
+      await amb.chamar('authRecuperar', {
+        corpo: { email: 'pedro@kondify.test' },
+        ip: ipNovo(),
+      });
+    expect(await db((tx) => emailConfirmado(tx, ID.pedro))).toBe(false);
+  });
+
+  it('conta criada por convite confirma o e-mail por "Esqueci minha senha"', async () => {
+    const email = 'convidada@kondify.test';
+    const tokenConvite = gerarToken(32);
+    await db((tx) =>
+      tx.insert(schema.convites).values({
+        condominioId: ID.jardim,
+        nome: 'Convidada',
+        email,
+        papel: 'porteiro',
+        tokenHash: hashToken(amb.config, tokenConvite),
+        expiraEm: new Date(amb.relogio.agora().getTime() + 60_000),
+        criadoPor: ID.carlos,
+      }),
+    );
+    const aceite = await amb.chamar('authConviteAceitar', {
+      corpo: { token: tokenConvite, nome: 'Convidada', senha: SENHA, aceiteTermos: true },
+      ip: ipNovo(),
+    });
+    expect(aceite.statusCode, aceite.body).toBe(200);
+    const [u] = await usuarioDe(email);
+    await ativarTotp(amb, u!.id);
+    const criar = async () =>
+      amb.chamar('condominioCriar', {
+        cookie: await sessaoDe(amb, u!.id, { doisFatores: true }),
+        corpo: { ...CONDOMINIO, cnpj: '04.252.011/0001-10' },
+      });
+    expect((await criar()).json().erro).toContain('Esqueci minha senha');
+
+    await amb.chamar('authRecuperar', { corpo: { email }, ip: ipNovo() });
+    await amb.app.deps.aguardarTarefas();
+    const recebido = amb.mailer.enviados.filter((m) => m.para === email).at(-1)!;
+    const token = /\/recuperar\/([A-Za-z0-9_-]+)/.exec(recebido.texto)![1]!;
+    expect((await redefinir(token, 'nova frase longa 2026')).statusCode).toBe(200);
+    const criado = await criar();
+    expect(criado.statusCode, criado.body).toBe(200);
   });
 
   it('exige o aceite dos termos', async () => {

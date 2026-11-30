@@ -14,6 +14,7 @@ import { aplicarRetencao, expirarTokens, limparPayloadsMortos } from './jobs/lim
 import { alertarManutencao } from './jobs/manutencao.js';
 import { executarRegua } from './jobs/regua.js';
 import type { Log } from './log.js';
+import { atualizarAssinaturas } from './saas.js';
 
 export { FUSO };
 
@@ -21,7 +22,7 @@ export interface Job {
   nome: NomeJob;
   cron: string;
   descricao: string;
-  /** Nunca lança; `false` = falhou ou ainda não existe. */
+  /** Nunca lança; `false` = falhou. */
   executar: () => Promise<boolean>;
 }
 
@@ -88,11 +89,6 @@ export function definirJobs(deps: DepsJobs): Job[] {
   // Sem a configuração dos bancos, vale o mais restrito: o simulado fica desligado.
   const ambiente = canais.bancos?.ambiente ?? 'production';
 
-  // Ponto de ligação: quando o módulo existir, troque o `pendente(...)` pela função dele.
-  const pendente = (nome: NomeJob, tarefa: string) => async () => {
-    log.warn({ job: nome, tarefa }, `job ainda não implementado (depende da tarefa ${tarefa})`);
-    return false;
-  };
   const executores: Record<NomeJob, () => Promise<boolean>> = {
     'processar-fila': async () => {
       await processarFila({ ...deps, handlers });
@@ -100,7 +96,7 @@ export function definirJobs(deps: DepsJobs): Job[] {
     },
     'gerar-cobrancas': () => gerarCobrancas(db, log, agora(), ambiente),
     'consultar-cobrancas': () => consultarCobrancas(db, log, agora(), ambiente),
-    'assinaturas-saas': pendente('assinaturas-saas', 'A10'),
+    'assinaturas-saas': () => atualizarAssinaturas(db, log, agora(), !!canais.asaas),
     'regua-cobranca': () => executarRegua(db, log, agora()),
     'alertas-manutencao': () => alertarManutencao(db, log, agora()),
     'encerrar-assembleias': () => encerrarItensVencidos(db, log, agora()),

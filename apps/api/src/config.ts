@@ -23,6 +23,18 @@ export interface Config {
   vapidPublica: string;
   /** Token do webhook do Asaas (cabeçalho asaas-access-token). */
   asaasWebhookToken: string;
+  /** Há chave e o endereço é oficial. A chave fica só no worker, que faz as chamadas. */
+  asaasConfigurado: boolean;
+  /** Preço do SaaS (PRD §15); null = não configurado, e nunca vale zero. */
+  precoBaseCentavos: number | null;
+  precoPorUnidadeCentavos: number | null;
+}
+
+const BASES_ASAAS = ['https://api.asaas.com/v3', 'https://api-sandbox.asaas.com/v3'];
+
+/** Centavos inteiros; vazio ou inválido = não configurado. */
+function preco(v: string | undefined): number | null {
+  return v && /^\d{1,9}$/.test(v) ? Number(v) : null;
 }
 
 function numero(v: string | undefined, padrao: number): number {
@@ -63,6 +75,10 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     backupDir: env.BACKUP_DIR ?? join(tmpdir(), 'kondify-backups'),
     vapidPublica: env.VAPID_PUBLIC_KEY ?? '',
     asaasWebhookToken: env.ASAAS_WEBHOOK_TOKEN ?? '',
+    asaasConfigurado:
+      !!env.ASAAS_API_KEY && BASES_ASAAS.includes((env.ASAAS_BASE_URL ?? '').replace(/\/+$/, '')),
+    precoBaseCentavos: preco(env.PRECO_BASE_CENTAVOS),
+    precoPorUnidadeCentavos: preco(env.PRECO_POR_UNIDADE_CENTAVOS),
   };
 }
 
