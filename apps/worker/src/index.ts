@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cron from 'node-cron';
 import { conectar, migrar } from '@kondify/db';
-import { definirJobs, FUSO } from './agenda.js';
+import { definirJobs, FUSO, jobsDoDiaJaVencidos } from './agenda.js';
 import { criarCanais } from './canais.js';
 import { criarExecucao } from './execucao.js';
 import { logConsole } from './log.js';
@@ -27,6 +27,7 @@ const jobs = definirJobs({
   db: conexao.db,
   log: logConsole,
   backupScript: process.env.BACKUP_SCRIPT ?? '/app/infra/backup/backup.sh',
+  backupDir: process.env.BACKUP_DIR,
   canais: criarCanais(process.env, logConsole),
   continuar: execucao.continuar,
 });
@@ -49,6 +50,9 @@ if (unico) {
     }),
   );
   logConsole.info({ jobs: jobs.map((j) => `${j.nome} (${j.cron})`) }, 'worker iniciado');
+  const atrasados = jobsDoDiaJaVencidos(new Date());
+  for (const j of jobs) if (atrasados.includes(j.nome)) void execucao.rodar(j.executar);
+
   let encerrando = false;
   const encerrar = async () => {
     if (encerrando) return;
