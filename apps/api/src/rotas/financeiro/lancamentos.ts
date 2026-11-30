@@ -14,6 +14,7 @@ import {
   lancar,
   type Lancamento,
 } from '../../servicos/financeiroBase.js';
+import { desconciliar } from '../../servicos/financeiroConciliacao.js';
 import { reabrirCobranca, travarCobrancas } from '../../servicos/financeiroCobrancas.js';
 import { depoisDe, paginar, registrar, type Quem } from './comum.js';
 
@@ -133,6 +134,7 @@ export const handlersLancamentos: Handlers = {
       ctx.usuario.id,
       ctx.agora,
     );
+    await desconciliar(ctx.tx, ctx.condominio.id, juntos, ctx.agora);
     for (const e of feitos)
       await registrar(ctx, 'lancamento.estornado', 'lancamento', e.estornoDe, null, {
         estornoId: e.id,

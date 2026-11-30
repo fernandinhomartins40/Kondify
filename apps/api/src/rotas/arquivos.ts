@@ -25,7 +25,7 @@ export const handlersArquivos: Handlers = {
     if (!tipo)
       throw falha(
         'arquivo_invalido',
-        'Tipo de arquivo não permitido. Envie PNG, JPEG, WEBP, PDF, XLSX ou CSV.',
+        'Tipo de arquivo não permitido. Envie PNG, JPEG, WEBP, PDF, XLSX, CSV ou OFX.',
       );
     if (conteudo.length > tipo.limite)
       throw falha(

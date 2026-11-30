@@ -31,6 +31,7 @@ export const TIPOS_ARQUIVO = {
     emLinha: false,
   },
   csv: { mime: 'text/csv', extensao: 'csv', limite: 5 * MB, emLinha: false },
+  ofx: { mime: 'application/x-ofx', extensao: 'ofx', limite: 5 * MB, emLinha: false },
 } as const satisfies Record<string, TipoArquivo>;
 
 /** Maior limite entre os tipos (limite do multipart). */
@@ -62,7 +63,7 @@ function pareceXlsx(b: Buffer): boolean {
 }
 
 /**
- * Detecta o tipo pelo conteúdo. O nome declarado só desempata o CSV (que não tem assinatura).
+ * Detecta o tipo pelo conteúdo. O nome declarado só desempata CSV e OFX (texto, sem assinatura).
  * Devolve null para qualquer outro tipo (SVG, HTML, executáveis, ZIP genérico…).
  */
 export function detectarTipo(conteudo: Buffer, nomeDeclarado: string): TipoArquivo | null {
@@ -73,6 +74,12 @@ export function detectarTipo(conteudo: Buffer, nomeDeclarado: string): TipoArqui
   if (comeca(conteudo, ascii('%PDF-'))) return TIPOS_ARQUIVO.pdf;
   if (pareceXlsx(conteudo)) return TIPOS_ARQUIVO.xlsx;
   if (/\.csv$/i.test(nomeDeclarado) && pareceTexto(conteudo)) return TIPOS_ARQUIVO.csv;
+  if (
+    /\.ofx$/i.test(nomeDeclarado) &&
+    pareceTexto(conteudo) &&
+    /<OFX>/i.test(conteudo.toString('latin1'))
+  )
+    return TIPOS_ARQUIVO.ofx;
   return null;
 }
 
@@ -106,7 +113,7 @@ export async function gravarArquivo(
   return relativo;
 }
 
-const RE_CAMINHO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp|pdf|xlsx|csv)$/;
+const RE_CAMINHO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(png|jpg|webp|pdf|xlsx|csv|ofx|zip)$/;
 
 /** Caminho absoluto de um arquivo gravado pela API; recusa qualquer coisa fora do padrão. */
 export function caminhoAbsoluto(arquivosDir: string, relativo: string): string {

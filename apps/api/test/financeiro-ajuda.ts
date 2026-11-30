@@ -37,6 +37,7 @@ export async function criarFinanceiro() {
     amb,
     chamar,
     noJardim,
+    cookie: (quem: Pessoa) => sessoes[quem],
     /** Chama e exige sucesso. */
     async ok<N extends NomeRota>(nome: N, quem: Pessoa, c: Chamada = {}) {
       const r = await chamar(nome, quem, c);
