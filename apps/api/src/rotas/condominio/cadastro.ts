@@ -10,6 +10,7 @@ import { ConfiguracoesCondominio, Dia, Uuid } from '@kondify/shared/api';
 import { comErroDoBanco, falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { auditar } from '../../servicos/auditoria.js';
+import { emailConfirmado } from '../../servicos/cadastro.js';
 import {
   criarCursor,
   lerCursor,
@@ -117,6 +118,11 @@ export const handlersCadastro: Handlers = {
   async condominioCriar(ctx) {
     const { diaVencimento, confirmouRequisitosAssembleia, ...dados } = ctx.corpo;
     return ctx.plataforma(async (tx) => {
+      if (!(await emailConfirmado(tx, ctx.usuario.id)))
+        throw falha(
+          'proibido',
+          'Confirme seu e-mail antes de cadastrar o condomínio: na tela de login, use "Esqueci minha senha" e crie uma senha pelo link que enviarmos.',
+        );
       const [c] = await comErroDoBanco(
         tx
           .insert(condominios)

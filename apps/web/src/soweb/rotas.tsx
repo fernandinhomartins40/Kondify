@@ -8,6 +8,7 @@ import { LayoutArea } from '../app/LayoutArea';
 import { Secao } from '../app/Secao';
 import { PaginaPublica } from '../telas/publicas';
 import { Aviso } from '../ui';
+import { Cadastro, ConfirmarCadastro } from './Cadastro';
 import { Landing } from './Landing';
 import { NovoCondominio } from './NovoCondominio';
 
@@ -46,6 +47,8 @@ export function rotasSoWeb() {
           <EmBreve titulo="Preços" texto="A tabela de planos do Kondify será publicada aqui." />
         }
       />
+      <Route path="/cadastro" element={<Cadastro />} />
+      <Route path="/cadastro/:token" element={<ConfirmarCadastro />} />
       <Route
         path="/novo-condominio"
         element={

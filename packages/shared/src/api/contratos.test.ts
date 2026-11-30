@@ -145,6 +145,18 @@ describe('registro de rotas (plano §9.1)', () => {
     expect(exigeAssinaturaAtiva(ROTAS.authEntrar)).toBe(false);
   });
 
+  it('cadastro de conta: pública, com limite por IP, aceite obrigatório e sem senha', () => {
+    const r = ROTAS.authCadastrar;
+    expect(r.guarda).toEqual({ tipo: 'publica' });
+    expect(r.limite).toMatchObject({ max: 5, por: 'ip' });
+    const dados = { nome: 'Ana Lima', email: 'Ana@Kondify.test', aceiteTermos: true };
+    expect(r.corpo.parse({ ...dados, senha: 'x' })).toEqual({
+      ...dados,
+      email: 'ana@kondify.test',
+    });
+    expect(r.corpo.safeParse({ ...dados, aceiteTermos: false }).success).toBe(false);
+  });
+
   it('montarCaminho', () => {
     expect(montarCaminho('/cobrancas/:id', { id: 'a b' })).toBe('/cobrancas/a%20b');
     expect(() => montarCaminho('/cobrancas/:id')).toThrow('Parâmetro ausente: id');

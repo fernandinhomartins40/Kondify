@@ -22,6 +22,9 @@ export function Landing() {
           vira economia para o condomínio.
         </p>
         <div className={s.acoes}>
+          <BotaoLink to="/cadastro" variante="destaque">
+            Criar conta
+          </BotaoLink>
           <BotaoLink to="/entrar">Entrar</BotaoLink>
           <BotaoLink to="/precos" variante="secundario">
             Ver preços

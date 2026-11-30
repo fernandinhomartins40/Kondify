@@ -40,7 +40,7 @@ export function escHtml(t: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function layout(titulo: string, corpoHtml: string): string {
+export function layoutEmail(titulo: string, corpoHtml: string): string {
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escHtml(titulo)}</title></head>
 <body style="font-family:system-ui,sans-serif;background:#f6f7f9;margin:0;padding:24px;color:#1f2933">
 <div style="max-width:520px;margin:0 auto;background:#fff;border-radius:8px;padding:24px">
@@ -55,7 +55,7 @@ export function emailRecuperacao(dados: {
   link: string;
 }): MensagemEmail {
   const assunto = 'Kondify: redefinir sua senha';
-  const html = layout(
+  const html = layoutEmail(
     assunto,
     `<p>Olá, ${escHtml(dados.nome)}.</p>
 <p>Recebemos um pedido para redefinir a senha da sua conta. O link vale por 1 hora e só pode ser usado uma vez.</p>
@@ -68,7 +68,7 @@ export function emailRecuperacao(dados: {
 
 export function emailSenhaAlterada(dados: { para: string; nome: string }): MensagemEmail {
   const assunto = 'Kondify: sua senha foi alterada';
-  const html = layout(
+  const html = layoutEmail(
     assunto,
     `<p>Olá, ${escHtml(dados.nome)}.</p><p>A senha da sua conta foi alterada e as outras sessões foram encerradas. Se não foi você, use "Esqueci a senha" agora.</p>`,
   );
