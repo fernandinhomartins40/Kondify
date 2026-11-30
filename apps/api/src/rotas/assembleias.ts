@@ -3,9 +3,11 @@ import type { Handlers } from '../http/registrar.js';
 import { handlersEdital } from './assembleias/edital.js';
 import { handlersProcuracoes } from './assembleias/procuracoes.js';
 import { handlersSessao } from './assembleias/sessao.js';
+import { handlersVotacao } from './assembleias/votacao.js';
 
 export const handlersAssembleias: Handlers = {
   ...handlersEdital,
   ...handlersSessao,
   ...handlersProcuracoes,
+  ...handlersVotacao,
 };
