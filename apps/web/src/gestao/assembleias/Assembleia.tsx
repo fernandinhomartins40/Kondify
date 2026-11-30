@@ -32,12 +32,12 @@ import {
 } from './rotulos';
 import css from './assembleias.module.css';
 
-const EM_SESSAO = ['aberta', 'em_votacao'];
+export const EM_SESSAO = ['aberta', 'em_votacao'];
 const COM_ATA = ['encerrada', 'ata_em_redacao', 'ata_em_assinatura', 'concluida'];
 const ATUALIZAR = ['assembleia', 'assembleias', 'ata'];
 
 /** Que consulta cada evento desatualiza. */
-const CONSULTAS: Record<EventoAssembleia['tipo'] | 'tudo', string[]> = {
+export const CONSULTAS: Record<EventoAssembleia['tipo'] | 'tudo', string[]> = {
   status: ['assembleia', 'ata'],
   item: ['assembleia'],
   resultado: ['assembleia'],
@@ -172,11 +172,35 @@ function Resumo({ a }: { a: Dados }) {
   );
 }
 
+export function Resultado({ item }: { item: Item }) {
+  const r = item.resultado;
+  if (!r) return null;
+  return (
+    <>
+      <Tabela
+        legenda={`Resultado: ${decisao(item)}`}
+        linhas={r.porOpcao}
+        chaveLinha={(o) => o.opcao}
+        colunas={[
+          { chave: 'opcao', titulo: 'Opção', render: (o) => rotuloOpcao(o.opcao) },
+          { chave: 'votos', titulo: 'Unidades', alinhamento: 'direita' },
+          {
+            chave: 'peso',
+            titulo: 'Peso',
+            alinhamento: 'direita',
+            render: (o) => formatarPeso(o.peso),
+          },
+        ]}
+      />
+      <p>Peso votante: {formatarPeso(r.pesoTotalVotante)}</p>
+    </>
+  );
+}
+
 function CartaoItem({ a, item }: { a: Dados; item: Item }) {
   const podeEditar = usePode(GESTAO) && EM_SESSAO.includes(a.status);
   const { enviando, executar, aviso } = useAcao(...ATUALIZAR);
   const params = { id: a.id, itemId: item.id };
-  const r = item.resultado;
   return (
     <Cartao titulo={`${item.ordem}. ${item.titulo}`}>
       {item.descricao ? <p>{item.descricao}</p> : null}
@@ -190,26 +214,7 @@ function CartaoItem({ a, item }: { a: Dados; item: Item }) {
           <p>O voto secreto está desativado. Este item não pode ser votado.</p>
         </Aviso>
       ) : null}
-      {r ? (
-        <>
-          <Tabela
-            legenda={`Resultado: ${decisao(item)}`}
-            linhas={r.porOpcao}
-            chaveLinha={(o) => o.opcao}
-            colunas={[
-              { chave: 'opcao', titulo: 'Opção', render: (o) => rotuloOpcao(o.opcao) },
-              { chave: 'votos', titulo: 'Unidades', alinhamento: 'direita' },
-              {
-                chave: 'peso',
-                titulo: 'Peso',
-                alinhamento: 'direita',
-                render: (o) => formatarPeso(o.peso),
-              },
-            ]}
-          />
-          <p>Peso votante: {formatarPeso(r.pesoTotalVotante)}</p>
-        </>
-      ) : null}
+      <Resultado item={item} />
       {aviso}
       {podeEditar && item.status === 'pendente' && !item.secreto ? (
         <Botao
@@ -236,7 +241,7 @@ function CartaoItem({ a, item }: { a: Dados; item: Item }) {
   );
 }
 
-function Presencas({ id }: { id: string }) {
+export function Presencas({ id }: { id: string }) {
   const consulta = useConsulta(['presencas', id], (signal) =>
     chamar('assembleiaPresencas', { signal, params: { id } }),
   );
@@ -331,7 +336,7 @@ function Fala({ id }: { id: string }) {
   );
 }
 
-function Chat({ id, mensagens }: { id: string; mensagens: Mensagem[] }) {
+export function Chat({ id, mensagens }: { id: string; mensagens: Mensagem[] }) {
   const [texto, setTexto] = useState('');
   const { enviando, executar, aviso } = useAcao();
   async function enviar(e: FormEvent) {

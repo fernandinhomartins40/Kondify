@@ -30,7 +30,7 @@ import {
 type Area = RespostaDe<'areaCriar'>;
 type Reserva = RespostaDe<'reservaCriar'>;
 
-const STATUS: Record<Reserva['status'], string> = {
+export const STATUS: Record<Reserva['status'], string> = {
   pendente: 'Esperando aprovação',
   aprovada: 'Aprovada',
   recusada: 'Recusada',

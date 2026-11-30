@@ -28,7 +28,7 @@ const Cursor = z.tuple([z.boolean(), DataHora, Uuid]);
 
 const visiveis = (ctx: Quem) => comunicadosVisiveis(ctx.tx, ctx.condominio, ctx.agora);
 
-async function comoRespostas(ctx: Quem, linhas: Comunicado[]): Promise<Resposta[]> {
+export async function comoRespostas(ctx: Quem, linhas: Comunicado[]): Promise<Resposta[]> {
   if (!linhas.length) return [];
   const ids = linhas.map((c) => c.id);
   const refs = await refsDeArquivos(

@@ -173,7 +173,17 @@ function Finalizar({ id }: { id: string }) {
   );
 }
 
-function Documento({ id, ata, podeEditar }: { id: string; ata: DadosAta; podeEditar: boolean }) {
+export function Documento({
+  id,
+  ata,
+  podeEditar,
+  rotaDocumentos = '/gestao/documentos',
+}: {
+  id: string;
+  ata: DadosAta;
+  podeEditar: boolean;
+  rotaDocumentos?: string;
+}) {
   const me = useMe();
   const avisar = useToast();
   const { documentoId, hashSha256, signatariosPendentes: pendentes } = ata;
@@ -194,7 +204,7 @@ function Documento({ id, ata, podeEditar }: { id: string; ata: DadosAta; podeEdi
         <Aviso tipo="sucesso">
           <p>
             Assinada por todos. A versão com o manifesto está em{' '}
-            <Link to="/gestao/documentos">Documentos</Link>.
+            <Link to={rotaDocumentos}>Documentos</Link>.
           </p>
         </Aviso>
       )}

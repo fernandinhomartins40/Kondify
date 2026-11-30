@@ -19,7 +19,7 @@ import {
 type Ocorrencia = RespostaDe<'ocorrenciaObter'>;
 type Status = Ocorrencia['status'];
 
-const STATUS: Record<Status, string> = {
+export const STATUS: Record<Status, string> = {
   aberta: 'Aberta',
   em_andamento: 'Em andamento',
   resolvida: 'Resolvida',
@@ -33,7 +33,7 @@ const PROXIMOS: Record<Status, Status[]> = {
   arquivada: [],
 };
 
-function Detalhe({ ocorrencia: o, fechar }: { ocorrencia: Ocorrencia; fechar: () => void }) {
+export function Detalhe({ ocorrencia: o, fechar }: { ocorrencia: Ocorrencia; fechar: () => void }) {
   return (
     <Modal aberto titulo={o.categoria} onFechar={fechar}>
       <p>

@@ -86,12 +86,12 @@ export const AREA_MORADOR: Area = {
     { para: '/m/comunicados', rotulo: 'Comunicados' },
     { para: '/m/reservas', rotulo: 'Reservas' },
     { para: '/m/ocorrencias', rotulo: 'Ocorrências' },
+    { para: '/m/multas', rotulo: 'Multas e advertências' },
     { para: '/m/documentos', rotulo: 'Documentos' },
     { para: '/m/assembleias', rotulo: 'Assembleias' },
     { para: '/m/encomendas', rotulo: 'Encomendas' },
     { para: '/m/visitantes', rotulo: 'Visitantes' },
     { para: '/m/unidade', rotulo: 'Minha unidade' },
-    { para: '/m/assistente', rotulo: 'Assistente' },
     { para: '/m/perfil', rotulo: 'Perfil' },
   ],
 };

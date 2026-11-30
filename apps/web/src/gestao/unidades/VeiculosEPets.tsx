@@ -15,8 +15,16 @@ export function VeiculosEPets({
   unidade: RespostaDe<'unidadeObter'>;
   onFechar: () => void;
 }) {
-  const unidadeId = unidade.id;
   const opera = usePode(OPERACAO);
+  return (
+    <Modal aberto titulo={`Veículos e pets de ${unidade.rotulo}`} onFechar={onFechar}>
+      <ListaVeiculosEPets unidadeId={unidade.id} opera={opera} />
+    </Modal>
+  );
+}
+
+/** Também usada pelo morador, na própria unidade. */
+export function ListaVeiculosEPets({ unidadeId, opera }: { unidadeId: string; opera: boolean }) {
   const veiculos = useConsulta(['veiculos', unidadeId], (signal) =>
     chamar('veiculosListar', { signal, query: { unidadeId } }),
   );
@@ -24,7 +32,7 @@ export function VeiculosEPets({
     chamar('petsListar', { signal, query: { unidadeId } }),
   );
   return (
-    <Modal aberto titulo={`Veículos e pets de ${unidade.rotulo}`} onFechar={onFechar}>
+    <>
       <Conteudo consulta={veiculos}>
         {(v) => (
           <Tabela
@@ -85,7 +93,7 @@ export function VeiculosEPets({
         )}
       </Conteudo>
       {opera ? <NovoPet unidadeId={unidadeId} /> : null}
-    </Modal>
+    </>
   );
 }
 

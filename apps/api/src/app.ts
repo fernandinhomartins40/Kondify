@@ -43,6 +43,7 @@ import { handlersFinanceiro, verificadorAnexoPublico } from './rotas/financeiro.
 import { handlersBancos } from './rotas/bancos.js';
 import { handlersAssembleias } from './rotas/assembleias.js';
 import { handlersComunidade } from './rotas/comunidade.js';
+import { handlersInicioMorador } from './rotas/morador.js';
 import { handlersCotacoes } from './rotas/cotacoes.js';
 import { handlersIa } from './rotas/ia.js';
 import { handlersSaas } from './rotas/saas.js';
@@ -108,6 +109,7 @@ export const HANDLERS: Handlers = {
   ...handlersBancos,
   ...handlersAssembleias,
   ...handlersComunidade,
+  ...handlersInicioMorador,
   ...handlersCotacoes,
   ...handlersIa,
   ...handlersSaas,

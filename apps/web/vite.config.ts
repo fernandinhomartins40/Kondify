@@ -71,6 +71,9 @@ export default defineConfig(({ mode }) => {
               // API nunca vem do cache do SW; /super sempre da rede.
               navigateFallbackDenylist: [/^\/api\//, /^\/super(\/|$)/],
               cleanupOutdatedCaches: true,
+              // Eventos de push. Fica fora do precache: o navegador busca a versão nova com o sw.js.
+              importScripts: ['/sw-push.js'],
+              globIgnores: ['**/node_modules/**/*', 'sw-push.js'],
             },
             devOptions: { enabled: false },
           }),

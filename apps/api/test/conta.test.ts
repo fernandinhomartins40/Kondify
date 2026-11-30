@@ -328,7 +328,20 @@ describe('registrador', () => {
     const semLogin = await amb.chamar('blocosListar', { condominio: ID.jardim });
     expect(semLogin.statusCode).toBe(401);
     const cookie = await sessaoDe(amb, ID.julia);
-    const r = await amb.chamar('mInicio', { cookie, condominio: ID.jardim });
+    // Tira o handler de uma rota pronta: o teste não depende de existir rota pendente.
+    const app = await criarApp({
+      db: amb.banco.db,
+      config: amb.config,
+      relogio: amb.relogio,
+      mailer: criarMailerMemoria(),
+      handlers: { blocosListar: undefined },
+    });
+    const r = await app.inject({
+      method: 'GET',
+      url: '/api/blocos',
+      headers: { cookie, 'x-condominio': ID.jardim },
+    });
+    await app.close();
     expect(r.statusCode).toBe(501);
     expect(r.json()).toEqual({
       erro: 'Esta funcionalidade ainda não está disponível.',
