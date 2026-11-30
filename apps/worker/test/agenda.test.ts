@@ -28,6 +28,7 @@ describe('agenda do worker (PRD §13.4)', () => {
         'processar-fila',
         'regua-cobranca',
         'retencao-lgpd',
+        'vigilancia',
       ].sort(),
     );
     for (const { cron: expr } of Object.values(AGENDA))
@@ -44,7 +45,7 @@ describe('agenda do worker (PRD §13.4)', () => {
       db: {} as never,
       log,
       backupScript: '/nao/existe.sh',
-      handlers: {},
+      canais: { email: null },
     });
     expect(jobs).toHaveLength(Object.keys(AGENDA).length);
     for (const [nome, tarefa] of [

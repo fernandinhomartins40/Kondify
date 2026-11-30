@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import cron from 'node-cron';
 import { conectar, migrar } from '@kondify/db';
 import { definirJobs, FUSO } from './agenda.js';
+import { criarCanais } from './canais.js';
 import { criarExecucao } from './execucao.js';
 import { logConsole } from './log.js';
 
@@ -26,7 +27,7 @@ const jobs = definirJobs({
   db: conexao.db,
   log: logConsole,
   backupScript: process.env.BACKUP_SCRIPT ?? '/app/infra/backup/backup.sh',
-  handlers: {},
+  canais: criarCanais(process.env, logConsole),
   continuar: execucao.continuar,
 });
 

@@ -3,8 +3,10 @@
  * Fuse Aprova na mesma VPS (backup dele às 03:30; o nosso às 04:15, plano §10.3).
  */
 import type { BancoDados } from '@kondify/db';
-import { descreverErro, processarFila, type HandlersFila } from './fila.js';
+import { descreverErro, processarFila } from './fila.js';
+import { avisarEmailsPendentes, criarHandlers, type Canais } from './canais.js';
 import { executarBackup } from './jobs/backup.js';
+import { limparPayloadsMortos } from './jobs/limpeza.js';
 import type { Log } from './log.js';
 
 export const FUSO = 'America/Sao_Paulo';
@@ -21,7 +23,7 @@ export interface DepsJobs {
   db: BancoDados;
   log: Log;
   backupScript: string;
-  handlers: HandlersFila;
+  canais: Canais;
   agora?: () => Date;
   continuar?: () => boolean;
 }
@@ -54,6 +56,11 @@ export const AGENDA = {
   },
   'expirar-tokens': { cron: '0 3 * * *', descricao: 'Expira convites, códigos e sessões.' },
   'assinaturas-saas': { cron: '0 * * * *', descricao: 'Faturas e status da assinatura (Asaas).' },
+  // Além da tabela do PRD §13.4: alertas e prazo do dead-letter (A11).
+  vigilancia: {
+    cron: '30 * * * *',
+    descricao: 'E-mails sem provedor e prazo dos dados no dead-letter.',
+  },
   backup: {
     cron: '15 4 * * *',
     descricao: 'pg_dump + arquivos, cifrado (age), 14 diários e 8 semanais.',
@@ -68,7 +75,9 @@ export const AGENDA = {
 export type NomeJob = keyof typeof AGENDA;
 
 export function definirJobs(deps: DepsJobs): Job[] {
-  const { db, log } = deps;
+  const { db, log, canais } = deps;
+  const agora = deps.agora ?? (() => new Date());
+  const handlers = criarHandlers(canais);
 
   // Ponto de ligação: quando o módulo existir, troque o `pendente(...)` pela função dele.
   const pendente = (nome: NomeJob, tarefa: string) => async () => {
@@ -77,7 +86,7 @@ export function definirJobs(deps: DepsJobs): Job[] {
   };
   const executores: Record<NomeJob, () => Promise<boolean>> = {
     'processar-fila': async () => {
-      await processarFila(deps);
+      await processarFila({ ...deps, handlers });
       return true;
     },
     'gerar-cobrancas': pendente('gerar-cobrancas', 'A6'),
@@ -88,9 +97,13 @@ export function definirJobs(deps: DepsJobs): Job[] {
     'encerrar-assembleias': pendente('encerrar-assembleias', 'A11'),
     'expirar-tokens': pendente('expirar-tokens', 'A11'),
     'retencao-lgpd': pendente('retencao-lgpd', 'A11'),
+    vigilancia: async () => {
+      await limparPayloadsMortos(db, agora());
+      await avisarEmailsPendentes(db, canais, log);
+      return true;
+    },
     backup: async () => (await executarBackup(deps.backupScript, log)).ok,
   };
-  void db;
 
   return (Object.keys(AGENDA) as NomeJob[]).map((nome) => ({
     nome,
