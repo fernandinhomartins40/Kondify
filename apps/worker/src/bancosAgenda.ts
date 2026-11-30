@@ -16,7 +16,7 @@ import { diaEmSaoPaulo } from '@kondify/shared';
 import { paraCadaCondominio } from './jobs/condominios.js';
 import type { Log } from './log.js';
 
-const { cobrancas, conexoesBancarias, eventosBancarios, jobs } = schema;
+const { cobrancas, conciliacaoPendencias, conexoesBancarias, eventosBancarios, jobs } = schema;
 
 const SEM_API = ['simulado', 'cnab240', 'cnab400'];
 const DUAS_HORAS_MS = 2 * 60 * 60_000;
@@ -65,15 +65,19 @@ export function consultarCobrancas(
       ) => enfileirarBanco(tx, condominioId, tipo, ids, agora, intervaloMs);
 
       await registrarPendentes(tx, condominioId, agora, ambiente);
-      // Só o PJBank permite saber, sem o nosso número, se o boleto existe. Os outros têm pendência.
+      // Registro sem resposta: o PJBank pode ser consultado sempre. Nos outros, uma vez basta para
+      // criar a pendência, que falta se a resposta se perdeu na última tentativa do job.
       const semResposta = await tx
         .select({ id: cobrancas.id })
         .from(cobrancas)
         .where(
           and(
             eq(cobrancas.condominioId, condominioId),
-            eq(cobrancas.provedor, 'pjbank'),
+            isNotNull(cobrancas.provedor),
+            notInArray(cobrancas.provedor, SEM_API),
             isNull(cobrancas.nossoNumero),
+            sql`(${cobrancas.provedor} = 'pjbank' or not exists (
+              select 1 from ${conciliacaoPendencias} p where p.cobranca_id = ${cobrancas.id}))`,
           ),
         );
       await enfileirar(

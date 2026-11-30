@@ -279,6 +279,24 @@ describe('registro no banco', () => {
     expect((await ler(c.id)).erroRegistro).toContain('não registra de novo');
   });
 
+  it('resposta perdida na última tentativa: a varredura cria a pendência, sem registrar', async () => {
+    await sicredi();
+    const c = await criarCobranca();
+    responder = (req) => (/\/token$/.test(req.url) ? { corpo: { access_token: 't' } } : prazo());
+    await noJardim((tx) => enfileirarBanco(tx, JARDIM, 'banco.registrar', [c.id], agora));
+    await b.db.update(jobs).set({ maxTentativas: 1 });
+    await rodarFila();
+    expect((await jobDe('banco.registrar', c.id))!.status).toBe('morto');
+    expect(await pendenciasDe(c.id)).toHaveLength(0);
+    for (let i = 0; i < 2; i++) {
+      avancar();
+      await consultarCobrancas(b.db, log, agora, 'test');
+      await rodarFila();
+    }
+    expect(await pendenciasDe(c.id)).toHaveLength(1);
+    expect(vezes('POST')).toBe(1);
+  });
+
   it('falha antes de pedir o boleto ou recusa clara não deixa dúvida e volta ao início', async () => {
     const conexao = await sicredi();
     const semLogin = await criarCobranca();
