@@ -72,7 +72,11 @@ export async function minha(ctx: Pick<Quem, 'tx' | 'condominio'>, id: string): P
   return d;
 }
 
-export function comoMinha(d: Detalhe, hoje: Dia, cfg: ConfiguracoesCondominio['cobranca']): MinhaCobranca {
+export function comoMinha(
+  d: Detalhe,
+  hoje: Dia,
+  cfg: ConfiguracoesCondominio['cobranca'],
+): MinhaCobranca {
   const c = d.cobranca;
   const aberta = estaAberta(c);
   return {
