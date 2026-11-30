@@ -1,0 +1,20 @@
+.pagina {
+  display: grid;
+  /* Sem o 0, a tabela larga empurraria a página em vez de rolar dentro dela. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+}
+.formulario {
+  display: grid;
+  gap: var(--esp-3);
+}
+.detalhe {
+  display: block;
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-p);
+}
+.endereco {
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-mono);
+  font-size: var(--texto-p);
+}
