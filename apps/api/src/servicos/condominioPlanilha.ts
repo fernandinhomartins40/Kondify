@@ -224,6 +224,9 @@ function colunaDe(referencia: string | undefined): number {
   return n - 1;
 }
 
+// Um formatador só: criar um por célula travaria a API numa planilha grande.
+const NUMERO = new Intl.NumberFormat('pt-BR', { useGrouping: false, maximumFractionDigits: 15 });
+
 /**
  * Número da célula como texto brasileiro sem milhar ("1234,5"): o Excel guarda 15 dígitos, e
  * 0,1 + 0,2 chega como 0.30000000000000004.
@@ -231,10 +234,7 @@ function colunaDe(referencia: string | undefined): number {
 function numeroComoTexto(valor: string): string {
   const n = Number(valor);
   if (!valor.trim() || !Number.isFinite(n)) return valor;
-  return Number(n.toPrecision(15)).toLocaleString('pt-BR', {
-    useGrouping: false,
-    maximumFractionDigits: 15,
-  });
+  return NUMERO.format(Number(n.toPrecision(15)));
 }
 
 function caminhoDaPrimeiraAba(ler: (nome: string) => string | null): string {
