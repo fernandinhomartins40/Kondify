@@ -187,3 +187,8 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - O Trivy barrou a imagem da API: 6 alertas HIGH no Debian (linux-pam, zstd e zlib) e 6 no npm da imagem base, todos com correção disponível. Nenhum foi ignorado.
 - API e worker rodam `apt-get upgrade` e não têm npm, corepack nem yarn; a web roda `apk upgrade`.
 - `no-cache-filters: runtime` refaz o estágio final em todo build, para o cache não deixar correções novas de fora.
+
+## D38. Imagem web com o nginx do Alpine (diferente do Fuse Aprova)
+- O Trivy barrou a `nginxinc/nginx-unprivileged:1.28-alpine` (nginx 1.28.2): 19 alertas, 6 críticos. A linha 1.28 virou legada, essa imagem parou em fevereiro de 2026 e o `apk upgrade` não atualizava o nginx dela. A 1.30-alpine (1.30.6) ainda tinha falhas corrigidas na 1.30.7 e na 1.30.8.
+- A imagem agora é `alpine:3.24` com o pacote `nginx` do Alpine (1.30.8 na data da troca), sempre na versão mais nova a cada build (D37).
+- Continua sem root, com uid e gid 101 fixos (o grupo 101 lê os uploads pelo X-Accel), porta 8080, `SIGQUIT` e só `/tmp` gravável. A configuração principal fica em `infra/nginx/nginx.conf`.

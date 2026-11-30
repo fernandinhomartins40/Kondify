@@ -12,7 +12,7 @@
 # =============================================================================
 
 ARG NODE_IMAGE=node:24-bookworm-slim
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.28-alpine
+ARG ALPINE_IMAGE=alpine:3.24
 
 FROM ${NODE_IMAGE} AS base
 ENV PNPM_HOME=/pnpm \
@@ -52,20 +52,26 @@ RUN APP_NAME="$(node -p "require('./${APP_DIR}/package.json').name")" \
       -size +1k -exec gzip -k -9 -n {} + \
  && mkdir -p /out && cp -a "${APP_DIR}/dist/." /out/
 
-FROM ${NGINX_IMAGE} AS runtime
+FROM ${ALPINE_IMAGE} AS runtime
 LABEL com.kondify.projeto="kondify" \
       org.opencontainers.image.title="kondify-web" \
       org.opencontainers.image.description="Kondify: PWA estática + proxy /api (nginx sem root)"
-USER root
-# Correções de segurança do sistema (D37).
-RUN apk upgrade --no-cache \
- && apk add --no-cache tzdata \
- && rm -f /etc/nginx/conf.d/*.conf \
- && mkdir -p /etc/nginx/kondify
+# nginx do Alpine: todo build pega as correções mais novas do sistema e do nginx (D38).
+# O uid/gid 101 vem antes do pacote: o grupo 101 lê os uploads na VPS (X-Accel).
+RUN addgroup -g 101 -S nginx \
+ && adduser -S -D -H -u 101 -h /var/lib/nginx -s /sbin/nologin -G nginx -g nginx nginx \
+ && apk upgrade --no-cache \
+ && apk add --no-cache nginx tzdata \
+ && test "$(id -u nginx):$(id -g nginx)" = 101:101 \
+ && mkdir -p /etc/nginx/conf.d /etc/nginx/kondify
 ENV TZ=America/Sao_Paulo
+COPY infra/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY infra/nginx/kondify.conf /etc/nginx/conf.d/default.conf
 COPY infra/nginx/seguranca.conf /etc/nginx/kondify/seguranca.conf
 COPY --from=build --chown=root:root /out /usr/share/nginx/html
-USER 101
-RUN nginx -t
+USER 101:101
+RUN nginx -e /dev/stderr -t
 EXPOSE 8080
+# Termina as conexões abertas antes de sair.
+STOPSIGNAL SIGQUIT
+CMD ["nginx", "-e", "/dev/stderr", "-g", "daemon off;"]

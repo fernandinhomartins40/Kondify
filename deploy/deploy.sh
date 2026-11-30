@@ -47,7 +47,7 @@ BACKUPS="$RAIZ/backups"
 ARQUIVOS="$RAIZ/arquivos"
 PREFIXO_IMAGEM="ghcr.io/fernandinhomartins40/kondify-"
 UID_APP=1000   # usuário `node` dos containers da api e do worker
-GID_NGINX=101  # grupo do nginx-unprivileged (lê /arquivos-protegidos/ pelo X-Accel)
+GID_NGINX=101  # grupo do nginx da imagem web (lê /arquivos-protegidos/ pelo X-Accel)
 TEMPO_SAUDE="${TEMPO_SAUDE:-180}"
 # Portas locais de outros projetos da VPS: nunca usar (plano §1).
 PORTAS_PROIBIDAS=(3500 3600 3700)
@@ -203,7 +203,7 @@ docker run --rm --network none --entrypoint sh "$NOVA_API" -c \
 docker run --rm --network none --entrypoint sh "$NOVA_WORKER" -c \
   'test -f /app/dist/index.js && test -x /app/infra/backup/backup.sh && pg_dump --version >/dev/null && age --version >/dev/null' \
   || fail "pré-teste do worker falhou (entrada, backup.sh, pg_dump ou age ausente)"
-docker run --rm --network none --entrypoint nginx "$NOVA_WEB" -t >/dev/null 2>&1 \
+docker run --rm --network none --entrypoint nginx "$NOVA_WEB" -e /dev/stderr -t >/dev/null 2>&1 \
   || fail "pré-teste do nginx falhou (nginx -t)"
 docker run --rm --network none --entrypoint sh "$NOVA_WEB" -c \
   'test -f /usr/share/nginx/html/index.html && test -f /usr/share/nginx/html/sw.js' \
