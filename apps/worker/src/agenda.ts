@@ -4,6 +4,7 @@
  */
 import type { BancoDados } from '@kondify/db';
 import { FUSO } from '@kondify/shared';
+import { consultarCobrancas, gerarCobrancas } from './bancosAgenda.js';
 import { descreverErro, processarFila } from './fila.js';
 import { avisarEmailsPendentes, criarHandlers, type Canais } from './canais.js';
 import { verificarBackup } from './jobs/alertaBackup.js';
@@ -84,6 +85,8 @@ export function definirJobs(deps: DepsJobs): Job[] {
   const { db, log, canais } = deps;
   const agora = deps.agora ?? (() => new Date());
   const handlers = criarHandlers(db, canais);
+  // Sem a configuração dos bancos, vale o mais restrito: o simulado fica desligado.
+  const ambiente = canais.bancos?.ambiente ?? 'production';
 
   // Ponto de ligação: quando o módulo existir, troque o `pendente(...)` pela função dele.
   const pendente = (nome: NomeJob, tarefa: string) => async () => {
@@ -95,8 +98,8 @@ export function definirJobs(deps: DepsJobs): Job[] {
       await processarFila({ ...deps, handlers });
       return true;
     },
-    'gerar-cobrancas': pendente('gerar-cobrancas', 'A6'),
-    'consultar-cobrancas': pendente('consultar-cobrancas', 'A7'),
+    'gerar-cobrancas': () => gerarCobrancas(db, log, agora(), ambiente),
+    'consultar-cobrancas': () => consultarCobrancas(db, log, agora(), ambiente),
     'assinaturas-saas': pendente('assinaturas-saas', 'A10'),
     'regua-cobranca': () => executarRegua(db, log, agora()),
     'alertas-manutencao': () => alertarManutencao(db, log, agora()),

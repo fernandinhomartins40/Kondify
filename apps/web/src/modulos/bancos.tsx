@@ -1,10 +1,9 @@
-/**
- * Rotas do módulo bancos (Onda 2). Devolva elementos <Route> com caminhos RELATIVOS à área
- * (ex.: 'unidades' dentro de /gestao). O agregador (modulos/index.tsx) os põe antes do '*'.
- */
+/** Rota dos bancos em /gestao/bancos (A7, PRD §5.2). */
 import type { ReactNode } from 'react';
+import { Route } from 'react-router-dom';
 import type { IdArea } from '../app/areas';
+import { Bancos } from '../gestao/bancos/Bancos';
 
-export function rotasBancos(_area: IdArea): ReactNode {
-  return null;
+export function rotasBancos(area: IdArea): ReactNode {
+  return area === 'gestao' ? <Route path="bancos" element={<Bancos />} /> : null;
 }

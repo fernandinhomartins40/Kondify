@@ -16,6 +16,7 @@ import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import {
   conexaoAtiva,
+  cancelarNoBanco,
   exigirBancoAlteravel,
   registrarNoBanco,
 } from '../../servicos/financeiroBanco.js';
@@ -347,6 +348,7 @@ export const handlersInadimplencia: Handlers = {
         referenciaId: acordoId,
       })),
     );
+    await cancelarNoBanco(ctx.tx, lista, novas, ctx.agora);
     const simulado = lista.find((c) => c.provedor === 'simulado');
     const conexao =
       (await conexaoAtiva(ctx.tx, condominioId)) ??
@@ -382,6 +384,9 @@ export const handlersInadimplencia: Handlers = {
         'Este acordo já tem parcela paga e não pode ser cancelado. As parcelas em aberto continuam valendo.',
       );
     for (const c of parcelas) exigirBancoAlteravel(c, ctx.deps.config.ambiente);
+    // As originais voltam: a segunda via delas espera o cancelamento dos boletos das parcelas.
+    const originais = lista.filter((c) => c.acordoId === id);
+    await cancelarNoBanco(ctx.tx, parcelas, originais, ctx.agora);
     await ctx.tx
       .update(cobrancas)
       .set({ status: 'cancelada', canceladaEm: ctx.agora })
@@ -399,7 +404,7 @@ export const handlersInadimplencia: Handlers = {
       { status: a.status },
       {
         status: 'cancelado',
-        originais: lista.filter((c) => c.acordoId === id).map((c) => c.id),
+        originais: originais.map((c) => c.id),
       },
     );
     return obterAcordo(ctx.tx, id);

@@ -4,6 +4,7 @@
  */
 import { and, inArray, sql } from 'drizzle-orm';
 import { comPlataforma, schema, type BancoDados } from '@kondify/db';
+import { criarHandlersBancos, lerConfigBancos, type ConfigBancos } from './bancos.js';
 import { criarEnviadorEmail, handlerEmail, type EnviadorEmail } from './email.js';
 import type { HandlersFila } from './fila.js';
 import type { Log } from './log.js';
@@ -16,6 +17,8 @@ export interface Canais {
   push: EnviadorPush | null;
   whatsapp: EnviadorWhatsapp | null;
   appUrl: string;
+  /** Ausente: os jobs dos bancos ficam pendentes. */
+  bancos?: ConfigBancos | undefined;
 }
 
 export function criarCanais(env: NodeJS.ProcessEnv, log: Log): Canais {
@@ -27,14 +30,16 @@ export function criarCanais(env: NodeJS.ProcessEnv, log: Log): Canais {
     push: criarEnviadorPushDoAmbiente(env, log),
     whatsapp: criarEnviadorWhatsapp(env, log),
     appUrl: (env.APP_URL || 'https://www.kondify.com.br').replace(/\/+$/, ''),
+    bancos: lerConfigBancos(env, log),
   };
 }
 
 export function criarHandlers(db: BancoDados, canais: Canais): HandlersFila {
-  // Ponto de ligação: os módulos (ex.: bancos, A7) acrescentam aqui os tipos de job deles.
+  // Ponto de ligação: os módulos acrescentam aqui os tipos de job deles.
   return {
     ...(canais.email && { 'email.enviar': handlerEmail(canais.email) }),
     ...criarHandlersNotificacoes({ db, ...canais }),
+    ...(canais.bancos && criarHandlersBancos({ db, ...canais.bancos })),
   };
 }
 

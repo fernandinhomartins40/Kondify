@@ -20,6 +20,7 @@
     "@fastify/multipart": "10.1.8",
     "@kondify/bancos": "workspace:*",
     "@kondify/db": "workspace:*",
+    "@kondify/financeiro": "workspace:*",
     "@kondify/shared": "workspace:*",
     "@node-rs/argon2": "2.2.2",
     "drizzle-orm": "0.45.4",

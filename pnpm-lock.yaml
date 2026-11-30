@@ -62,6 +62,9 @@ importers:
       '@kondify/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@kondify/financeiro':
+        specifier: workspace:*
+        version: link:../../packages/financeiro
       '@kondify/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -190,9 +193,15 @@ importers:
 
   apps/worker:
     dependencies:
+      '@kondify/bancos':
+        specifier: workspace:*
+        version: link:../../packages/bancos
       '@kondify/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@kondify/financeiro':
+        specifier: workspace:*
+        version: link:../../packages/financeiro
       '@kondify/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -265,6 +274,21 @@ importers:
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
+
+  packages/financeiro:
+    dependencies:
+      '@kondify/bancos':
+        specifier: workspace:*
+        version: link:../bancos
+      '@kondify/db':
+        specifier: workspace:*
+        version: link:../db
+      '@kondify/shared':
+        specifier: workspace:*
+        version: link:../shared
+      drizzle-orm:
+        specifier: 0.45.4
+        version: 0.45.4(@electric-sql/pglite@0.3.16)(postgres@3.4.7)
 
   packages/shared:
     dependencies:

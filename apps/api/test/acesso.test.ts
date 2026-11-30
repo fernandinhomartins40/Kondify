@@ -334,7 +334,8 @@ describe('reautenticação (10 min)', () => {
     expect(new Date(ok.json().validoAte).getTime() - amb.relogio.agora().getTime()).toBe(
       10 * 60_000,
     );
-    expect((await critica()).statusCode).toBe(501);
+    // Passou da guarda: agora quem recusa é a validação do corpo vazio.
+    expect((await critica()).json().codigo).toBe('validacao');
     amb.relogio.avancar(11 * 60_000);
     expect((await critica()).json().codigo).toBe('reautenticar');
   });
