@@ -12,14 +12,22 @@ import { Assinatura } from './Assinatura';
 import { Cadastro, ConfirmarCadastro } from './Cadastro';
 import { Landing } from './Landing';
 import { NovoCondominio } from './NovoCondominio';
+import {
+  SuperAcessos,
+  SuperAuditoria,
+  SuperCondominio,
+  SuperCondominios,
+  SuperMetricas,
+  SuperSaude,
+  SuperSuporte,
+} from './Super';
 
 export const AREA_SUPER = {
   id: 'super',
   titulo: 'Superadmin',
   base: '/super',
   itens: [
-    { para: '/super', rotulo: 'Condomínios' },
-    { para: '/super/assinaturas', rotulo: 'Assinaturas e faturas' },
+    { para: '/super', rotulo: 'Condomínios e assinaturas' },
     { para: '/super/metricas', rotulo: 'Métricas de uso' },
     { para: '/super/saude', rotulo: 'Saúde do sistema' },
     { para: '/super/auditoria', rotulo: 'Auditoria' },
@@ -74,7 +82,13 @@ export function rotasSoWeb() {
           </GuardaArea>
         }
       >
-        <Route index element={<Secao area={AREA_SUPER} />} />
+        <Route index element={<SuperCondominios />} />
+        <Route path="condominios/:id" element={<SuperCondominio />} />
+        <Route path="condominios/:id/suporte" element={<SuperSuporte />} />
+        <Route path="metricas" element={<SuperMetricas />} />
+        <Route path="saude" element={<SuperSaude />} />
+        <Route path="auditoria" element={<SuperAuditoria />} />
+        <Route path="acessos-suporte" element={<SuperAcessos />} />
         <Route path="*" element={<Secao area={AREA_SUPER} />} />
       </Route>
     </>
