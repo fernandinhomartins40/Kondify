@@ -31,6 +31,8 @@ server {
     server_tokens off;
     # Sem log de acesso: URLs de /recuperar/:token e /convite/:token não vão para log.
     access_log off;
+    # Erro de requisição leva a URL inteira (token de convite, recuperação ou webhook): não grava.
+    error_log /var/log/nginx/error.log emerg;
 
     # Uploads: PDF até 15 MB (PRD §13.3); folga para o multipart.
     client_max_body_size 20m;
@@ -79,6 +81,8 @@ server {
     server_name kondify.com.br;
     server_tokens off;
     access_log off;
+    # Erro de requisição leva a URL inteira (token de convite, recuperação ou webhook): não grava.
+    error_log /var/log/nginx/error.log emerg;
     return 301 https://www.kondify.com.br$request_uri;
 }
 # <<< APEX

@@ -15,6 +15,7 @@ import { auditar } from '../src/servicos/auditoria.js';
 import {
   ID,
   SENHA,
+  UUID_X,
   ativarTotp,
   cookieDe,
   criarAmbiente,
@@ -407,9 +408,21 @@ describe('logs sem segredos (PRD §14.10)', () => {
       url: '/api/me',
       headers: { cookie: `kondify_sessao=${token}` },
     });
+    for (const url of [
+      '/api/auth/convite/segredo-do-convite-1234567890',
+      `/api/webhooks/bancos/simulado/${UUID_X}?token=segredo-do-webhook`,
+      '/api/nao-existe/segredo-sem-rota',
+    ])
+      await app.inject({
+        method: url.includes('webhooks') ? 'POST' : 'GET',
+        url,
+        payload: undefined,
+      });
     await app.close();
     const log = linhas.join('\n');
-    expect(log.length).toBeGreaterThan(0);
+    expect(log).toContain('/api/auth/convite/:token');
+    expect(log).toContain('/api/webhooks/bancos/:provedor/:contaId');
+    expect(log).not.toMatch(/segredo-(do|sem)/);
     expect(log).not.toContain(SENHA);
     expect(log).not.toContain('senha errada secreta');
     expect(log).not.toContain(token);

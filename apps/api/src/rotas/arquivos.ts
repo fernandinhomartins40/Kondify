@@ -14,6 +14,7 @@ import {
   nomeSeguro,
   sha256,
 } from '../servicos/arquivos.js';
+import { arquivoRestrito, ehRemessa } from '../servicos/arquivosRestritos.js';
 
 const { arquivos } = schema;
 
@@ -62,10 +63,11 @@ export const handlersArquivos: Handlers = {
 
   async arquivoBaixar(ctx) {
     const [a] = await ctx.tx.select().from(arquivos).where(eq(arquivos.id, ctx.params.id)).limit(1);
-    if (!a) throw falha('nao_encontrado');
+    if (!a || (await ehRemessa(ctx.tx, a.id))) throw falha('nao_encontrado');
     const papeis = ctx.condominio.papeis;
     let autorizado =
-      a.enviadoPor === ctx.usuario.id || papeis.some((p) => PAPEIS_LEEM_ARQUIVOS.includes(p));
+      a.enviadoPor === ctx.usuario.id ||
+      (papeis.some((p) => PAPEIS_LEEM_ARQUIVOS.includes(p)) && !(await arquivoRestrito(ctx, a.id)));
     for (const verificar of ctx.deps.verificadoresArquivo) {
       if (autorizado) break;
       autorizado = await verificar(

@@ -134,7 +134,18 @@ export const CAMINHOS_REDACAO = [
 ];
 
 export function opcoesLogger(nivel: string): FastifyServerOptions['logger'] {
-  return { level: nivel, redact: { paths: CAMINHOS_REDACAO, censor: '[oculto]' } };
+  return {
+    level: nivel,
+    redact: { paths: CAMINHOS_REDACAO, censor: '[oculto]' },
+    serializers: {
+      // O modelo da rota, nunca a URL: ela tem token (convite, recuperação, webhook de banco).
+      req: (req) => ({
+        method: req.method,
+        rota: req.routeOptions?.url ?? '[sem rota]',
+        ip: req.ip,
+      }),
+    },
+  };
 }
 
 const METODOS_MUTACAO = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);

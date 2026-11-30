@@ -124,7 +124,7 @@ export function caminhoAbsoluto(arquivosDir: string, relativo: string): string {
   return alvo;
 }
 
-/** Papéis que leem qualquer arquivo do condomínio (gestão, conselho e contador). */
+/** Papéis que leem os arquivos do condomínio, menos os de `arquivosRestritos.ts`. */
 export const PAPEIS_LEEM_ARQUIVOS: readonly PapelCondominio[] = [
   'sindico',
   'subsindico',
