@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { Route } from 'react-router-dom';
 import type { IdArea } from '../app/areas';
+import { Assembleia, Assembleias } from '../m/Assembleias';
 import { Cobranca, Cobrancas } from '../m/Cobrancas';
 import { Inicio } from '../m/Inicio';
 import { Comunicados, Documentos, Encomendas } from '../m/Leitura';
@@ -28,6 +29,8 @@ export function rotasMorador(area: IdArea): ReactNode {
       <Route path="reservas" element={<Reservas />} />
       <Route path="visitantes" element={<Visitantes />} />
       <Route path="unidade" element={<Unidade />} />
+      <Route path="assembleias" element={<Assembleias />} />
+      <Route path="assembleias/:id" element={<Assembleia />} />
     </Route>
   );
 }
