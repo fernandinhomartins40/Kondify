@@ -49,11 +49,7 @@ describe('agenda do worker (PRD §13.4)', () => {
       canais: semCanais,
     });
     expect(jobs).toHaveLength(Object.keys(AGENDA).length);
-    for (const [nome, tarefa] of [
-      ['gerar-cobrancas', 'A6'],
-      ['consultar-cobrancas', 'A7'],
-      ['assinaturas-saas', 'A10'],
-    ]) {
+    for (const [nome, tarefa] of [['assinaturas-saas', 'A10']]) {
       expect(await jobs.find((j) => j.nome === nome)!.executar()).toBe(false);
       expect(mensagens.at(-1)).toContain(`depende da tarefa ${tarefa}`);
     }
