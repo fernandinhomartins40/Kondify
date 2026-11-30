@@ -9,6 +9,7 @@ import { Secao } from '../app/Secao';
 import { PaginaPublica } from '../telas/publicas';
 import { Aviso } from '../ui';
 import { Landing } from './Landing';
+import { NovoCondominio } from './NovoCondominio';
 
 export const AREA_SUPER = {
   id: 'super',
@@ -49,10 +50,7 @@ export function rotasSoWeb() {
         path="/novo-condominio"
         element={
           <GuardaLogin>
-            <EmBreve
-              titulo="Cadastrar condomínio"
-              texto="O assistente de cadastro do condomínio chega nas próximas atualizações."
-            />
+            <NovoCondominio />
           </GuardaLogin>
         }
       />
