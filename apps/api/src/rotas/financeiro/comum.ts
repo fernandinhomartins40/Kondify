@@ -2,7 +2,7 @@
 import { and, eq, gt, lt, or, type SQL } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { Transacao } from '@kondify/db';
-import { ErroDinheiro, type PapelCondominio } from '@kondify/shared';
+import type { PapelCondominio } from '@kondify/shared';
 import { Uuid } from '@kondify/shared/api';
 import type { ContextoCondominio, Deps, UsuarioSessao } from '../../contexto.js';
 import { falha } from '../../http/erros.js';
@@ -43,16 +43,6 @@ export function registrar(
 
 export const tem = (ctx: { condominio: ContextoCondominio }, grupo: readonly PapelCondominio[]) =>
   ctx.condominio.papeis.some((p) => grupo.includes(p));
-
-/** Regra de dinheiro violada (packages/shared) vira 400 com a mensagem dela. */
-export function comRegra<T>(fn: () => T): T {
-  try {
-    return fn();
-  } catch (e) {
-    if (e instanceof ErroDinheiro) throw falha('validacao', e.message);
-    throw e;
-  }
-}
 
 /**
  * Filtro "depois do cursor" para listas em ordem decrescente (ou crescente) de (coluna, id). O

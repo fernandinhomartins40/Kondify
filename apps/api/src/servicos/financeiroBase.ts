@@ -8,7 +8,7 @@
  */
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
-import { competenciaDoDia, diaEmSaoPaulo, type Dia } from '@kondify/shared';
+import { ErroDinheiro, competenciaDoDia, diaEmSaoPaulo, type Dia } from '@kondify/shared';
 import { ConfiguracoesCondominio } from '@kondify/shared/api';
 import { comErroDoBanco, falha } from '../http/erros.js';
 
@@ -27,6 +27,16 @@ export type NovoLancamento = Omit<
   typeof lancamentos.$inferInsert,
   'id' | 'condominioId' | 'criadoEm'
 >;
+
+/** Regra de dinheiro violada (packages/shared) vira 400 com a mensagem dela. */
+export function comRegra<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof ErroDinheiro) throw falha('validacao', e.message);
+    throw e;
+  }
+}
 
 /**
  * Trava por condomínio. `exclusiva`: gerar a competência e fechar ou reabrir o mês.

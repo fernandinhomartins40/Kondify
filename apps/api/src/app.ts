@@ -38,7 +38,7 @@ import { handlersAuth } from './rotas/auth.js';
 import { handlersMe } from './rotas/me.js';
 import { handlersPush } from './rotas/push.js';
 import { handlersCondominio } from './rotas/condominio.js';
-import { handlersFinanceiro } from './rotas/financeiro.js';
+import { handlersFinanceiro, verificadorAnexoPublico } from './rotas/financeiro.js';
 import { handlersBancos } from './rotas/bancos.js';
 import { handlersAssembleias } from './rotas/assembleias.js';
 import { handlersComunidade } from './rotas/comunidade.js';
@@ -157,7 +157,7 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     relogio: opcoes.relogio ?? relogioSistema,
     log: app.log,
     rateLimit: opcoes.rateLimit ?? true,
-    verificadoresArquivo: opcoes.verificadoresArquivo ?? [],
+    verificadoresArquivo: [verificadorAnexoPublico, ...(opcoes.verificadoresArquivo ?? [])],
     enviarEmail(m: MensagemEmail) {
       const p: Promise<void> = deps.mailer
         .enviar(m)
