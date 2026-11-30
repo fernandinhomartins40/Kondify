@@ -12,7 +12,7 @@ import {
 } from '../src/email.js';
 import { processarFila } from '../src/fila.js';
 import { limparPayloadsMortos } from '../src/jobs/limpeza.js';
-import { AGORA, criarLog, depois, inserirJob, lerJob } from './apoio.js';
+import { AGORA, criarLog, depois, inserirJob, lerJob, semCanais } from './apoio.js';
 
 const LINK = 'https://www.kondify.com.br/recuperar/token-muito-secreto';
 const PARA = 'julia@kondify.test';
@@ -40,7 +40,7 @@ const enviar = async (email: EnviadorEmail, log = criarLog(), agora = AGORA) => 
   await processarFila({
     db: b.db,
     log,
-    handlers: criarHandlers({ email }),
+    handlers: criarHandlers(b.db, { ...semCanais, email }),
     agora: () => agora,
   });
   return log;
@@ -234,7 +234,7 @@ describe('configuração do e-mail', () => {
     const id = await novo();
     const log = criarLog();
     const canais = criarCanais({}, log);
-    const deps = { db: b.db, log, handlers: criarHandlers(canais), agora: () => AGORA };
+    const deps = { db: b.db, log, handlers: criarHandlers(b.db, canais), agora: () => AGORA };
     expect(await processarFila(deps)).toBe(0);
     await avisarEmailsPendentes(b.db, canais, log);
     expect(await lerJob(b.db, id)).toMatchObject({

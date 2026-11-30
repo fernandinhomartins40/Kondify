@@ -7,22 +7,34 @@ import { comPlataforma, schema, type BancoDados } from '@kondify/db';
 import { criarEnviadorEmail, handlerEmail, type EnviadorEmail } from './email.js';
 import type { HandlersFila } from './fila.js';
 import type { Log } from './log.js';
+import { criarHandlersNotificacoes } from './notificacoes.js';
+import { criarEnviadorPushDoAmbiente, type EnviadorPush } from './push.js';
+import { criarEnviadorWhatsapp, type EnviadorWhatsapp } from './whatsapp.js';
 
 export interface Canais {
   email: EnviadorEmail | null;
+  push: EnviadorPush | null;
+  whatsapp: EnviadorWhatsapp | null;
+  appUrl: string;
 }
 
 export function criarCanais(env: NodeJS.ProcessEnv, log: Log): Canais {
   const email = criarEnviadorEmail(env);
   if (!email)
     log.warn({}, 'nenhum provedor de e-mail configurado: os e-mails ficam pendentes na fila');
-  return { email };
+  return {
+    email,
+    push: criarEnviadorPushDoAmbiente(env, log),
+    whatsapp: criarEnviadorWhatsapp(env, log),
+    appUrl: (env.APP_URL || 'https://www.kondify.com.br').replace(/\/+$/, ''),
+  };
 }
 
-export function criarHandlers(canais: Canais): HandlersFila {
+export function criarHandlers(db: BancoDados, canais: Canais): HandlersFila {
   // Ponto de ligação: os módulos (ex.: bancos, A7) acrescentam aqui os tipos de job deles.
   return {
-    ...(canais.email ? { 'email.enviar': handlerEmail(canais.email) } : {}),
+    ...(canais.email && { 'email.enviar': handlerEmail(canais.email) }),
+    ...criarHandlersNotificacoes({ db, ...canais }),
   };
 }
 

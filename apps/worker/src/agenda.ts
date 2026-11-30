@@ -77,7 +77,7 @@ export type NomeJob = keyof typeof AGENDA;
 export function definirJobs(deps: DepsJobs): Job[] {
   const { db, log, canais } = deps;
   const agora = deps.agora ?? (() => new Date());
-  const handlers = criarHandlers(canais);
+  const handlers = criarHandlers(db, canais);
 
   // Ponto de ligação: quando o módulo existir, troque o `pendente(...)` pela função dele.
   const pendente = (nome: NomeJob, tarefa: string) => async () => {

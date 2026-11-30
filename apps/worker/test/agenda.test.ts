@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { AGENDA, definirJobs } from '../src/agenda.js';
 import { executarBackup } from '../src/jobs/backup.js';
 import type { Log } from '../src/log.js';
+import { semCanais } from './apoio.js';
 
 const mensagens: string[] = [];
 const log: Log = {
@@ -45,7 +46,7 @@ describe('agenda do worker (PRD §13.4)', () => {
       db: {} as never,
       log,
       backupScript: '/nao/existe.sh',
-      canais: { email: null },
+      canais: semCanais,
     });
     expect(jobs).toHaveLength(Object.keys(AGENDA).length);
     for (const [nome, tarefa] of [

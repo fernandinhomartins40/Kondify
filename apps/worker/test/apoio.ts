@@ -1,11 +1,19 @@
 /** Apoio dos testes do worker: log em memória, jobs na fila e relógio controlado. */
 import { eq } from 'drizzle-orm';
 import { schema, type BancoDados } from '@kondify/db';
+import type { Canais } from '../src/canais.js';
 import type { Log } from '../src/log.js';
 
 /** 10:00 em São Paulo (fora do horário de silêncio). */
 export const AGORA = new Date('2026-11-13T13:00:00Z');
 export const depois = (ms: number, de = AGORA) => new Date(de.getTime() + ms);
+
+export const semCanais: Canais = {
+  email: null,
+  push: null,
+  whatsapp: null,
+  appUrl: 'https://app.test',
+};
 
 export function criarLog(): Log & { linhas: string[] } {
   const linhas: string[] = [];
