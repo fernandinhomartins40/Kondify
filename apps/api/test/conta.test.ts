@@ -327,7 +327,7 @@ describe('registrador', () => {
     const semLogin = await amb.chamar('blocosListar', { condominio: ID.jardim });
     expect(semLogin.statusCode).toBe(401);
     const cookie = await sessaoDe(amb, ID.julia);
-    const r = await amb.chamar('comunicadosListar', { cookie, condominio: ID.jardim });
+    const r = await amb.chamar('mInicio', { cookie, condominio: ID.jardim });
     expect(r.statusCode).toBe(501);
     expect(r.json()).toEqual({
       erro: 'Esta funcionalidade ainda não está disponível.',
