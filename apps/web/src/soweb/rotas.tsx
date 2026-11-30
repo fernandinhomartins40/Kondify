@@ -8,6 +8,7 @@ import { LayoutArea } from '../app/LayoutArea';
 import { Secao } from '../app/Secao';
 import { PaginaPublica } from '../telas/publicas';
 import { Aviso } from '../ui';
+import { Assinatura } from './Assinatura';
 import { Cadastro, ConfirmarCadastro } from './Cadastro';
 import { Landing } from './Landing';
 import { NovoCondominio } from './NovoCondominio';
@@ -61,10 +62,7 @@ export function rotasSoWeb() {
         path="/assinatura"
         element={
           <GuardaLogin>
-            <EmBreve
-              titulo="Assinatura do Kondify"
-              texto="Plano, pagamento e faturas da assinatura chegam nas próximas atualizações."
-            />
+            <Assinatura />
           </GuardaLogin>
         }
       />
