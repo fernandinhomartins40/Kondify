@@ -1,0 +1,28 @@
+/* Telas usadas em pé, às vezes de longe: textos e botões maiores, também nos diálogos. */
+.grande,
+:global(body):has(.grande) :global([role='dialog']) {
+  font-size: 1.2rem;
+}
+.grande button,
+:global(body):has(.grande) :global([role='dialog']) form button {
+  min-height: 60px;
+  font-size: 1.2rem;
+}
+.grande input,
+.grande select,
+.grande textarea,
+:global(body):has(.grande) :global([role='dialog']) input {
+  min-height: 56px;
+  font-size: 1.2rem;
+}
+.grande label {
+  font-size: 1.1rem;
+}
+.video {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: var(--esp-3);
+  background: #000;
+  border-radius: var(--raio);
+}
