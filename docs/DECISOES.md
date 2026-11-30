@@ -257,3 +257,8 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 ## D47. Dados do condomínio para morador e porteiro (integração)
 - `condominioObter` só mostra as configurações reais a quem lê o financeiro (PRD §3). Para os outros papéis, só `ia` é real. O contrato exige o objeto inteiro, então os outros campos vêm com os **padrões**, que não podem ser exibidos como se fossem do condomínio. O ideal é uma resposta reduzida no contrato.
 - O `Toast` cancela os timers ao sair da tela (um deles rodava depois do fim do teste e podia derrubar o CI). O verificador do app também procura `/cadastro` e `/prestador/convite`.
+
+## D48. Chave do Asaas pela secret do GitHub (30/11/2026, pedido do dono)
+- O dono mantém a chave na secret `ASAAS_API_KEY`. O workflow a envia pela entrada padrão do SSH, e o `deploy.sh` a grava no `.env` da VPS, entre aspas simples.
+- Só aceita `$aact_prod_...` ou `$aact_hmlg_...`, e o prefixo define `ASAAS_BASE_URL`. Secret vazia, `PREENCHER` ou em outro formato mantém a configuração atual. Apagar a secret não remove a chave da VPS.
+- O webhook só é configurado quando algo muda (a marca é um hash). A falha vira aviso, e o deploy seguinte tenta de novo.

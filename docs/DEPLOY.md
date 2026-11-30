@@ -46,8 +46,7 @@ O log do job "Deploy na VPS" lista o que falta. Na VPS:
 
 ```bash
 nano /root/kondify/deploy/.env
-#   ASAAS_API_KEY='$aact_...'          (entre ASPAS SIMPLES: começa com $)
-#   ASAAS_WEBHOOK_EMAIL=voce@...
+#   (ASAAS_API_KEY vem da secret do GitHub: ver 1.6)
 #   PRECO_BASE_CENTAVOS=... e PRECO_POR_UNIDADE_CENTAVOS=...
 #   VELOMAIL_API_KEY=... (ou SMTP_HOST/SMTP_USER/SMTP_PASS) e SMTP_FROM
 #   BACKUP_CHAVE_PUBLICA=age1...        (ver 1.4)
@@ -62,11 +61,14 @@ Na **sua máquina** (nunca na VPS): `age-keygen -o kondify-backup.txt`. Guarde e
 Crie registros **A** de `kondify.com.br` e `www.kondify.com.br` para o IP da VPS (o mesmo do Fuse Aprova). Depois rode o workflow de novo (Actions → Kondify → Run workflow → `deploy`) ou faça um push: o job "nginx do host e HTTPS" emite o certificado e passa a fazer o 301 do apex.
 
 ### 1.6 Webhook do Asaas
-Depois que a tarefa A10 conferir os eventos da assinatura (DECISOES D9) e o `ASAAS_API_KEY` estiver no `.env`:
+No GitHub, abra **Settings → Secrets and variables → Actions → `ASAAS_API_KEY` → Update** e cole só a chave, sem aspas. Depois, rode o workflow com `deploy` (DECISOES D48). O deploy:
+- grava a chave no `.env` da VPS;
+- escolhe o ambiente pelo início dela: `$aact_prod_` (produção) ou `$aact_hmlg_` (sandbox);
+- cria ou atualiza só o webhook do Kondify.
 
-```bash
-bash /root/kondify/deploy/asaas-webhook.sh
-```
+Para repetir só o webhook: `bash /root/kondify/deploy/asaas-webhook.sh`.
+
+Não troque de sandbox para produção (ou o contrário) com assinaturas já criadas: os códigos delas só existem no ambiente de origem.
 
 ### 1.7 Apps (Android e iOS)
 Ver `docs/APP-MOBILE.md`: secrets `ANDROID_*` (keystore **nova** para este app) e `APPSTORE_*`/`APPLE_TEAM_ID` (pode ser a mesma chave de API e o mesmo time do Fuse Aprova); workflows "App Android" e "App iOS" manuais.

@@ -13,6 +13,8 @@
 #       (sem elas, usa as que já estão no .env: reimplanta a versão atual)
 #   SKIP_MIGRATIONS=1     não roda backup nem migração (rollback)
 #   GHCR_LOGIN_STDIN=1    lê o token do GHCR da 1ª linha da entrada padrão
+#   ASAAS_STDIN=1         lê a chave do Asaas da 2ª linha (secret ASAAS_API_KEY, D48)
+#   ASAAS_EMAIL           e-mail de aviso do webhook, só se ASAAS_WEBHOOK_EMAIL estiver vazio
 #   GHCR_USUARIO          usuário do login no GHCR (padrão: github-actions)
 #   DEPLOY_COMMIT         SHA do commit (só para o histórico)
 #
@@ -80,7 +82,7 @@ ler_env() {
 }
 
 # definir_env CHAVE VALOR [ARQUIVO]: troca a linha CHAVE=... (ou acrescenta no fim).
-# Só é usado com valores gerados aqui (hex, base64url, digests): sem $ nem \.
+# Só com valores gerados aqui (hex, base64url, digests) ou já validados: sem \ nem quebra de linha.
 definir_env() {
   local chave="$1" valor="$2" arquivo="${3:-$ENV_FILE}" tmp
   tmp="$(mktemp "$DIR/.env.tmp.XXXXXX")"
@@ -180,6 +182,12 @@ if [[ "${GHCR_LOGIN_STDIN:-0}" == 1 ]]; then
   unset GHCR_TOKEN
   log "login no ghcr.io ok (config temporária)"
 fi
+# Pela entrada padrão, como o token: não aparece na linha de comando nem no log.
+ASAAS_NOVA=""
+if [[ "${ASAAS_STDIN:-0}" == 1 ]]; then
+  IFS= read -r ASAAS_NOVA || true
+  ASAAS_NOVA="${ASAAS_NOVA%$'\r'}"
+fi
 
 # ---------------------------------------------------------------------------
 # 3. Pull e pré-teste das imagens novas (o site atual segue no ar)
@@ -264,6 +272,27 @@ completar_env ARQUIVOS_DIR /srv/app/arquivos
 completar_env BACKUP_DIR /srv/app/backups
 completar_env ASAAS_BASE_URL "https://api-sandbox.asaas.com/v3"
 
+# Chave do Asaas (secret do GitHub). O prefixo define o ambiente. Vazia, "PREENCHER" ou em outro
+# formato: mantém a configuração atual. Entre aspas simples, o compose não expande o $.
+RE_ASAAS='^\$aact_(prod|hmlg)_[A-Za-z0-9+/=:_-]{20,}$'
+if (( ${#ASAAS_NOVA} <= 500 )) && [[ "$ASAAS_NOVA" =~ $RE_ASAAS ]]; then
+  case "${BASH_REMATCH[1]}" in
+    prod) ASAAS_URL_NOVA=https://api.asaas.com/v3; ASAAS_AMBIENTE=PRODUÇÃO ;;
+    hmlg) ASAAS_URL_NOVA=https://api-sandbox.asaas.com/v3; ASAAS_AMBIENTE="testes (sandbox)" ;;
+  esac
+  if [[ "$(ler_env ASAAS_API_KEY)" != "$ASAAS_NOVA" || "$(ler_env ASAAS_BASE_URL)" != "$ASAAS_URL_NOVA" ]]; then
+    definir_env ASAAS_API_KEY "'$ASAAS_NOVA'"
+    definir_env ASAAS_BASE_URL "$ASAAS_URL_NOVA"
+    log "chave do Asaas atualizada (valor não exibido): ambiente de $ASAAS_AMBIENTE"
+  fi
+elif [[ -n "$ASAAS_NOVA" && "$ASAAS_NOVA" != PREENCHER ]]; then
+  aviso "a secret ASAAS_API_KEY não tem o formato do Asaas (\$aact_prod_... ou \$aact_hmlg_...): mantive a configuração atual"
+fi
+unset ASAAS_NOVA
+if [[ "${ASAAS_EMAIL:-}" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]]; then
+  completar_env ASAAS_WEBHOOK_EMAIL "$ASAAS_EMAIL"
+fi
+
 # Senhas dos usuários do banco (hex gerado aqui), extraídas das URLs.
 senha_da_url() {
   local url="$1" re="^postgres://$2:([0-9a-f]{32,})@"
@@ -302,8 +331,8 @@ fi
 if ((${#FALTANDO[@]})); then
   aviso "================================================================"
   aviso "Faltam valores que só o dono pode preencher: ${FALTANDO[*]}"
-  aviso "Edite /root/kondify/deploy/.env na VPS (ASAAS_API_KEY entre"
-  aviso "aspas simples, porque começa com \$) e rode:"
+  aviso "ASAAS_API_KEY: atualize a secret no GitHub e rode o workflow."
+  aviso "Os outros: edite /root/kondify/deploy/.env na VPS e rode:"
   aviso "  cd /root/kondify/deploy && docker compose up -d --force-recreate api worker"
   aviso "Sem ASAAS_API_KEY a assinatura do SaaS não cobra; sem Velomail ou SMTP nenhum"
   aviso "e-mail sai; sem BACKUP_CHAVE_PUBLICA o backup sai SEM cifra."
@@ -450,6 +479,30 @@ done < <(docker image ls --digests --format '{{.Repository}}|{{.Digest}}')
 # Camadas soltas (dangling) só das imagens com o rótulo deste projeto.
 docker image prune -f --filter "label=com.kondify.projeto=kondify" >/dev/null 2>&1 || true
 log "imagens antigas removidas: $removidas"
+
+# ---------------------------------------------------------------------------
+# 8. Webhook do Asaas: só quando a chave, o token, as URLs, o e-mail ou o script mudam. A falha não
+#    derruba o deploy, e a próxima execução tenta de novo (a marca só é gravada no sucesso).
+# ---------------------------------------------------------------------------
+if [[ -n "$(ler_env ASAAS_API_KEY)" ]]; then
+  MARCA_ASAAS="$ESTADO/asaas-webhook.sha256"
+  marca="$(
+    {
+      for chave in ASAAS_API_KEY ASAAS_BASE_URL ASAAS_WEBHOOK_TOKEN ASAAS_WEBHOOK_EMAIL APP_URL; do
+        printf '%s=%s\n' "$chave" "$(ler_env "$chave")"
+      done
+      cat "$DIR/asaas-webhook.sh"
+    } | sha256sum | cut -d' ' -f1
+  )"
+  if [[ "$(cat "$MARCA_ASAAS" 2>/dev/null || true)" != "$marca" ]]; then
+    if ENV_FILE="$ENV_FILE" timeout 180 bash "$DIR/asaas-webhook.sh" </dev/null; then
+      (umask 077; printf '%s\n' "$marca" > "$MARCA_ASAAS")
+      log "webhook do Asaas configurado"
+    else
+      aviso "não consegui configurar o webhook do Asaas (veja acima). O site está no ar, e o próximo deploy tenta de novo."
+    fi
+  fi
+fi
 
 compose ps
 log "deploy OK: http://127.0.0.1:$PORTA (público: https://www.kondify.com.br)"
