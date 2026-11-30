@@ -242,7 +242,10 @@ jobs:
       # Más configurações em Dockerfiles e compose (HIGH/CRITICAL).
       - name: Trivy (config)
         run: |
-          docker run --rm -v "$PWD:/src" "$TRIVY_IMAGEM" config --severity HIGH,CRITICAL --exit-code 1 /src/infra /src/deploy
+          # O `trivy config` aceita uma pasta por vez; o bash -e do Actions para na primeira falha.
+          for pasta in infra deploy; do
+            docker run --rm -v "$PWD:/src" "$TRIVY_IMAGEM" config --severity HIGH,CRITICAL --exit-code 1 "/src/$pasta"
+          done
 
   # ---------------------------------------------------------------------------
   # Playwright com a API real (PGlite em memória, adaptador bancário simulado). Roda em paralelo
