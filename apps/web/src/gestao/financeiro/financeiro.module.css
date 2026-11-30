@@ -1,0 +1,66 @@
+.voltar {
+  display: inline-block;
+  margin-bottom: var(--esp-3);
+}
+.pagina {
+  display: grid;
+  /* Sem o 0, a tabela larga empurraria a página em vez de rolar dentro dela. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-4);
+}
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-3);
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+}
+.formulario {
+  display: grid;
+  gap: var(--esp-3);
+}
+.menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--esp-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.menu a {
+  display: block;
+  min-height: var(--altura-controle);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-p);
+  background: var(--cor-superficie);
+}
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--esp-3);
+  margin: 0;
+}
+.resumo dt {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-p);
+}
+.resumo dd {
+  margin: 0;
+  font-size: var(--texto-g);
+}
+.barra {
+  display: block;
+  width: 100%;
+  min-width: 120px;
+  accent-color: var(--cor-primaria);
+}
+.codigo {
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-mono);
+  font-size: var(--texto-p);
+}
