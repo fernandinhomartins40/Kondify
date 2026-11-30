@@ -528,22 +528,28 @@ async function cancelar(
 
   const abertas = await comPlataforma(d.db, (tx) =>
     tx
-      .select({ id: faturasSaas.id, cobrancaId: faturasSaas.asaasCobrancaId })
+      .select()
       .from(faturasSaas)
       .where(and(eq(faturasSaas.assinaturaId, a.id), inArray(faturasSaas.status, ABERTAS))),
   );
-  const removidas: string[] = [];
+  const finais: { id: string; status: string; pagoEm: Date | null }[] = [];
   for (const f of abertas) {
-    const c = await d.asaas.obterCobranca(f.cobrancaId);
-    if (!c || c.removida) removidas.push(f.id);
+    const c = await d.asaas.obterCobranca(f.asaasCobrancaId);
+    const status = !c || c.removida ? 'cancelada' : STATUS_FATURA[c.status];
+    // Nenhuma fatura pode ficar aberta aqui: ela travaria uma contratação futura.
+    if (!status || ABERTAS.includes(status))
+      throw new ErroJob('ainda há cobrança em aberto da assinatura cancelada');
+    // Pode ter sido paga pouco antes da remoção.
+    if (status === 'paga' && (c?.valorCentavos !== f.valorCentavos || c.valorDiferente))
+      throw new ErroJob('cobrança da assinatura cancelada com valor divergente', {
+        definitivo: true,
+      });
+    finais.push({ id: f.id, status, pagoEm: status === 'paga' ? ctx.agora : f.pagoEm });
   }
   await comPlataforma(d.db, async (tx) => {
     if ((await lerSituacao(tx, condominioId)) !== 'cancelada') return;
-    if (removidas.length)
-      await tx
-        .update(faturasSaas)
-        .set({ status: 'cancelada' })
-        .where(inArray(faturasSaas.id, removidas));
+    for (const { id, ...mudancas } of finais)
+      await tx.update(faturasSaas).set(mudancas).where(eq(faturasSaas.id, id));
     await desvincular(tx, a.id, ctx.agora);
     // O Asaas confirmou que não há assinatura: a criação sem resposta deixa de travar.
     await tx

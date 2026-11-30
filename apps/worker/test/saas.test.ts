@@ -388,6 +388,23 @@ describe('cancelamento', () => {
     expect(await situacao()).toBe('cancelada');
   });
 
+  it('fatura paga antes da remoção fica paga; com cobrança aberta, nada é dado como feito', async () => {
+    const a = await vincular('ativa');
+    falso.f.cobrar('pay_1', { subscription: 'outra', status: 'PENDING' });
+    await faturar(a.id, 'pay_1', 'pendente', somarDias(HOJE, 3));
+    const id = await pedirCancelamento();
+    await processar();
+    expect((await lerJob(b.db, id)).ultimoErro).toContain('cobrança em aberto');
+    expect((await assinatura())!.asaasAssinaturaId).toBe('sub_1');
+
+    falso.f.cobrancas[0]!.status = 'RECEIVED';
+    await processar(depois(60_000));
+    expect((await lerJob(b.db, id)).status).toBe('concluido');
+    expect(await faturas()).toMatchObject({ pay_1: { status: 'paga' } });
+    expect((await assinatura())!.asaasAssinaturaId).toBeNull();
+    expect(await situacao()).toBe('cancelada');
+  });
+
   it('(c) pedido antes de a contratação começar: nada é criado', async () => {
     const id = await pedir();
     await pedirCancelamento();
