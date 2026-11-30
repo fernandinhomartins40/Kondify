@@ -56,6 +56,9 @@ importers:
       '@fastify/multipart':
         specifier: 10.1.8
         version: 10.1.8
+      '@kondify/bancos':
+        specifier: workspace:*
+        version: link:../../packages/bancos
       '@kondify/db':
         specifier: workspace:*
         version: link:../../packages/db

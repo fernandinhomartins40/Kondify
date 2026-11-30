@@ -18,6 +18,7 @@
     "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.0",
     "@fastify/multipart": "10.1.8",
+    "@kondify/bancos": "workspace:*",
     "@kondify/db": "workspace:*",
     "@kondify/shared": "workspace:*",
     "@node-rs/argon2": "2.2.2",
