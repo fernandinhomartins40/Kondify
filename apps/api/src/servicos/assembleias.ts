@@ -233,7 +233,8 @@ export async function responderAssembleias(
     itens: itens
       .filter((i) => i.assembleiaId === a.id)
       .map((i) => responderItem(i, meus.get(i.id) ?? null)),
-    ataDocumentoId: a.ataDocumentoId,
+    // Em redação, o documento anterior (se houver) não vale mais.
+    ataDocumentoId: a.status === 'ata_em_redacao' ? null : a.ataDocumentoId,
   }));
 }
 

@@ -1,5 +1,7 @@
 /** Handlers do módulo assembleias (Onda 2, A8). Cada chave é um nome de rota de ROTAS. */
 import type { Handlers } from '../http/registrar.js';
+import { handlersAssinatura } from './assembleias/assinatura.js';
+import { handlersAta } from './assembleias/ata.js';
 import { handlersEdital } from './assembleias/edital.js';
 import { handlersEventos } from './assembleias/eventos.js';
 import { handlersProcuracoes } from './assembleias/procuracoes.js';
@@ -12,4 +14,6 @@ export const handlersAssembleias: Handlers = {
   ...handlersProcuracoes,
   ...handlersVotacao,
   ...handlersEventos,
+  ...handlersAta,
+  ...handlersAssinatura,
 };
