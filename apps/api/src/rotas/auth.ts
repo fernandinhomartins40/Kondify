@@ -33,10 +33,10 @@ import {
 
 const { usuarios, tokensSenha, convites, condominios, membros, registrosAcesso } = schema;
 
-type CtxSessao = Contexto<'authEntrar'> | Contexto<'authConviteAceitar'>;
+type CtxSessao = Contexto<'authEntrar'> | Contexto<'authConviteAceitar'> | Contexto<'pCadastro'>;
 
 /** Abre a sessão, grava o registro de acesso (Marco Civil) e envia o cookie. */
-async function iniciarSessao(
+export async function iniciarSessao(
   ctx: CtxSessao,
   tx: Transacao,
   u: Pick<Usuario, 'id'>,
@@ -59,7 +59,7 @@ async function iniciarSessao(
   definirCookieSessao(ctx.reply, ctx.deps.config, s.token, s.expiraEm);
 }
 
-function resumoUsuario(u: Usuario) {
+export function resumoUsuario(u: Usuario) {
   return { id: u.id, nome: u.nome, papelPlataforma: u.papelPlataforma as 'usuario' | 'superadmin' };
 }
 
