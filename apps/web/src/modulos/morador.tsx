@@ -6,6 +6,9 @@ import { Cobranca, Cobrancas } from '../m/Cobrancas';
 import { Inicio } from '../m/Inicio';
 import { Comunicados, Documentos, Encomendas } from '../m/Leitura';
 import { Multas, Ocorrencias } from '../m/Ocorrencias';
+import { Reservas } from '../m/Reservas';
+import { Unidade } from '../m/Unidade';
+import { Visitantes } from '../m/Visitantes';
 import { Transparencia } from '../m/Transparencia';
 import { PorCondominio } from '../m/comum';
 
@@ -22,6 +25,9 @@ export function rotasMorador(area: IdArea): ReactNode {
       <Route path="encomendas" element={<Encomendas />} />
       <Route path="ocorrencias" element={<Ocorrencias />} />
       <Route path="multas" element={<Multas />} />
+      <Route path="reservas" element={<Reservas />} />
+      <Route path="visitantes" element={<Visitantes />} />
+      <Route path="unidade" element={<Unidade />} />
     </Route>
   );
 }
