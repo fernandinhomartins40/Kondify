@@ -242,10 +242,11 @@ Todas as tarefas da Onda 2 (A5 a A12) foram integradas. Ficaram as pendências a
 
 **Depende do dono**
 - `BACKUP_CHAVE_PUBLICA` (**sem ela, o backup fica sem cifra: não cadastre dados reais**).
-- E-mail: domínio verificado no Velomail e `VELOMAIL_API_KEY`. **Sem isso, o cadastro não funciona**, porque a senha é criada por um link enviado por e-mail.
 - `ASAAS_API_KEY`, `ASAAS_BASE_URL` de produção, preços e webhook (`deploy/asaas-webhook.sh`).
 - **Prazo do piloto:** o PRD não define. Sem ele, `piloto_ate` fica nulo, e não há cobrança nem prazo até o superadmin definir.
 - Validação jurídica (seção 12) e homologação dos bancos e do Asaas.
+
+**E-mail configurado em 30/11/2026:** `kondify.com.br` verificado no Velomail (MX e SPF em `uz-mail`, DKIM em `default._domainkey` e DMARC `p=none`, no DNS da Hostinger). A chave `kondify-producao` só envia e-mails e fica no `.env` da VPS. O Velomail aceitou um teste enviado pelo worker de produção. O DMARC pode ficar mais rígido depois de 7 a 14 dias de acompanhamento.
 
 **Pendências novas**
 - **Apps (antes de publicar):** não foi achada chamada a `SplashScreen.hide()` com `launchAutoHide: false` (o app pode travar na abertura); falta `NSCameraUsageDescription` no iOS (tirar foto pode fechar o app); faltam leitor de QR e permissão de câmera.
