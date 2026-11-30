@@ -4,9 +4,12 @@
  * (403 condominio_invalido) → papel da rota (403 proibido) → 2FA para papéis de gestão
  * (403 2fa_obrigatorio) → reautenticação (403 reautenticar) → assinatura ativa nas mutações
  * (402 assinatura_vencida).
+ *
+ * Superadmin que não é membro só entra com um acesso de suporte vigente (PRD §3): apenas leitura,
+ * com a visão do conselho, 2FA ativo e cada requisição na auditoria do condomínio.
  */
 import type { FastifyRequest } from 'fastify';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import { comPlataforma, schema, type Transacao } from '@kondify/db';
 import { PAPEIS_COM_2FA, diaEmSaoPaulo, diasEntre, type PapelCondominio } from '@kondify/shared';
 import {
@@ -16,6 +19,7 @@ import {
   type DefinicaoRota,
 } from '@kondify/shared/api';
 import type { ContextoCondominio, Deps, UsuarioSessao } from '../contexto.js';
+import { auditar, origemDe } from '../servicos/auditoria.js';
 import { iguaisSeguro } from '../servicos/cripto.js';
 import { reautenticacaoValida } from '../servicos/sessao.js';
 import { falha } from './erros.js';
@@ -76,6 +80,50 @@ export async function assinaturaVencida(
   return !!limite && diasEntre(limite, hoje) > TOLERANCIA_ASSINATURA_DIAS;
 }
 
+/** Papel com que o suporte lê os dados do condomínio. */
+const PAPEL_SUPORTE: PapelCondominio = 'conselheiro';
+
+async function guardaSuporte(
+  def: DefinicaoRota & { guarda: { tipo: 'membro' } },
+  req: FastifyRequest,
+  u: UsuarioSessao,
+  condominioId: string,
+  deps: Deps,
+  agora: Date,
+): Promise<ContextoCondominio> {
+  if (u.papelPlataforma !== 'superadmin') throw falha('condominio_invalido');
+  const a = schema.acessosSuporte;
+  const [acesso] = await comPlataforma(deps.db, (tx) =>
+    tx
+      .select({ id: a.id })
+      .from(a)
+      .where(and(eq(a.condominioId, condominioId), isNull(a.revogadoEm), gt(a.expiraEm, agora)))
+      .limit(1),
+  );
+  if (!acesso) throw falha('condominio_invalido');
+  exigir2fa(u);
+  // SSE fica de fora: a conexão aberta sobreviveria ao fim do acesso.
+  if (def.metodo !== 'GET' || def.resposta === 'sse' || !def.guarda.papeis.includes(PAPEL_SUPORTE))
+    throw falha('proibido', 'O acesso de suporte é só de leitura.');
+  if (def.guarda.reautenticacao) exigirReautenticacao(u, agora);
+  await comPlataforma(deps.db, (tx) =>
+    auditar(
+      tx,
+      {
+        condominioId,
+        usuarioId: u.id,
+        acao: 'suporte.leitura',
+        entidade: 'acesso_suporte',
+        entidadeId: acesso.id,
+        depois: { caminho: req.url.split('?')[0] },
+        origem: origemDe(req),
+      },
+      agora,
+    ),
+  );
+  return { id: condominioId, papeis: [PAPEL_SUPORTE], unidadeIds: [] };
+}
+
 async function guardaMembro(
   def: DefinicaoRota & { guarda: { tipo: 'membro' } },
   req: FastifyRequest,
@@ -104,7 +152,7 @@ async function guardaMembro(
         : false;
     return { linhas, vencida };
   });
-  if (linhas.length === 0) throw falha('condominio_invalido');
+  if (linhas.length === 0) return guardaSuporte(def, req, u, condominioId, deps, agora);
   const papeis = [...new Set(linhas.map((l) => l.papel as PapelCondominio))];
   if (!papeis.some((p) => def.guarda.papeis.includes(p))) throw falha('proibido');
   // D7: qualquer papel de gestão neste condomínio exige 2FA em todas as rotas dele.
