@@ -1,5 +1,5 @@
 /** Web Push com VAPID próprio (PRD §12). */
-import webpush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 import { endpointPushValido } from '@kondify/shared/api';
 import { erroHttp, erroRede } from './envio.js';
 import type { Log } from './log.js';
@@ -17,7 +17,7 @@ export interface EnviadorPush {
 
 export function criarEnviadorPush(
   vapid: { subject: string; publicKey: string; privateKey: string },
-  enviar: typeof webpush.sendNotification = webpush.sendNotification.bind(webpush),
+  enviar: typeof sendNotification = sendNotification,
 ): EnviadorPush {
   return {
     async enviar(i, payload, topico) {
@@ -54,7 +54,7 @@ export function criarEnviadorPushDoAmbiente(env: NodeJS.ProcessEnv, log: Log): E
     privateKey: VAPID_PRIVATE_KEY,
   };
   try {
-    webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+    setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
   } catch {
     log.error({}, 'chaves VAPID inválidas: push desligado');
     return null;

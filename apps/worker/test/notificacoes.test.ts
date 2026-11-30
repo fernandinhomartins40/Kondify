@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { generateVAPIDKeys } from 'web-push';
 import { schema } from '@kondify/db';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
 import { criarHandlers, type Canais } from '../src/canais.js';
@@ -388,6 +389,14 @@ describe('Web Push', () => {
     expect(criarEnviadorPushDoAmbiente(env, log)).toBeNull();
     expect(log.linhas).toHaveLength(2);
     expect(log.linhas.join()).not.toContain('ruim');
+    const { publicKey, privateKey } = generateVAPIDKeys();
+    expect(
+      criarEnviadorPushDoAmbiente(
+        { VAPID_PUBLIC_KEY: publicKey, VAPID_PRIVATE_KEY: privateKey },
+        log,
+      ),
+    ).not.toBeNull();
+    expect(log.linhas).toHaveLength(2);
   });
 });
 
