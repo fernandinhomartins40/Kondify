@@ -385,7 +385,7 @@ describe('baixa', () => {
           f.amb.relogio.agora(),
         ),
       );
-    expect(await Promise.all([receber(), receber()])).toEqual(['baixada', 'ja_baixada']);
+    expect((await Promise.all([receber(), receber()])).sort()).toEqual(['baixada', 'ja_baixada']);
     expect(await obter(id)).toMatchObject({ status: 'paga', valorPagoCentavos: 110_000 });
     expect(await receber(5000)).toBe('pendencia');
     expect(await receber(5000)).toBe('pendencia');

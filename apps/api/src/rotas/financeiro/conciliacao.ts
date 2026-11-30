@@ -1,7 +1,7 @@
 /** Conciliação: extrato OFX e pendências (PRD §7.8, §8.5). */
 import { readFile } from 'node:fs/promises';
 import { and, desc, eq, sql } from 'drizzle-orm';
-import { ErroBancario, LIMITE_OFX_BYTES, lerOfx, type ExtratoOfx } from '@kondify/bancos';
+import { LIMITE_OFX_BYTES } from '@kondify/bancos';
 import { schema } from '@kondify/db';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
@@ -9,6 +9,7 @@ import { caminhoAbsoluto } from '../../servicos/arquivos.js';
 import { exigirArquivo, exigirConta } from '../../servicos/financeiroBase.js';
 import {
   importarExtrato,
+  lerExtrato,
   travarConta,
   vincularLancamento,
 } from '../../servicos/financeiroConciliacao.js';
@@ -21,18 +22,6 @@ type Pendencia = SaidaHandler<'conciliacaoResolver'>;
 
 const comoResposta = (p: typeof conciliacaoPendencias.$inferSelect) =>
   ({ ...p, criadoEm: p.criadoEm.toISOString() }) as Pendencia;
-
-async function lerArquivoOfx(caminho: string): Promise<ExtratoOfx> {
-  const conteudo = await readFile(caminho).catch(() => {
-    throw falha('nao_encontrado', 'O arquivo do extrato não está mais disponível. Envie de novo.');
-  });
-  try {
-    return lerOfx(conteudo);
-  } catch (e) {
-    if (e instanceof ErroBancario) throw falha('validacao', e.message);
-    throw e;
-  }
-}
 
 export const handlersConciliacao: Handlers = {
   async conciliacaoListar(ctx) {
@@ -57,9 +46,15 @@ export const handlersConciliacao: Handlers = {
     await exigirConta(ctx.tx, contaFinanceiraId);
     const arquivo = await exigirArquivo(ctx.tx, arquivoId, 'arquivoId');
     if (arquivo!.tamanho > LIMITE_OFX_BYTES) throw falha('arquivo_grande');
-    const extrato = await lerArquivoOfx(
+    const conteudo = await readFile(
       caminhoAbsoluto(ctx.deps.config.arquivosDir, arquivo!.caminho),
-    );
+    ).catch(() => {
+      throw falha(
+        'nao_encontrado',
+        'O arquivo do extrato não está mais disponível. Envie de novo.',
+      );
+    });
+    const extrato = lerExtrato(conteudo);
     const resumo = await importarExtrato(
       ctx.tx,
       ctx.condominio.id,

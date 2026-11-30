@@ -10,6 +10,7 @@ import { comPlataforma, schema } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
 import { hashCpf } from '../src/servicos/cripto.js';
 import { baixarCobranca } from '../src/servicos/financeiroCobrancas.js';
+import { lerExtrato } from '../src/servicos/financeiroConciliacao.js';
 import { celulaCsv, valorCsv } from '../src/servicos/financeiroExportacao.js';
 import { gerarPdf } from '../src/servicos/financeiroPdf.js';
 import { ID } from './ajuda.js';
@@ -165,6 +166,12 @@ describe('contas a pagar', () => {
     // Duas pessoas (três vínculos): a maioria são 2.
     expect(c.aprovacoesNecessarias).toBe(2);
     await f.configurar({});
+    // As duas últimas aprovações ao mesmo tempo: uma precisa enxergar a outra.
+    const juntas = await Promise.all([aprovar(c.id, 'marta'), aprovar(c.id, 'rafael')]);
+    expect(juntas.map((r) => r.statusCode)).toEqual([200, 200]);
+    expect((await f.ok('contaPagarObter', 'marta', { params: { id: c.id } })).status).toBe(
+      'aprovada',
+    );
     for (const extra of [
       { fornecedorId: idFixo('fornecedor:aurora:limpeza') },
       { planoContaId: idFixo('plano:aurora:2.8') },
@@ -231,9 +238,14 @@ describe('conciliação OFX', () => {
         ['9', '20261112', '-9.90'],
       ),
     );
-    const [a, b] = await Promise.all([importar(arquivo), importar(arquivo)]);
-    expect(a!.json(), a!.body).toMatchObject({ transacoes: 5, conciliadas: 3, pendencias: 2 });
-    expect(b!.json()).toMatchObject({ transacoes: 0, conciliadas: 0, pendencias: 0 });
+    // Qualquer um dos dois pode chegar primeiro; o outro não importa nada.
+    const importacoes = (await Promise.all([importar(arquivo), importar(arquivo)]))
+      .map((r) => r.json() as { transacoes: number })
+      .sort((x, y) => y.transacoes - x.transacoes);
+    expect(importacoes).toMatchObject([
+      { transacoes: 5, conciliadas: 3, pendencias: 2 },
+      { transacoes: 0, conciliadas: 0, pendencias: 0 },
+    ]);
     const tarifas = await abertas('extrato_sem_lancamento');
     expect(tarifas.map((p) => [p.valorCentavos, p.criticidade])).toEqual([
       [-990, 'critica'],
@@ -301,6 +313,21 @@ describe('conciliação OFX', () => {
       justificativa: 'Depósito de teste do banco',
     });
     expect(justificada.json()).toMatchObject({ status: 'justificada' });
+  });
+
+  it('recusa rápido o OFX feito para travar o servidor', () => {
+    const n = 100_000;
+    const aninhado = '<A>'.repeat(n) + '</B>'.repeat(n);
+    for (const corpo of [
+      '<!--'.repeat(n),
+      aninhado,
+      // Tentativas de enganar a conferência com tags que o leitor ignora.
+      '<A><!--</A>-->'.repeat(n),
+      `<X>${String.fromCharCode(0xa0)}${aninhado}</X>`,
+    ])
+      expect(() => lerExtrato(Buffer.from(`</A><A><OFX>${corpo}`, 'latin1'))).toThrow('malformado');
+    const bom = lerExtrato(Buffer.from(ofx(['1', '20261109', '1.00'])));
+    expect(bom.transacoes).toHaveLength(1);
   });
 
   it('recusa arquivo que não é OFX, de outro condomínio ou que sumiu', async () => {

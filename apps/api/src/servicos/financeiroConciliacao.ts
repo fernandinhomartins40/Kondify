@@ -5,7 +5,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { and, between, eq, inArray, sql } from 'drizzle-orm';
-import type { ExtratoOfx, TransacaoOfx } from '@kondify/bancos';
+import { ErroBancario, lerOfx, type ExtratoOfx, type TransacaoOfx } from '@kondify/bancos';
 import { schema, type Transacao } from '@kondify/db';
 import {
   diasEntre,
@@ -20,6 +20,36 @@ import { falha } from '../http/erros.js';
 import { VIGENTE, type Lancamento } from './financeiroBase.js';
 
 const { conciliacaoPendencias, contasFinanceiras, extratosImportados, lancamentos } = schema;
+
+const PROFUNDIDADE_MAXIMA = 50;
+
+/**
+ * Lê o OFX sem deixar um arquivo malicioso travar a API: no `lerOfx`, comentário aberto e tags
+ * aninhadas sem fim custam tempo quadrático (200 KB levavam 13 s). A conferência é linear e usa
+ * o MESMO texto e a mesma regra de tags do leitor; senão, daria para enganá-la.
+ */
+export function lerExtrato(conteudo: Uint8Array): ExtratoOfx {
+  const cabecalho = new TextDecoder('latin1').decode(conteudo.subarray(0, 600));
+  const win1252 = /CHARSET:\s*1252|encoding="(?:windows-1252|ISO-8859-1)"/i.test(cabecalho);
+  const texto = new TextDecoder(win1252 ? 'windows-1252' : 'utf-8').decode(conteudo);
+  const recusado = () => falha('validacao', 'O arquivo OFX está malformado.');
+  if (texto.includes('<!--')) throw recusado();
+  const pilha: string[] = [];
+  const corpo = texto.slice(Math.max(0, texto.search(/<OFX>/i)));
+  for (const [, fecha, tag, valor] of corpo.matchAll(/<(\/?)([A-Za-z0-9._]+)>([^<]*)/g)) {
+    const nome = tag!.toUpperCase();
+    if (fecha) {
+      const i = pilha.lastIndexOf(nome);
+      if (i >= 0) pilha.length = i;
+    } else if (!valor!.trim() && pilha.push(nome) > PROFUNDIDADE_MAXIMA) throw recusado();
+  }
+  try {
+    return lerOfx(texto);
+  } catch (e) {
+    if (e instanceof ErroBancario) throw falha('validacao', e.message);
+    throw e;
+  }
+}
 
 /** Diferença máxima entre a data do lançamento e a do banco. */
 const TOLERANCIA_DIAS = 3;
