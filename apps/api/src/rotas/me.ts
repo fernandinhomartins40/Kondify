@@ -1,7 +1,7 @@
 /**
  * Conta do usuário (PRD §5.1, §14.7): `/me`, preferências, exportação e exclusão LGPD, 2FA.
  */
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { schema } from '@kondify/db';
 import { limparCookieSessao } from '../http/cookies.js';
 import { falha } from '../http/erros.js';
@@ -24,6 +24,7 @@ import { cifrarSegredoTotp, gerarSegredoTotp, uriTotp } from '../servicos/totp.j
 import { apagar } from '../http/banco.js';
 
 const {
+  condominios,
   usuarios,
   membros,
   sessoes,
@@ -167,6 +168,21 @@ export const handlersMe: Handlers = {
     if (!(await conferirSenha(u.senhaHash, ctx.corpo.senha)))
       throw falha('credenciais_invalidas', 'Senha incorreta.');
     await ctx.plataforma(async (tx) => {
+      // Mesma trava de travarMembros: uma troca de síndico simultânea não deixa o condomínio sem um.
+      await tx
+        .select({ id: condominios.id })
+        .from(condominios)
+        .where(
+          inArray(
+            condominios.id,
+            tx
+              .select({ id: membros.condominioId })
+              .from(membros)
+              .where(and(eq(membros.usuarioId, u.id), eq(membros.ativo, true))),
+          ),
+        )
+        .orderBy(asc(condominios.id))
+        .for('no key update');
       const [sindico] = await tx
         .select({ id: membros.id })
         .from(membros)

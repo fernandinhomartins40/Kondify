@@ -1,0 +1,39 @@
+.pilha > * + * {
+  margin-top: var(--esp-4);
+}
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--esp-3) var(--esp-4);
+}
+.linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2);
+}
+.valor {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.suave {
+  color: var(--cor-texto-suave);
+}
+.texto {
+  margin: 0;
+  padding: var(--esp-3);
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  background: var(--cor-superficie-2);
+  border-radius: var(--raio-p);
+}
+.grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}

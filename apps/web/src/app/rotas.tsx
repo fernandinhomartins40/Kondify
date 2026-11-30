@@ -29,8 +29,9 @@ function rotasDaArea(area: Area) {
         </GuardaArea>
       }
     >
-      <Route index element={<Secao area={area} />} />
       {rotasDosModulos(area.id)}
+      {/* Depois dos módulos: a página inicial registrada por um deles vence esta. */}
+      <Route index element={<Secao area={area} />} />
       <Route path="*" element={<Secao area={area} />} />
     </Route>
   );

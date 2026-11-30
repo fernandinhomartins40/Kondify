@@ -1,6 +1,6 @@
 /**
  * Handlers do módulo condominio (Onda 2, A5). Cada chave é um nome de rota de ROTAS.
- * Prontos: blocos, unidades, veículos e pets (PRD §6.2). Os outros respondem 501.
+ * Aqui: blocos, unidades, veículos e pets (PRD §6.2). Os demais ficam em ./condominio/*.
  */
 import { and, asc, count, eq, gte, inArray, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
@@ -12,53 +12,20 @@ import {
   diaEmSaoPaulo,
   fracaoEmMilionesimos,
   fracoesSomamUm,
-  type PapelCondominio,
 } from '@kondify/shared';
-import type { ContextoCondominio, UsuarioSessao } from '../contexto.js';
+import type { ContextoCondominio } from '../contexto.js';
 import { apagar } from '../http/banco.js';
 import { comErroDoBanco, falha } from '../http/erros.js';
 import type { Handlers, SaidaHandler } from '../http/registrar.js';
-import { auditar, type Origem } from '../servicos/auditoria.js';
+import { criarCursor, lerCursor, registrar, tem, type Quem } from '../servicos/condominio.js';
 import { exigirUnidade, rotuloUnidade } from '../servicos/unidades.js';
+import { handlersCadastro } from './condominio/cadastro.js';
+import { handlersImportacao } from './condominio/importacao.js';
+import { handlersMembros } from './condominio/membros.js';
 
 const { blocos, unidades, membros, usuarios, garantidoras, veiculos, pets } = schema;
 
 type Unidade = SaidaHandler<'unidadeObter'>;
-
-interface Quem {
-  tx: Transacao;
-  condominio: ContextoCondominio;
-  usuario: UsuarioSessao;
-  origem: Origem;
-  agora: Date;
-}
-
-function registrar(
-  ctx: Quem,
-  acao: string,
-  entidade: string,
-  entidadeId: string,
-  antes: Record<string, unknown> | null,
-  depois: Record<string, unknown> | null,
-) {
-  return auditar(
-    ctx.tx,
-    {
-      condominioId: ctx.condominio.id,
-      usuarioId: ctx.usuario.id,
-      acao,
-      entidade,
-      entidadeId,
-      antes,
-      depois,
-      origem: ctx.origem,
-    },
-    ctx.agora,
-  );
-}
-
-const tem = (ctx: { condominio: ContextoCondominio }, grupo: readonly PapelCondominio[]) =>
-  ctx.condominio.papeis.some((p) => grupo.includes(p));
 
 /* ----------------------------------------------------------------- blocos */
 
@@ -91,14 +58,6 @@ const UNIDADE_REPETIDA = { '23505': 'Já existe uma unidade com esse número nes
 
 /** Posição da última unidade da página: [ordem do bloco, id do bloco, número]. */
 const Cursor = z.tuple([z.number().int(), z.string(), z.string()]);
-
-function lerCursor(texto: string): z.infer<typeof Cursor> {
-  try {
-    return Cursor.parse(JSON.parse(Buffer.from(texto, 'base64url').toString('utf8')));
-  } catch {
-    throw falha('validacao', 'Página inválida. Recarregue a lista.');
-  }
-}
 
 const ORDEM_BLOCO = sql<number>`coalesce(${blocos.ordem}, -1)`;
 const ID_BLOCO = sql<string>`coalesce(${unidades.blocoId}::text, '')`;
@@ -153,9 +112,7 @@ async function buscarUnidades(
     : [];
 
   return linhas.map(({ u, blocoNome, ordem }) => ({
-    cursor: Buffer.from(JSON.stringify([Number(ordem), u.blocoId ?? '', u.numero])).toString(
-      'base64url',
-    ),
+    cursor: criarCursor([Number(ordem), u.blocoId ?? '', u.numero]),
     unidade: {
       id: u.id,
       blocoId: u.blocoId,
@@ -231,6 +188,10 @@ async function exigirEscrita(ctx: Pick<Quem, 'tx' | 'condominio'>, unidadeId: st
 }
 
 export const handlersCondominio: Handlers = {
+  ...handlersCadastro,
+  ...handlersImportacao,
+  ...handlersMembros,
+
   async blocosListar(ctx) {
     return { itens: await consultarBlocos(ctx.tx) };
   },
@@ -277,7 +238,7 @@ export const handlersCondominio: Handlers = {
         sql`strpos(lower(concat_ws(' · ', ${blocos.nome}, ${unidades.numero})), ${termo}) > 0`,
       );
     if (cursor) {
-      const [ordem, bloco, numero] = lerCursor(cursor);
+      const [ordem, bloco, numero] = lerCursor(Cursor, cursor);
       filtros.push(
         sql`(${ORDEM_BLOCO}, ${ID_BLOCO}, ${NUMERO_ALINHADO}, ${unidades.numero})
           > (${ordem}::int, ${bloco}::text, lpad(${numero}::text, 20, '0'), ${numero}::text)`,
