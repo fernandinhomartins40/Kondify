@@ -206,13 +206,15 @@ export const handlersVotacao: Handlers = {
         criadoEm: agora,
       })
       .returning();
+    // Sem a opção: a gestão e o conselho leem a auditoria durante a votação e veriam a parcial.
+    // O histórico completo, com as trocas, fica em `votos`.
     await registrar(
       ctx,
       atual ? 'assembleia.voto_trocado' : 'assembleia.voto',
       'voto',
       novo!.id,
-      atual ? { votoId: atual.id, opcao: atual.opcao } : null,
-      { itemId: item.id, unidadeId, opcao, peso, procuracaoId },
+      atual ? { votoId: atual.id } : null,
+      { itemId: item.id, unidadeId, peso, procuracaoId },
     );
     return responderVoto(novo!);
   },

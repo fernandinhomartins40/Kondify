@@ -2,8 +2,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, like } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { schema } from '@kondify/db';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { escutar, schema } from '@kondify/db';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
 import { somarDias } from '@kondify/shared';
 import { ConfiguracoesCondominio } from '@kondify/shared/api';
@@ -314,8 +314,24 @@ describe('encerramento dos itens de assembleia', () => {
         voto('marta', 'sim'),
         voto('pedro', 'abstencao'),
       ]);
+    const avisosSse: string[] = [];
+    const parar = await escutar(
+      b.db,
+      'kondify_assembleia',
+      (x) => avisosSse.push(x),
+      () => {},
+    );
     const rodar = () => encerrarItensVencidos(b.db, criarLog(), AGORA);
     expect(await Promise.all([rodar(), rodar()])).toEqual([true, true]);
+    const { assembleiaId } = await ler(id);
+    await vi.waitFor(() => expect(avisosSse).toHaveLength(1));
+    expect(JSON.parse(avisosSse[0]!)).toEqual({
+      condominioId: jardim,
+      assembleiaId,
+      tipo: 'item',
+      id,
+    });
+    await parar();
     expect(await ler(id)).toMatchObject({
       status: 'encerrado',
       encerradoEm: AGORA,

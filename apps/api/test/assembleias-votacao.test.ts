@@ -215,9 +215,18 @@ describe('troca, repetição e concorrência', () => {
     );
     expect(trocas.at(-1)).toMatchObject({
       usuarioId: ID.marta,
-      antes: { opcao: 'sim' },
-      depois: { opcao: 'nao', unidadeId: A102, itemId },
+      antes: { votoId: linhas.find((v) => v.substituidoEm)!.id },
+      depois: { unidadeId: A102, itemId },
     });
+    // A auditoria é lida durante a votação: não pode mostrar a opção.
+    for (const quem of ['carlos', 'marta'] as const) {
+      const r = await t.chamar('auditoriaListar', quem, { query: { limite: '100' } });
+      const doVoto = (r.json().itens as { acao: string }[]).filter((x) =>
+        x.acao.startsWith('assembleia.voto'),
+      );
+      expect(doVoto.length).toBeGreaterThan(1);
+      expect(JSON.stringify(doVoto)).not.toMatch(/opcao|"(sim|nao|abstencao)"/);
+    }
 
     // Cada um vê só o próprio voto, e ninguém vê parcial.
     const ver = async (quem: 'marta' | 'pedro' | 'carlos') =>

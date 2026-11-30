@@ -406,7 +406,6 @@ async function criarManifesto(
       texto:
         'O PDF assinado está anexado a este arquivo (documento-assinado.pdf). As assinaturas valem para ele.',
     },
-    { texto: `Confira em ${config.appUrl}/verificar com qualquer um dos códigos abaixo.` },
     { texto: '' },
     ...feitas.flatMap((f): LinhaPdf[] => {
       const e = f.evidencias as Evidencias;
@@ -417,6 +416,7 @@ async function criarManifesto(
         { texto: 'Assinatura eletrônica com código de uso único enviado por e-mail' },
         { texto: e.aceite },
         { texto: `Código de verificação: ${f.codigoVerificacao}` },
+        { texto: `Confira em ${config.appUrl}/verificar/${f.codigoVerificacao}` },
         { texto: '' },
       ];
     }),
