@@ -74,3 +74,22 @@ export function erroHttpDoBanco(e: unknown): ErroHttp | null {
   }
   return null;
 }
+
+/**
+ * Traduz violações esperadas do banco (SQLSTATE, ex.: 23505 único, 23503 FK) em 409 com mensagem
+ * própria. Quem decide é a constraint: conferir antes abriria corrida entre requisições.
+ */
+export async function comErroDoBanco<T>(
+  consulta: PromiseLike<T>,
+  mensagens: Record<string, string>,
+): Promise<T> {
+  try {
+    return await consulta;
+  } catch (e) {
+    for (const { codigo } of codigosDaCadeia(e)) {
+      const mensagem = mensagens[codigo];
+      if (mensagem) throw new ErroHttp('conflito', mensagem);
+    }
+    throw e;
+  }
+}

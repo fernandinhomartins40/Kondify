@@ -13,7 +13,7 @@ export function App() {
     <QueryClientProvider client={cliente}>
       <ProvedorToast>
         <ProvedorReautenticacao>
-          <BrowserRouter>
+          <BrowserRouter useTransitions={false}>
             <Redirecionador />
             <Rotas />
           </BrowserRouter>

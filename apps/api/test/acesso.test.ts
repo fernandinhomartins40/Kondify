@@ -354,13 +354,13 @@ describe('assinatura do SaaS vencida', () => {
     const escrever = () =>
       amb.chamar('blocoCriar', { cookie, condominio: ID.aurora, corpo: { nome: 'C' } });
     await pilotoAte(15);
-    expect((await escrever()).statusCode).toBe(501);
+    expect((await escrever()).statusCode).toBe(200);
     await pilotoAte(16);
     const r = await escrever();
     expect(r.statusCode).toBe(402);
     expect(r.json().codigo).toBe('assinatura_vencida');
     const leitura = await amb.chamar('blocosListar', { cookie, condominio: ID.aurora });
-    expect(leitura.statusCode).toBe(501);
+    expect(leitura.statusCode).toBe(200);
     await comPlataforma(amb.banco.db, (tx) =>
       tx
         .update(schema.condominios)

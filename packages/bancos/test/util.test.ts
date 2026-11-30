@@ -30,12 +30,17 @@ describe('dinheiro sem float', () => {
   });
 
   it('conversões em lote não perdem centavo (0,00 a 10.000,00)', () => {
+    // Um expect só no fim: 285 mil chamadas estouravam o limite de 5 s.
+    const divergentes: number[] = [];
     for (let c = 0; c <= 1_000_000; c += 7) {
-      expect(decimalParaCentavos(centavosParaReaisJson(c))).toBe(c);
-      expect(JSON.stringify({ v: centavosParaReaisJson(c) })).toBe(
-        `{"v":${Number(centavosParaDecimal(c))}}`,
-      );
+      const reais = centavosParaReaisJson(c);
+      if (
+        decimalParaCentavos(reais) !== c ||
+        JSON.stringify({ v: reais }) !== `{"v":${Number(centavosParaDecimal(c))}}`
+      )
+        divergentes.push(c);
     }
+    expect(divergentes).toEqual([]);
   });
 
   it('lê formatos dos bancos e recusa o resto', () => {

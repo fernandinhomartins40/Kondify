@@ -38,6 +38,16 @@ import {
 const rotas = listarRotas();
 
 describe('registro de rotas (plano §9.1)', () => {
+  it('PATCH não preenche campos que o cliente não enviou', () => {
+    for (const r of rotas) {
+      if (r.metodo !== 'PATCH' || !r.corpo) continue;
+      const p = r.corpo.safeParse({});
+      if (p.success) expect(p.data, r.nome).toEqual({});
+    }
+    expect(ROTAS.blocoAtualizar.corpo.parse({ nome: 'Torre B' })).toEqual({ nome: 'Torre B' });
+    expect(ROTAS.areaAtualizar.corpo.safeParse({ taxaCentavos: -1 }).success).toBe(false);
+  });
+
   it('toda rota tem guarda, descrição e caminho únicos', () => {
     expect(rotas.length).toBeGreaterThan(150);
     const chaves = new Set<string>();

@@ -20,6 +20,7 @@ import {
   hashCodigoRecuperacao,
   verificarTotp,
 } from './totp.js';
+import { rotuloUnidade } from './unidades.js';
 import { apagar } from '../http/banco.js';
 
 const { usuarios, membros, condominios, unidades, blocos, codigosRecuperacao, prestadores } =
@@ -155,7 +156,7 @@ export async function membrosDoUsuario(tx: Transacao, usuarioId: string) {
     papel: l.papel as PapelCondominio,
     subtipo: (l.subtipo as 'proprietario' | 'inquilino' | null) ?? null,
     unidadeId: l.unidadeId,
-    unidadeRotulo: l.numero ? (l.bloco ? `${l.bloco} · ${l.numero}` : l.numero) : null,
+    unidadeRotulo: l.numero ? rotuloUnidade(l.bloco, l.numero) : null,
   }));
 }
 

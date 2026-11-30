@@ -29,7 +29,16 @@ import {
   SO_SINDICO,
   TODOS,
 } from '../papeis.js';
-import { CursorQuery, IdParams, OkResposta, TokenParams, Uuid, lista, paginada } from './comum.js';
+import {
+  CursorQuery,
+  IdParams,
+  OkResposta,
+  TokenParams,
+  Uuid,
+  lista,
+  paginada,
+  semPadroes,
+} from './comum.js';
 import * as au from './auth.js';
 import * as co from './condominio.js';
 import * as fi from './financeiro.js';
@@ -444,7 +453,7 @@ export const ROTAS = {
     guarda: m(GESTAO),
     descricao: 'Renomeia/reordena bloco.',
     params: IdParams,
-    corpo: co.BlocoEntrada.partial(),
+    corpo: semPadroes(co.BlocoEntrada).partial(),
     resposta: co.BlocoResposta,
   }),
   blocoRemover: rota({
@@ -1097,7 +1106,7 @@ export const ROTAS = {
     guarda: m(GESTAO),
     descricao: 'Renomeia/desativa.',
     params: IdParams,
-    corpo: fi.PlanoContaEntrada.partial(),
+    corpo: semPadroes(fi.PlanoContaEntrada).partial(),
     resposta: fi.PlanoContaResposta,
   }),
   fornecedoresListar: rota({
@@ -1416,7 +1425,7 @@ export const ROTAS = {
     guarda: m(OPERACAO),
     descricao: 'Edita (agendado) ou fixa.',
     params: IdParams,
-    corpo: cm.ComunicadoEntrada.partial(),
+    corpo: semPadroes(cm.ComunicadoEntrada).partial(),
     resposta: cm.ComunicadoResposta,
   }),
   comunicadoRemover: rota({
@@ -1457,7 +1466,7 @@ export const ROTAS = {
     guarda: m(GESTAO),
     descricao: 'Atualiza regras.',
     params: IdParams,
-    corpo: cm.AreaComumEntrada.partial(),
+    corpo: semPadroes(cm.AreaComumEntrada).partial(),
     resposta: cm.AreaComumResposta,
   }),
   reservasListar: rota({
@@ -1754,7 +1763,7 @@ export const ROTAS = {
     guarda: m(OPERACAO),
     descricao: 'Atualiza contrato.',
     params: IdParams,
-    corpo: cm.ContratoEntrada.partial(),
+    corpo: semPadroes(cm.ContratoEntrada).partial(),
     resposta: cm.ContratoResposta,
   }),
 
@@ -1789,7 +1798,7 @@ export const ROTAS = {
     guarda: m(GESTAO),
     descricao: 'Edita rascunho.',
     params: IdParams,
-    corpo: asm.AssembleiaEntrada.partial(),
+    corpo: semPadroes(asm.AssembleiaEntrada).partial(),
     resposta: asm.AssembleiaResposta,
   }),
   assembleiaConvocar: rota({

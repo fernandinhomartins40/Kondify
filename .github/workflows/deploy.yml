@@ -250,7 +250,8 @@ jobs:
   e2e:
     name: E2E (Playwright)
     if: inputs.acao != 'rollback'
-    runs-on: ubuntu-latest
+    # Fixo: o Playwright 1.56 não suporta o Ubuntu 26.04 (ubuntu-latest).
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
       CI: "1"

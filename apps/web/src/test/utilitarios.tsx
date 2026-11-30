@@ -97,7 +97,7 @@ export function renderizar(rota: string, filhos?: ReactNode) {
     <QueryClientProvider client={cliente}>
       <ProvedorToast>
         <ProvedorReautenticacao>
-          <MemoryRouter initialEntries={[rota]}>
+          <MemoryRouter initialEntries={[rota]} useTransitions={false}>
             <Redirecionador />
             {filhos ?? <Rotas />}
             <Local />

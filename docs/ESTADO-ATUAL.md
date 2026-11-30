@@ -127,4 +127,31 @@ Pendências deixadas pelos agentes para a Onda 2: A11 processar jobs `email.envi
   - Web: um arquivo de rotas por módulo em `apps/web/src/modulos/{condominio,financeiro,bancos,assembleias,comunidade,cotacoes,morador,portaria,prestador}.tsx` (devolvem `<Route>` com caminho relativo à área; o agregador `modulos/index.tsx` já está ligado em `app/rotas.tsx`).
   - Dependências já instaladas: `pdf-lib` (api e worker), `nodemailer` e `web-push` (worker).
 - **A Onda 2 (A5 a A12) ainda não foi implementada.** Os 8 agentes lançados em paralelo pararam logo no início por limite de uso e o ambiente foi reiniciado; nenhum código deles ficou. Recomece pelos prompts da seção 7, cada tarefa editando só os próprios arquivos acima.
+- **Depois desta nota, a A5 começou: ver a seção 10.**
 - Divisão sugerida das telas: A5, A6, A7, A8, A9 e A10 fazem as telas da gestão (`/gestao/*`) do próprio módulo; A12 faz todas as telas de `/m/*` e `/portaria/*`; A6 implementa também os handlers `m*` (cobranças, transparência, unidade) e A9 os de encomendas, visitantes e livro da portaria.
+
+---
+
+## 10. Atualização: CI corrigido e início da A5
+
+**CI** (os runs da `main` falhavam antes do build, então o deploy não rodava):
+- E2E fixado em `ubuntu-24.04` (o Playwright 1.56.1 não suporta o Ubuntu 26.04 do `ubuntu-latest`).
+- `.gitleaksignore` com 2 falsos positivos conferidos, pelo fingerprint exato.
+- Sair da conta: a tela logada é desmontada antes de limpar o cache (`flushSync` + `useTransitions={false}`).
+- Teste de conversão de dinheiro em `packages/bancos`: mesmos valores, com um `expect` só (estourava 5 s).
+
+**Contratos:** no Zod 4, `.partial()` preenche os `.default()` ausentes. Seis rotas PATCH sobrescreveriam dados. Em PATCH derivado de um schema com padrões, use `semPadroes(Schema).partial()`; `contratos.test.ts` confere todas as rotas PATCH.
+
+**A5 Condomínio:**
+
+| Etapa | Situação |
+| --- | --- |
+| 1. API de blocos, unidades, frações, veículos e pets | pronta (`apps/api/src/rotas/condominio.ts`, `apps/api/test/condominio.test.ts`) |
+| 2. Membros, convites, troca de síndico e acesso de suporte | a fazer |
+| 3. Condomínio, painel, transição, economia e auditoria | a fazer |
+| 4. Importação CSV/XLSX | a fazer |
+| 5. Telas da gestão | a fazer |
+
+A6 a A12 não foram iniciadas.
+
+**Para os próximos módulos:** a FK do Postgres não passa pelo RLS. Todo id recebido precisa ser buscado na transação do condomínio antes de gravar (`exigirUnidade` em `servicos/unidades.ts`). Para 23505 e 23503, use `comErroDoBanco` (`http/erros.ts`). Ao implementar uma rota, troque os testes que esperavam 501 dela.

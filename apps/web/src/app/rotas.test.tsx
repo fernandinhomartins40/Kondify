@@ -163,7 +163,11 @@ describe('seletor de condomínio (PRD §5.1)', () => {
     renderizar('/m');
     fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(local()).toBe('/entrar'));
+    // Dá tempo de uma consulta indevida responder e regravar o condomínio.
+    await act(() => new Promise((r) => setTimeout(r, 50)));
+    expect(local()).toBe('/entrar');
     expect(condominioAtivo()).toBeNull();
+    expect(f.mock.calls.filter(([u]) => String(u) === '/api/me')).toHaveLength(1);
     const sair = f.mock.calls.find(([u]) => String(u) === '/api/auth/sair');
     expect(cabecalhos(sair?.[1])['x-requested-with']).toBe('kondify');
   });

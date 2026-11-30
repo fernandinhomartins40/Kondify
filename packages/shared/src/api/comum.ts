@@ -197,5 +197,19 @@ export const ArquivoRef = z.object({
 });
 export type ArquivoRef = z.infer<typeof ArquivoRef>;
 
+/**
+ * Corpo de PATCH a partir do de criação, sem os `.default()`: no Zod 4, `.partial()` sozinho
+ * preenche o padrão do campo ausente e sobrescreveria o valor gravado.
+ */
+export function semPadroes<T extends z.ZodObject>(schema: T): T {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([campo, tipo]) => [
+      campo,
+      tipo instanceof z.ZodDefault ? tipo.unwrap() : tipo,
+    ]),
+  );
+  return schema.extend(shape) as unknown as T;
+}
+
 /** Valor auditável (antes/depois) de um registro. */
 export const Json = z.record(z.string(), z.unknown());
