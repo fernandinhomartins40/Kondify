@@ -62,17 +62,17 @@ type MinhaCobranca = SaidaHandler<'mCobranca'>;
 const DIAS_SEGUNDA_VIA_MORADOR = 10;
 
 /** Rascunho ainda não foi aprovado: o morador não vê. */
-const minhas = (ctx: Pick<Quem, 'condominio'>) =>
+export const minhas = (ctx: Pick<Quem, 'condominio'>) =>
   and(inArray(cobrancas.unidadeId, ctx.condominio.unidadeIds), ne(cobrancas.status, 'rascunho'));
 
-async function minha(ctx: Pick<Quem, 'tx' | 'condominio'>, id: string): Promise<Detalhe> {
+export async function minha(ctx: Pick<Quem, 'tx' | 'condominio'>, id: string): Promise<Detalhe> {
   const [d] = await buscarCobrancas(ctx.tx, and(eq(cobrancas.id, id), minhas(ctx)));
   // 404 também para a cobrança de outra unidade: não revela que ela existe.
   if (!d) throw falha('nao_encontrado');
   return d;
 }
 
-function comoMinha(d: Detalhe, hoje: Dia, cfg: ConfiguracoesCondominio['cobranca']): MinhaCobranca {
+export function comoMinha(d: Detalhe, hoje: Dia, cfg: ConfiguracoesCondominio['cobranca']): MinhaCobranca {
   const c = d.cobranca;
   const aberta = estaAberta(c);
   return {
