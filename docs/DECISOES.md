@@ -182,3 +182,8 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **Régua:** um aviso por pessoa por dia, somando os condomínios; se houver mais de um, vale o de maior atraso e os outros não são reenviados. O valor só aparece no e-mail.
 - **Retenção:** auditoria de `auth.*` e `2fa.*` por 1 ano e o resto por 5 anos; eventos de webhook processados por 180 dias, exceto os bancários ligados a pendência.
 - **Desligamento:** `stop_grace_period: 35s` no worker, porque ele pode esperar até 30 s para terminar um envio.
+
+## D37. Imagens finais atualizadas e sem npm
+- O Trivy barrou a imagem da API: 6 alertas HIGH no Debian (linux-pam, zstd e zlib) e 6 no npm da imagem base, todos com correção disponível. Nenhum foi ignorado.
+- API e worker rodam `apt-get upgrade` e não têm npm, corepack nem yarn; a web roda `apk upgrade`.
+- `no-cache-filters: runtime` refaz o estágio final em todo build, para o cache não deixar correções novas de fora.

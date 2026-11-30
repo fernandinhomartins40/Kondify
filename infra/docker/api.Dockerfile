@@ -65,9 +65,13 @@ FROM ${NODE_IMAGE} AS runtime
 LABEL com.kondify.projeto="kondify" \
       org.opencontainers.image.title="kondify-api" \
       org.opencontainers.image.description="Kondify: API Fastify e migrações Drizzle"
+# Correções de segurança do sistema e sem npm, corepack e yarn: o runtime só usa o node (D37).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends ca-certificates tzdata \
  && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+      /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
  && mkdir -p /srv/app/arquivos \
  && chown -R node:node /srv/app
 

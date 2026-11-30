@@ -54,7 +54,9 @@ ARG PG_MAJOR=16
 LABEL com.kondify.projeto="kondify" \
       org.opencontainers.image.title="kondify-worker" \
       org.opencontainers.image.description="Kondify: jobs (node-cron), fila no Postgres e backup cifrado"
+# Correções de segurança do sistema e sem npm, corepack e yarn: o runtime só usa o node (D37).
 RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
  && apt-get install -y --no-install-recommends ca-certificates curl gnupg tzdata age util-linux \
  && install -d /usr/share/postgresql-common/pgdg \
  && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
@@ -66,6 +68,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends "postgresql-client-${PG_MAJOR}" \
  && apt-get purge -y --auto-remove gnupg curl \
  && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+      /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* \
  && pg_dump --version && age --version
 
 ENV NODE_ENV=production \

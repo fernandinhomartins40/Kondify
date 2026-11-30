@@ -57,7 +57,9 @@ LABEL com.kondify.projeto="kondify" \
       org.opencontainers.image.title="kondify-web" \
       org.opencontainers.image.description="Kondify: PWA estática + proxy /api (nginx sem root)"
 USER root
-RUN apk add --no-cache tzdata \
+# Correções de segurança do sistema (D37).
+RUN apk upgrade --no-cache \
+ && apk add --no-cache tzdata \
  && rm -f /etc/nginx/conf.d/*.conf \
  && mkdir -p /etc/nginx/kondify
 ENV TZ=America/Sao_Paulo

@@ -307,7 +307,8 @@ jobs:
       contents: read
       packages: write
     strategy:
-      fail-fast: true
+      # Mostra os problemas das três imagens de uma vez; o deploy exige todas verdes.
+      fail-fast: false
       matrix:
         imagem: [api, worker, web]
     steps:
@@ -334,6 +335,8 @@ jobs:
           platforms: linux/amd64
           push: true
           provenance: false
+          # Sem cache no estágio final: todo build pega as correções de segurança do sistema.
+          no-cache-filters: runtime
           build-args: |
             VITE_SUPORTE_WHATSAPP=${{ vars.VITE_SUPORTE_WHATSAPP }}
             VITE_SUPORTE_EMAIL=${{ vars.VITE_SUPORTE_EMAIL }}
