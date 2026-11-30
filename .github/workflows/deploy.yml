@@ -226,6 +226,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          # Este job não instala pacotes: sem a pasta do pnpm, salvar o cache falharia.
+          package-manager-cache: false
 
       # Dependências de produção: high/critical sem exceção documentada em docs/SEGURANCA.md.
       - name: pnpm audit (produção)
