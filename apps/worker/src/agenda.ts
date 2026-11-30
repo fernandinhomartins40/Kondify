@@ -1,28 +1,37 @@
 /**
  * Agenda do worker (PRD §13.4), no fuso America/Sao_Paulo. Horários espaçados dos jobs do
  * Fuse Aprova na mesma VPS (backup dele às 03:30; o nosso às 04:15, plano §10.3).
- *
- * Onda 0: a agenda completa e o backup real; os demais jobs são implementados pela tarefa A11
- * (fila no Postgres com SKIP LOCKED, régua, notificações etc.) e por enquanto só registram
- * que ainda estão pendentes.
  */
 import type { BancoDados } from '@kondify/db';
+import { FUSO } from '@kondify/shared';
+import { descreverErro, processarFila } from './fila.js';
+import { avisarEmailsPendentes, criarHandlers, type Canais } from './canais.js';
+import { verificarBackup } from './jobs/alertaBackup.js';
+import { encerrarItensVencidos } from './jobs/assembleias.js';
 import { executarBackup } from './jobs/backup.js';
+import { aplicarRetencao, expirarTokens, limparPayloadsMortos } from './jobs/limpeza.js';
+import { alertarManutencao } from './jobs/manutencao.js';
+import { executarRegua } from './jobs/regua.js';
 import type { Log } from './log.js';
 
-export const FUSO = 'America/Sao_Paulo';
+export { FUSO };
 
 export interface Job {
-  nome: string;
+  nome: NomeJob;
   cron: string;
   descricao: string;
-  executar: () => Promise<void>;
+  /** Nunca lança; `false` = falhou ou ainda não existe. */
+  executar: () => Promise<boolean>;
 }
 
 export interface DepsJobs {
   db: BancoDados;
   log: Log;
   backupScript: string;
+  backupDir?: string | undefined;
+  canais: Canais;
+  agora?: () => Date;
+  continuar?: () => boolean;
 }
 
 /** Expressões cron de cada job (minuto hora dia mês dia-da-semana). */
@@ -53,6 +62,11 @@ export const AGENDA = {
   },
   'expirar-tokens': { cron: '0 3 * * *', descricao: 'Expira convites, códigos e sessões.' },
   'assinaturas-saas': { cron: '0 * * * *', descricao: 'Faturas e status da assinatura (Asaas).' },
+  // Além da tabela do PRD §13.4: alertas e prazo do dead-letter (A11).
+  vigilancia: {
+    cron: '30 * * * *',
+    descricao: 'Backup com mais de 26 h, e-mails sem provedor e prazo dos dados no dead-letter.',
+  },
   backup: {
     cron: '15 4 * * *',
     descricao: 'pg_dump + arquivos, cifrado (age), 14 diários e 8 semanais.',
@@ -67,17 +81,77 @@ export const AGENDA = {
 export type NomeJob = keyof typeof AGENDA;
 
 export function definirJobs(deps: DepsJobs): Job[] {
-  const pendente = (nome: NomeJob) => async () => {
-    deps.log.info({ job: nome }, 'job ainda não implementado (tarefa A11)');
+  const { db, log, canais } = deps;
+  const agora = deps.agora ?? (() => new Date());
+  const handlers = criarHandlers(db, canais);
+
+  // Ponto de ligação: quando o módulo existir, troque o `pendente(...)` pela função dele.
+  const pendente = (nome: NomeJob, tarefa: string) => async () => {
+    log.warn({ job: nome, tarefa }, `job ainda não implementado (depende da tarefa ${tarefa})`);
+    return false;
   };
+  const executores: Record<NomeJob, () => Promise<boolean>> = {
+    'processar-fila': async () => {
+      await processarFila({ ...deps, handlers });
+      return true;
+    },
+    'gerar-cobrancas': pendente('gerar-cobrancas', 'A6'),
+    'consultar-cobrancas': pendente('consultar-cobrancas', 'A7'),
+    'assinaturas-saas': pendente('assinaturas-saas', 'A10'),
+    'regua-cobranca': () => executarRegua(db, log, agora()),
+    'alertas-manutencao': () => alertarManutencao(db, log, agora()),
+    'encerrar-assembleias': () => encerrarItensVencidos(db, log, agora()),
+    'expirar-tokens': async () => {
+      log.info({ ...(await expirarTokens(db, agora())) }, 'expiração concluída');
+      return true;
+    },
+    'retencao-lgpd': async () => {
+      log.info({ ...(await aplicarRetencao(db, agora())) }, 'retenção concluída');
+      return true;
+    },
+    vigilancia: async () => {
+      await limparPayloadsMortos(db, agora());
+      await avisarEmailsPendentes(db, canais, log);
+      return verificarBackup(db, log, agora(), {
+        backupDir: deps.backupDir,
+        appUrl: canais.appUrl,
+      });
+    },
+    backup: async () => (await executarBackup(deps.backupScript, log)).ok,
+  };
+
   return (Object.keys(AGENDA) as NomeJob[]).map((nome) => ({
     nome,
     ...AGENDA[nome],
-    executar:
-      nome === 'backup'
-        ? async () => {
-            await executarBackup(deps.backupScript, deps.log);
-          }
-        : pendente(nome),
+    executar: async () => {
+      try {
+        return await executores[nome]();
+      } catch (e) {
+        log.error({ job: nome, erro: descreverErro(e) }, 'job falhou');
+        return false;
+      }
+    },
   }));
+}
+
+const horaSaoPaulo = new Intl.DateTimeFormat('en-GB', {
+  timeZone: FUSO,
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * Avisos do dia cujo horário já passou. Um deploy às 8h ou 9h perderia a ocorrência; rodar de
+ * novo ao subir é seguro, porque cada aviso tem chave única.
+ */
+export function jobsDoDiaJaVencidos(agora: Date): NomeJob[] {
+  const hora = Number(horaSaoPaulo.format(agora));
+  return (
+    [
+      ['alertas-manutencao', 8],
+      ['regua-cobranca', 9],
+    ] as const
+  )
+    .filter(([, h]) => hora >= h)
+    .map(([nome]) => nome);
 }

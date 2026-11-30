@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { AGENDA, definirJobs } from '../src/agenda.js';
 import { executarBackup } from '../src/jobs/backup.js';
 import type { Log } from '../src/log.js';
+import { semCanais } from './apoio.js';
 
 const mensagens: string[] = [];
 const log: Log = {
@@ -28,6 +29,7 @@ describe('agenda do worker (PRD §13.4)', () => {
         'processar-fila',
         'regua-cobranca',
         'retencao-lgpd',
+        'vigilancia',
       ].sort(),
     );
     for (const { cron: expr } of Object.values(AGENDA))
@@ -39,11 +41,23 @@ describe('agenda do worker (PRD §13.4)', () => {
     expect(AGENDA['retencao-lgpd'].cron).toBe('0 4 * * 0');
   });
 
-  it('definirJobs monta um job por entrada', async () => {
-    const jobs = definirJobs({ db: {} as never, log, backupScript: '/nao/existe.sh' });
+  it('os jobs que dependem de outros módulos não simulam sucesso', async () => {
+    const jobs = definirJobs({
+      db: {} as never,
+      log,
+      backupScript: '/nao/existe.sh',
+      canais: semCanais,
+    });
     expect(jobs).toHaveLength(Object.keys(AGENDA).length);
-    await jobs.find((j) => j.nome === 'regua-cobranca')!.executar();
-    expect(mensagens.at(-1)).toContain('A11');
+    for (const [nome, tarefa] of [
+      ['gerar-cobrancas', 'A6'],
+      ['consultar-cobrancas', 'A7'],
+      ['assinaturas-saas', 'A10'],
+    ]) {
+      expect(await jobs.find((j) => j.nome === nome)!.executar()).toBe(false);
+      expect(mensagens.at(-1)).toContain(`depende da tarefa ${tarefa}`);
+    }
+    expect(await jobs.find((j) => j.nome === 'backup')!.executar()).toBe(false);
   });
 });
 
