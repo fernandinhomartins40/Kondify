@@ -1,0 +1,29 @@
+{
+  "name": "@kondify/financeiro",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "@kondify/source": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kondify/bancos": "workspace:*",
+    "@kondify/db": "workspace:*",
+    "@kondify/shared": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  }
+}

@@ -14,7 +14,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@kondify/bancos": "workspace:*",
     "@kondify/db": "workspace:*",
+    "@kondify/financeiro": "workspace:*",
     "@kondify/shared": "workspace:*",
     "drizzle-orm": "0.45.4",
     "node-cron": "4.6.0",
