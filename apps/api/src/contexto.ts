@@ -1,5 +1,5 @@
 /**
- * Dependências injetáveis da API (banco, config, e-mail, relógio), para produção e testes,
+ * Dependências injetáveis da API (banco, config, relógio), para produção e testes,
  * e os tipos do contexto de cada requisição (usuário da sessão e condomínio ativo).
  */
 import type { FastifyBaseLogger } from 'fastify';
@@ -33,18 +33,6 @@ export function criarRelogioTeste(
   };
 }
 
-export interface MensagemEmail {
-  para: string;
-  assunto: string;
-  html: string;
-  texto: string;
-}
-
-/** Envio de e-mail (PRD §12). Em teste, `criarMailerMemoria`; em produção, enfileira para o worker. */
-export interface Mailer {
-  enviar(m: MensagemEmail): Promise<void>;
-}
-
 /** Arquivo a entregar numa rota `resposta: 'arquivo'` (X-Accel-Redirect). */
 export interface ArquivoParaEnviar {
   /** Caminho relativo a ARQUIVOS_DIR (gravado pela API, nunca vindo do cliente). */
@@ -67,16 +55,11 @@ export type VerificadorArquivo = (
 export interface Deps {
   db: BancoDados;
   config: Config;
-  mailer: Mailer;
   relogio: Relogio;
   log: FastifyBaseLogger;
   /** Liga o rate limit persistente (padrão: ligado; só testes específicos desligam). */
   rateLimit: boolean;
   verificadoresArquivo: VerificadorArquivo[];
-  /** Envia um e-mail sem bloquear a resposta (falhas vão para o log, sem o conteúdo). */
-  enviarEmail(m: MensagemEmail): void;
-  /** Espera as tarefas em segundo plano (e-mails). Útil em testes. */
-  aguardarTarefas(): Promise<void>;
 }
 
 export type Usuario = typeof schema.usuarios.$inferSelect;

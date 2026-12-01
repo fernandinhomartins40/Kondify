@@ -1,8 +1,8 @@
 /**
  * Ambiente de teste da API: banco (PGlite, ou Postgres real com TESTE_DATABASE_URL) com seed,
- * app com relógio e mailer controláveis e atalhos para sessões, 2FA e chamadas tipadas por ROTAS.
+ * app com relógio controlável, leitura dos e-mails da fila e atalhos para sessões, 2FA e chamadas tipadas por ROTAS.
  */
-import { eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { comPlataforma, schema } from '@kondify/db';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
@@ -11,7 +11,6 @@ import { PREFIXO_API, ROTAS, montarCaminho, type NomeRota } from '@kondify/share
 import { configTeste, criarApp, type OpcoesApp } from '../src/app.js';
 import type { Config } from '../src/config.js';
 import { criarRelogioTeste, type RelogioTeste } from '../src/contexto.js';
-import { criarMailerMemoria, type MailerMemoria } from '../src/servicos/authEmail.js';
 import { gerarHashSenha } from '../src/servicos/senhas.js';
 import { abrirSessao, marcarReautenticado } from '../src/servicos/sessao.js';
 import {
@@ -50,12 +49,54 @@ export interface Chamada {
   semCsrf?: boolean;
 }
 
+export interface EmailNaFila {
+  id: string;
+  condominioId: string | null;
+  para: string;
+  assunto: string;
+  html: string;
+  texto: string;
+}
+
+export async function emailsNaFila(banco: BancoTeste, para?: string): Promise<EmailNaFila[]> {
+  const { jobs } = schema;
+  const linhas = await comPlataforma(banco.db, (tx) =>
+    tx
+      .select({ id: jobs.id, condominioId: jobs.condominioId, payload: jobs.payload })
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.tipo, 'email.enviar'),
+          para ? sql`lower(${jobs.payload}->>'para') = ${para.toLowerCase()}` : undefined,
+        ),
+      )
+      .orderBy(asc(jobs.criadoEm), asc(jobs.id)),
+  );
+  return linhas.map((l) => ({
+    id: l.id,
+    condominioId: l.condominioId,
+    ...(l.payload as Omit<EmailNaFila, 'id' | 'condominioId'>),
+  }));
+}
+
+/** O link do botão, conferido no HTML e no texto (os dois precisam ter o mesmo). */
+export function linkDoEmail(e: EmailNaFila, caminho: RegExp): string {
+  const noTexto = e.texto.match(new RegExp(String.raw`https?://\S*${caminho.source}\S*`))?.[0];
+  const noHtml = e.html
+    .match(new RegExp(`href="(https?://[^"]*${caminho.source}[^"]*)"`))?.[1]
+    ?.replaceAll('&amp;', '&');
+  if (!noTexto || noTexto !== noHtml)
+    throw new Error(`link diferente no HTML e no texto: ${e.assunto}`);
+  return noTexto;
+}
+
 export interface Ambiente {
   banco: BancoTeste;
   app: FastifyInstance;
   config: Config;
   relogio: RelogioTeste;
-  mailer: MailerMemoria;
+  /** E-mails gravados na fila (`email.enviar`), do mais antigo ao mais novo. */
+  emails(para?: string): Promise<EmailNaFila[]>;
   /** Recria o app sobre o mesmo banco (simula reinício/deploy). */
   reiniciar(opcoes?: Partial<OpcoesApp>): Promise<void>;
   chamar(nome: NomeRota, c?: Chamada): Promise<LightMyRequestResponse>;
@@ -66,14 +107,13 @@ export async function criarAmbiente(opcoes: Partial<OpcoesApp> = {}): Promise<Am
   const banco = await criarBancoTeste({ seed: true });
   const config = configTeste({ versao: 'teste', ...opcoes.config });
   const relogio = criarRelogioTeste('2026-11-20T12:00:00-03:00');
-  const mailer = criarMailerMemoria();
   const montar = (extra: Partial<OpcoesApp> = {}) =>
-    criarApp({ db: banco.db, config, relogio, mailer, ...opcoes, ...extra });
+    criarApp({ db: banco.db, config, relogio, ...opcoes, ...extra });
   const amb: Ambiente = {
     banco,
     config,
     relogio,
-    mailer,
+    emails: (para) => emailsNaFila(banco, para),
     app: await montar(),
     async reiniciar(extra) {
       await amb.app.close();

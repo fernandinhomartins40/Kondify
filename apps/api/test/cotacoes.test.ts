@@ -371,7 +371,7 @@ describe('convite e cadastro do prestador', () => {
       jardim('cotacaoConvidar', carlos, { params: { id }, corpo: { prestadorId } });
     expect((await convidarPorId(p.id)).statusCode).toBe(200);
     // Quem já tem conta recebe só o link da área, sem token.
-    expect(await emailDe(email)).toMatch(/\/p$/);
+    expect(await emailDe(email)).toMatch(/^https?:\/\/[^/\s]+\/p$/m);
 
     const [alheio] = await db((tx) =>
       tx

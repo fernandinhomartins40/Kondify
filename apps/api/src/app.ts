@@ -1,6 +1,6 @@
 /**
  * @kondify/api: `criarApp(opcoes)` monta o Fastify com dependências injetáveis (banco,
- * config, e-mail, relógio), para produção, testes e E2E, como no Fuse Aprova.
+ * config, relógio), para produção, testes e E2E, como no Fuse Aprova.
  *
  * Todas as rotas vêm do registro `ROTAS` (@kondify/shared/api) e são registradas pelo
  * registrador (`http/registrar.ts`), que aplica guarda, rate limit persistente e validação de
@@ -25,8 +25,6 @@ import { lerConfig, type Config } from './config.js';
 import {
   relogioSistema,
   type Deps,
-  type Mailer,
-  type MensagemEmail,
   type Relogio,
   type UsuarioSessao,
   type VerificadorArquivo,
@@ -50,7 +48,6 @@ import { handlersSaas } from './rotas/saas.js';
 import { handlersSuper } from './rotas/super.js';
 import { LIMITE_MAXIMO_ARQUIVO } from './servicos/arquivos.js';
 import { centralDeEventos } from './servicos/assembleiasEventos.js';
-import { criarMailerFila, criarMailerMemoria } from './servicos/authEmail.js';
 import { criarVerificadorComunidade } from './servicos/comunidadeLeitura.js';
 import { carregarSessao } from './servicos/sessao.js';
 import { contarErro } from './servicos/super.js';
@@ -75,7 +72,6 @@ declare module 'fastify' {
 export interface OpcoesApp {
   db: BancoDados;
   config?: Config;
-  mailer?: Mailer;
   relogio?: Relogio;
   /** Rate limit persistente (padrão: ligado). */
   rateLimit?: boolean;
@@ -169,13 +165,9 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     logger: opcoes.logger ?? opcoesLogger(config.nivelLog),
     disableRequestLogging: config.ambiente === 'test',
   });
-  const tarefas = new Set<Promise<unknown>>();
   const deps: Deps = {
     db: opcoes.db,
     config,
-    mailer:
-      opcoes.mailer ??
-      (config.ambiente === 'test' ? criarMailerMemoria() : criarMailerFila(opcoes.db)),
     relogio: opcoes.relogio ?? relogioSistema,
     log: app.log,
     rateLimit: opcoes.rateLimit ?? true,
@@ -184,19 +176,6 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
       criarVerificadorComunidade(() => deps.relogio.agora()),
       ...(opcoes.verificadoresArquivo ?? []),
     ],
-    enviarEmail(m: MensagemEmail) {
-      const p: Promise<void> = deps.mailer
-        .enviar(m)
-        .catch((e: Error) =>
-          app.log.error({ assunto: m.assunto, erro: e.message }, 'falha ao enviar e-mail'),
-        )
-        // nosemgrep: kondify-rota-sem-guarda -- Set.delete, não é rota HTTP
-        .finally(() => tarefas.delete(p));
-      tarefas.add(p);
-    },
-    async aguardarTarefas() {
-      while (tarefas.size) await Promise.all([...tarefas]);
-    },
   };
   app.decorate('deps', deps);
   app.decorateRequest('usuario', null);
@@ -317,4 +296,3 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
 
 export { lerConfig, configTeste, type Config } from './config.js';
 export { criarRelogioTeste, type RelogioTeste } from './contexto.js';
-export { criarMailerMemoria, type MailerMemoria } from './servicos/authEmail.js';

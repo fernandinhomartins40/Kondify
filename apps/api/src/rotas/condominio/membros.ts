@@ -6,6 +6,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, ne, sql, type SQL } from 'driz
 import { schema, type Transacao } from '@kondify/db';
 import type { PapelCondominio, SubtipoMorador } from '@kondify/shared';
 import { Uuid } from '@kondify/shared/api';
+import { emailConvite } from '@kondify/shared/emails';
 import type { Deps } from '../../contexto.js';
 import { comErroDoBanco, falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
@@ -17,7 +18,7 @@ import {
   travarMembros,
   type Quem,
 } from '../../servicos/condominio.js';
-import { emailConvite } from '../../servicos/condominioEmail.js';
+import { enfileirarEmail } from '../../servicos/authEmail.js';
 import { exigirUnidade } from '../../servicos/unidades.js';
 
 const {
@@ -171,8 +172,19 @@ async function enviarConvite(ctx: Quem & { deps: Deps }, c: Convite, link: strin
     .select({ nome: condominios.nomeFantasia })
     .from(condominios)
     .where(eq(condominios.id, ctx.condominio.id));
-  ctx.deps.enviarEmail(
-    emailConvite({ para: c.email!, nome: c.nome, condominio: cond!.nome, link }),
+  const { appUrl } = ctx.deps.config;
+  await enfileirarEmail(
+    ctx.tx,
+    c.email!,
+    emailConvite({
+      appUrl,
+      nome: c.nome,
+      condominio: cond!.nome,
+      papel: c.papel as PapelCondominio,
+      link,
+    }),
+    ctx.agora,
+    { condominioId: ctx.condominio.id },
   );
 }
 

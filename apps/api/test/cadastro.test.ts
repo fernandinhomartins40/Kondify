@@ -218,8 +218,7 @@ describe('cadastro de conta', () => {
     expect((await criar()).json().erro).toContain('Esqueci minha senha');
 
     await amb.chamar('authRecuperar', { corpo: { email }, ip: ipNovo() });
-    await amb.app.deps.aguardarTarefas();
-    const recebido = amb.mailer.enviados.filter((m) => m.para === email).at(-1)!;
+    const recebido = (await amb.emails(email)).at(-1)!;
     const token = /\/recuperar\/([A-Za-z0-9_-]+)/.exec(recebido.texto)![1]!;
     expect((await redefinir(token, 'nova frase longa 2026')).statusCode).toBe(200);
     const criado = await criar();

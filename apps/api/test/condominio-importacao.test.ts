@@ -226,7 +226,7 @@ describe('importação', () => {
       await prever('unidades_moradores', csv),
     ];
     expect(p1.json()).toMatchObject({ totalLinhas: 3, linhasValidas: 3, erros: [] });
-    const enviados = amb.mailer.enviados.length;
+    const enviados = (await amb.emails()).length;
     const [a, b] = await Promise.all([confirmar(p1.json().id), confirmar(p1.json().id)]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
     const ok = a.statusCode === 200 ? a : b;
@@ -234,8 +234,7 @@ describe('importação', () => {
     // A outra pré-visualização era válida, mas o banco mudou: tudo é conferido de novo.
     expect((await confirmar(p2.json().id)).statusCode).toBe(409);
 
-    await amb.app.deps.aguardarTarefas();
-    expect(amb.mailer.enviados).toHaveLength(enviados);
+    expect(await amb.emails()).toHaveLength(enviados);
     const convites = (await jardim('convitesListar')).json().itens as Record<string, string>[];
     const bia = convites.find((c) => c.email === 'bia@kondify.test')!;
     expect(bia.status).toBe('expirado');

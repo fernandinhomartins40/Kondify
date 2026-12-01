@@ -259,8 +259,7 @@ describe('convites', () => {
     const r = await criar();
     expect(r.statusCode, r.body).toBe(200);
     expect(r.json()).not.toHaveProperty('link');
-    await amb.app.deps.aguardarTarefas();
-    const token = tokenDe(amb.mailer.enviados.at(-1)!.texto);
+    const token = tokenDe((await amb.emails()).at(-1)!.texto);
     expect(Buffer.from(token, 'base64url')).toHaveLength(32);
     const [c] = await db((tx) => tx.select().from(convites).where(eq(convites.id, r.json().id)));
     expect(c!.tokenHash).toBe(hashToken(amb.config, token));
@@ -287,17 +286,15 @@ describe('convites', () => {
   });
 
   it('link manual não manda e-mail; reenviar troca o token; vencido e revogado não valem', async () => {
-    const enviados = amb.mailer.enviados.length;
+    const enviados = (await amb.emails()).length;
     const r = await criar({ email: 'manual@kondify.test', gerarLink: true });
-    await amb.app.deps.aguardarTarefas();
-    expect(amb.mailer.enviados).toHaveLength(enviados);
+    expect(await amb.emails()).toHaveLength(enviados);
     const antigo = tokenDe(r.json().link);
     expect((await info(antigo)).statusCode).toBe(200);
 
     const params = { id: r.json().id as string };
     expect((await jardim('conviteReenviar', carlos, { params })).statusCode).toBe(200);
-    await amb.app.deps.aguardarTarefas();
-    const novo = tokenDe(amb.mailer.enviados.at(-1)!.texto);
+    const novo = tokenDe((await amb.emails()).at(-1)!.texto);
     expect((await info(antigo)).statusCode).toBe(400);
     expect((await info(novo)).statusCode).toBe(200);
 
