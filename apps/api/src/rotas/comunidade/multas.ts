@@ -4,7 +4,7 @@
  */
 import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import { schema } from '@kondify/db';
-import { diaEmSaoPaulo, somarDias } from '@kondify/shared';
+import { diaEmSaoPaulo, formatarDia, somarDias } from '@kondify/shared';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { avisar, moradoresDe } from '../../servicos/comunidadeAvisos.js';
@@ -80,6 +80,11 @@ export const handlersMultas: Handlers = {
       categoria: 'ocorrencia',
       titulo: 'Notificação do condomínio',
       corpo: 'A sua unidade recebeu uma notificação com prazo de defesa. Abra o Kondify para ler.',
+      corpoEmail: [
+        `A sua unidade recebeu ${dados.tipo === 'multa' ? 'uma multa' : 'uma advertência'} do condomínio.`,
+        `Você pode apresentar defesa até ${formatarDia(prazoDefesa)}, pelo Kondify.`,
+      ].join('\n'),
+      caminho: '/m/multas',
     });
     await registrar(ctx, 'multa.criada', 'multa', m!.id, null, {
       unidadeId: dados.unidadeId,
@@ -111,6 +116,7 @@ export const handlersMultas: Handlers = {
       categoria: 'ocorrencia',
       titulo: 'Defesa recebida',
       corpo: 'Uma unidade enviou a defesa de uma notificação. Abra o Kondify para decidir.',
+      caminho: '/gestao/multas',
     });
     await registrar(
       ctx,
@@ -136,6 +142,10 @@ export const handlersMultas: Handlers = {
       categoria: 'ocorrencia',
       titulo: 'Decisão sobre uma notificação',
       corpo: 'O síndico decidiu sobre a notificação da sua unidade. Abra o Kondify para ler.',
+      corpoEmail: manter
+        ? 'O síndico manteve a notificação da sua unidade. A justificativa está no Kondify.'
+        : 'O síndico cancelou a notificação da sua unidade. A justificativa está no Kondify.',
+      caminho: '/m/multas',
     });
     await registrar(ctx, 'multa.decidida', 'multa', m.id, { status: m.status }, { status });
     return depois;

@@ -74,7 +74,12 @@ export async function alertarManutencao(db: BancoDados, log: Log, agora: Date): 
         ),
     }));
 
-    const alertas: { chave: string; titulo: string; corpo: string }[] = [];
+    const alertas: {
+      chave: string;
+      titulo: string;
+      corpo: string;
+      caminho: '/gestao/manutencao' | '/gestao/contratos';
+    }[] = [];
     const acrescentar = (
       tipo: 'manutencao' | 'contrato',
       x: { id: string; titulo: string; vence: Dia },
@@ -88,6 +93,7 @@ export async function alertarManutencao(db: BancoDados, log: Log, agora: Date): 
         chave: `${tipo}:${x.id}:${x.vence}:${marco}`,
         titulo: tipo === 'manutencao' ? 'Manutenção perto do vencimento' : 'Contrato perto do fim',
         corpo: `${x.titulo.slice(0, 500)}: vence ${quando} (${formatarDia(x.vence)}).`,
+        caminho: tipo === 'manutencao' ? '/gestao/manutencao' : '/gestao/contratos',
       });
     };
     for (const i of dados.itens) acrescentar('manutencao', i);
@@ -106,6 +112,7 @@ export async function alertarManutencao(db: BancoDados, log: Log, agora: Date): 
             titulo: a.titulo,
             corpo: a.corpo,
             canais: ['email' as const],
+            caminho: a.caminho,
           },
         })),
       ),

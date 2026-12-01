@@ -115,6 +115,8 @@ export const handlersAta: Handlers = {
         categoria: 'assembleia',
         titulo: 'Ata para assinar',
         corpo: 'Há uma ata de assembleia esperando a sua assinatura no Kondify.',
+        corpoEmail: `A ata da assembleia "${a.titulo}" está pronta. Leia o documento e assine pelo Kondify com o código enviado ao seu e-mail.`,
+        caminho: '/m/assembleias' as const,
       })),
       ctx.agora,
     );

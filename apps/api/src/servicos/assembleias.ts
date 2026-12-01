@@ -11,7 +11,7 @@ import { podeReceberProcuracao, type SubtipoMorador } from '@kondify/shared';
 import { falha } from '../http/erros.js';
 import type { SaidaHandler } from '../http/registrar.js';
 import { lerConfiguracoes } from './financeiroBase.js';
-import { enfileirarNotificacao } from './notificar.js';
+import { enfileirarNotificacao, type Aviso } from './notificar.js';
 import { rotuloUnidade } from './unidades.js';
 
 const {
@@ -361,16 +361,24 @@ export async function filaDeFala(tx: Transacao, assembleiaId: string, pedidoId?:
 
 /* ------------------------------------------------------------------ avisos */
 
-/** Avisa todos os moradores ativos, proprietários e inquilinos. Devolve quantas pessoas. */
+/**
+ * Avisa todos os moradores ativos, proprietários e inquilinos. Devolve quantas pessoas. Com
+ * `paraConvocar`, o e-mail é obrigatório para os proprietários (os condôminos a convocar); os
+ * inquilinos recebem conforme as preferências.
+ */
 export async function avisarMoradores(
   tx: Transacao,
   a: Assembleia,
   evento: string,
-  texto: { titulo: string; corpo: string; corpoEmail?: string },
+  texto: Pick<Aviso, 'titulo' | 'corpo' | 'corpoEmail'> & { paraConvocar?: boolean },
   agora: Date,
 ): Promise<number> {
+  const { paraConvocar, ...aviso } = texto;
   const pessoas = await tx
-    .selectDistinct({ usuarioId: membros.usuarioId })
+    .select({
+      usuarioId: membros.usuarioId,
+      proprietario: sql<boolean>`bool_or(${membros.subtipo} = 'proprietario')`,
+    })
     .from(membros)
     .where(
       and(
@@ -378,15 +386,18 @@ export async function avisarMoradores(
         eq(membros.papel, 'morador'),
         eq(membros.ativo, true),
       ),
-    );
+    )
+    .groupBy(membros.usuarioId);
   await enfileirarNotificacao(
     tx,
-    pessoas.map(({ usuarioId }) => ({
+    pessoas.map(({ usuarioId, proprietario }) => ({
       condominioId: a.condominioId,
       chave: `assembleia:${a.id}:${evento}:${usuarioId}`,
       usuarioId,
       categoria: 'assembleia',
-      ...texto,
+      caminho: '/m/assembleias',
+      ...aviso,
+      ...(paraConvocar && proprietario ? { obrigatorio: true } : {}),
     })),
     agora,
   );

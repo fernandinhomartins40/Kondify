@@ -135,6 +135,7 @@ export const handlersOcorrencias: Handlers = {
       categoria: 'ocorrencia',
       titulo: 'Nova ocorrência',
       corpo: 'Abra o Kondify para ver e responder.',
+      caminho: '/gestao/ocorrencias',
     });
     await registrar(ctx, 'ocorrencia.criada', 'ocorrencia', id, null, { privada });
     return obter(ctx, id);
@@ -194,6 +195,7 @@ export const handlersOcorrencias: Handlers = {
         categoria: 'ocorrencia',
         titulo: 'Nova resposta em uma ocorrência',
         corpo: 'Abra o Kondify para ler.',
+        caminho: autor ? '/gestao/ocorrencias' : '/m/ocorrencias',
       },
     );
     return obter(ctx, o.id);

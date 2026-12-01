@@ -18,6 +18,7 @@ import {
   type Dia,
 } from '@kondify/shared';
 import { PreferenciasNotificacao } from '@kondify/shared/api';
+import { ehCaminhoAviso, emailAviso, type CaminhoAviso } from '@kondify/shared/emails';
 import { enviarMarcado } from './envio.js';
 import type { EnviadorEmail } from './email.js';
 import {
@@ -28,11 +29,10 @@ import {
   type JobFila,
   type Payload,
 } from './fila.js';
-import { emailNotificacao } from './modelos.js';
 import type { EnviadorPush } from './push.js';
 import type { EnviadorWhatsapp } from './whatsapp.js';
 
-const { inscricoesPush, jobs, membros, notificacoes, usuarios } = schema;
+const { condominios, inscricoesPush, jobs, membros, notificacoes, usuarios } = schema;
 
 export type Canal = (typeof CANAIS_NOTIFICACAO)[number];
 export type Categoria = (typeof CATEGORIAS_NOTIFICACAO)[number];
@@ -55,6 +55,10 @@ export interface Notificacao {
   urgente?: boolean;
   /** Último dia (em São Paulo) em que o aviso ainda faz sentido. */
   validoAteDia?: Dia;
+  /** Tela do botão do e-mail e do clique no push; sem ele (jobs antigos), o início. */
+  caminho?: CaminhoAviso;
+  /** O e-mail vai mesmo com a preferência desligada (ex.: convocação de assembleia). */
+  obrigatorio?: boolean;
 }
 
 /** Enfileira sem repetir: a mesma `chave` nunca gera outra notificação. Devolve quantas entraram. */
@@ -159,7 +163,9 @@ function lerNotificacao(p: Payload): Notificacao {
     !ehTexto(n.corpo, 1000) ||
     (n.corpoEmail !== undefined && !ehTexto(n.corpoEmail, 5000)) ||
     (n.canais !== undefined &&
-      !(Array.isArray(n.canais) && n.canais.every((c) => CANAIS_NOTIFICACAO.includes(c))))
+      !(Array.isArray(n.canais) && n.canais.every((c) => CANAIS_NOTIFICACAO.includes(c)))) ||
+    (n.caminho !== undefined && !ehCaminhoAviso(n.caminho)) ||
+    (n.obrigatorio !== undefined && typeof n.obrigatorio !== 'boolean')
   )
     invalida();
   return n;
@@ -200,7 +206,10 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
     const n = lerNotificacao(job.payload);
     if (venceu(n.validoAteDia, ctx.agora)) return;
     const preferencias = await lerPreferencias(db, n.usuarioId);
-    const canais = canaisPermitidos(preferencias, n.categoria, n.canais).filter(
+    const escolhidos = canaisPermitidos(preferencias, n.categoria, n.canais);
+    // Obrigatório: o e-mail vai mesmo que a pessoa o tenha desligado; os outros canais, não.
+    if (n.obrigatorio === true && !escolhidos.includes('email')) escolhidos.push('email');
+    const canais = escolhidos.filter(
       // Sem provedor de e-mail, o job espera na fila; push e WhatsApp são opcionais.
       (c) => c === 'email' || (c === 'push' ? d.push : d.whatsapp),
     );
@@ -254,6 +263,8 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
                 ...(inscricaoId ? { inscricaoId } : {}),
                 ...(n.urgente === true ? { urgente: true } : {}),
                 ...(n.validoAteDia ? { validoAteDia: n.validoAteDia } : {}),
+                ...(n.caminho ? { caminho: n.caminho } : {}),
+                ...(n.obrigatorio === true && canal === 'email' ? { obrigatorio: true } : {}),
               },
               executarEm: ctx.agora,
             })),
@@ -279,9 +290,11 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
           nome: usuarios.nome,
           email: usuarios.email,
           telefone: usuarios.telefone,
+          condominio: condominios.nomeFantasia,
         })
         .from(notificacoes)
         .innerJoin(usuarios, eq(usuarios.id, notificacoes.usuarioId))
+        .innerJoin(condominios, eq(condominios.id, notificacoes.condominioId))
         .where(
           and(
             eq(notificacoes.id, notificacaoId),
@@ -311,7 +324,8 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
       if (!n || (n.enviadaEm && canal !== 'push')) return;
       const preferencias = await lerPreferencias(db, n.usuarioId);
       const escolhidos = preferencias.categorias[n.categoria as Categoria];
-      if (escolhidos && !escolhidos.includes(canal)) return;
+      const obrigatorio = canal === 'email' && job.payload.obrigatorio === true;
+      if (escolhidos && !escolhidos.includes(canal) && !obrigatorio) return;
       if (urgente !== true && n.categoria !== 'seguranca') {
         const fim = fimDoSilencio(preferencias.silencio, ctx.agora);
         if (fim) return { adiarPara: fim };
@@ -330,8 +344,19 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
     'notificacao.enviar': desdobrar,
     ...(email && {
       'notificacao.email': porCanal('email', async (n, job, ctx) => {
-        const m = emailNotificacao({ ...n, para: n.email, appUrl: d.appUrl });
-        await enviarMarcado(job, ctx, email.nome, false, () => email.enviar(m));
+        const { caminho, obrigatorio } = job.payload;
+        const m = emailAviso({
+          appUrl: d.appUrl,
+          nome: n.nome,
+          condominio: n.condominio,
+          titulo: n.titulo,
+          texto: n.corpo,
+          caminho: ehCaminhoAviso(caminho) ? caminho : undefined,
+          obrigatorio: obrigatorio === true,
+        });
+        await enviarMarcado(job, ctx, email.nome, false, () =>
+          email.enviar({ para: n.email, ...m }),
+        );
         return true;
       }),
     }),
@@ -358,7 +383,9 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
             ),
         );
         if (!i) return false;
-        const payload = JSON.stringify({ titulo: n.titulo, corpo: n.corpo, url: '/', tag: n.id });
+        const { caminho } = job.payload;
+        const url = ehCaminhoAviso(caminho) ? caminho : '/';
+        const payload = JSON.stringify({ titulo: n.titulo, corpo: n.corpo, url, tag: n.id });
         let remover = false;
         await enviarMarcado(job, ctx, 'push', false, async () => {
           remover = (await push.enviar(i, payload, n.id.replaceAll('-', ''))) === 'remover';

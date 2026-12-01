@@ -7,7 +7,6 @@ import { criarHandlers, type Canais } from '../src/canais.js';
 import type { MensagemEmail } from '../src/email.js';
 import { ErroEnvio } from '../src/envio.js';
 import { LEASE_MS, pegarJob, processarFila } from '../src/fila.js';
-import { emailNotificacao } from '../src/modelos.js';
 import {
   canaisPermitidos,
   enfileirarNotificacoes,
@@ -437,17 +436,89 @@ describe('WhatsApp', () => {
   });
 });
 
-describe('modelo de e-mail', () => {
-  it('escapa o HTML e mantém o assunto em uma linha', () => {
-    const m = emailNotificacao({
-      para: 'a@k.test',
-      nome: '<img src=x>',
-      titulo: 'Aviso\r\nBcc: b@k.test <b>',
-      corpo: '<script>alert(1)</script>\n"aspas" & \'simples\'',
-      appUrl: 'https://app.test/"x',
+describe('e-mail do aviso (A13)', () => {
+  const corpoMal = '<script>alert(1)</script>\nMotivo: <img src=x onerror=1>';
+
+  it('usa o modelo único: logo, condomínio, botão da tela certa e HTML escapado', async () => {
+    await b.db.update(usuarios).set({ nome: '<b>Júlia</b>' }).where(eq(usuarios.id, ids.julia!));
+    await notificar('julia', {
+      canais: ['email', 'push'],
+      titulo: 'Notificação <i>do</i> condomínio',
+      corpo: 'Há uma notificação do condomínio.',
+      corpoEmail: corpoMal,
+      caminho: '/m/multas',
     });
-    expect(m.html).not.toMatch(/<script|<img|test\/"x/);
-    expect(m.html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;</p><p>&quot;aspas&quot;');
-    expect(m.assunto).toBe('Aviso Bcc: b@k.test <b>');
+    await inscrever('julia', 'cel');
+    await rodar();
+    expect(emails).toHaveLength(1);
+    const m = emails[0]!;
+    expect(m.para).toBe('julia@kondify.test');
+    expect(m.assunto).toMatch(/^Notificação <i>do<\/i> condomínio \| .*Jardim/);
+    expect(m.html).toContain('src="https://app.test/emails/logo-v1.png"');
+    expect(m.html).toContain('href="https://app.test/m/multas"');
+    expect(m.texto).toContain('https://app.test/m/multas');
+    expect(m.html).not.toMatch(/<script|<img src=x|<b>Júlia/);
+    expect(m.html).toContain('&lt;b&gt;Júlia&lt;/b&gt;');
+    expect(m.texto).toContain('Perfil > Notificações');
+    // O push continua curto e neutro, e abre a mesma tela.
+    expect(JSON.parse(pushes[0]!.payload)).toMatchObject({
+      corpo: 'Há uma notificação do condomínio.',
+      url: '/m/multas',
+    });
+    // O payload com o texto sai depois do envio.
+    expect((await jobsDoTipo('notificacao.email'))[0]!.payload).toEqual({});
+    await b.db.update(usuarios).set({ nome: 'Julia' }).where(eq(usuarios.id, ids.julia!));
+  });
+
+  it('job antigo, sem caminho nem obrigatório, continua indo, com o botão do início', async () => {
+    await b.db.insert(jobs).values({
+      tipo: 'notificacao.enviar',
+      condominioId: jardim,
+      chaveUnica: 'antigo:1',
+      payload: { usuarioId: ids.julia, categoria: 'comunicado', titulo: 'Aviso', corpo: 'Texto.' },
+      executarEm: AGORA,
+    });
+    await rodar();
+    expect(emails).toHaveLength(1);
+    expect(emails[0]!.html).toContain('href="https://app.test/inicio"');
+  });
+
+  it('recusa caminho fora da lista ou obrigatório inválido, sem enviar', async () => {
+    for (const extra of [{ caminho: 'https://mal.example/' }, { obrigatorio: 'sim' }])
+      await notificar('julia', extra as Partial<Notificacao>);
+    await rodar();
+    expect(emails).toEqual([]);
+    expect((await jobsDoTipo('notificacao.enviar')).map((j) => j.status)).toEqual([
+      'morto',
+      'morto',
+    ]);
+  });
+
+  it('obrigatório: o e-mail vai com a preferência desligada, sem duplicar; os outros canais respeitam', async () => {
+    await preferir('julia', {
+      categorias: { assembleia: ['whatsapp'] },
+      silencio: { inicio: '23:00', fim: '05:00' },
+    });
+    await b.db.update(usuarios).set({ telefone: '11987654321' }).where(eq(usuarios.id, ids.julia!));
+    await inscrever('julia', 'cel');
+    const convocacao = {
+      categoria: 'assembleia' as const,
+      titulo: 'Convocação de assembleia',
+      corpo: 'Há uma convocação.',
+      caminho: '/m/assembleias' as const,
+      obrigatorio: true,
+    };
+    await notificar('julia', convocacao, jardim, 'conv:1');
+    await notificar('julia', convocacao, jardim, 'conv:1');
+    await rodar();
+    expect(emails).toHaveLength(1);
+    expect(emails[0]!.texto).toContain('mesmo com as notificações desligadas');
+    expect(pushes).toEqual([]);
+    expect(whats).toHaveLength(1);
+
+    // Sem obrigatório, a mesma preferência barra o e-mail.
+    await notificar('julia', { ...convocacao, obrigatorio: false });
+    await rodar();
+    expect(emails).toHaveLength(1);
   });
 });

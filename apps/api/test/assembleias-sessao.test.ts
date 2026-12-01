@@ -137,7 +137,18 @@ describe('convocação e abertura', () => {
     expect(jobs.map((j) => (j.payload as { usuarioId: string }).usuarioId).sort()).toEqual(
       [ID.marta, ID.julia, ID.pedro, ID.lucas].sort(),
     );
-    expect(jobs[0]!.payload).toMatchObject({ categoria: 'assembleia' });
+    // O e-mail da convocação é obrigatório para os proprietários; o inquilino segue as preferências.
+    const inquilinos = await t.noJardim((tx) =>
+      tx
+        .select({ id: schema.membros.usuarioId })
+        .from(schema.membros)
+        .where(eq(schema.membros.subtipo, 'inquilino')),
+    );
+    for (const j of jobs) {
+      const p = j.payload as { usuarioId: string; obrigatorio?: boolean };
+      expect(p).toMatchObject({ categoria: 'assembleia', caminho: '/m/assembleias' });
+      expect(p.obrigatorio).toBe(inquilinos.some((i) => i.id === p.usuarioId) ? undefined : true);
+    }
     const [log] = await t.noJardim((tx) =>
       tx.select().from(schema.auditoria).where(eq(schema.auditoria.acao, 'assembleia.convocada')),
     );

@@ -48,6 +48,7 @@ import { travarCobranca, type Cobranca } from '@kondify/financeiro/financeiroCob
 import { rotuloUnidade } from '@kondify/financeiro/unidades';
 import { diaEmSaoPaulo } from '@kondify/shared';
 import { Endereco } from '@kondify/shared/api';
+import { avisarCobrancas } from './avisosCobranca.js';
 import { gerarRemessa } from './bancosRemessa.js';
 import { ErroJob, type ContextoJob, type HandlersFila, type JobFila } from './fila.js';
 import type { Log } from './log.js';
@@ -450,8 +451,8 @@ async function consultar(b: Boleto): Promise<Informe> {
 }
 
 const aplicar = (d: DepsBancos, b: Boleto, informe: Informe, agora: Date) =>
-  comCondominio(d.db, { condominioId: b.c.condominioId, usuarioId: null }, (tx) =>
-    aplicarInforme(
+  comCondominio(d.db, { condominioId: b.c.condominioId, usuarioId: null }, async (tx) => {
+    const r = await aplicarInforme(
       tx,
       b.conexao,
       { cobranca: { id: b.c.id, certa: true }, numero: b.ref.nossoNumero },
@@ -459,8 +460,10 @@ const aplicar = (d: DepsBancos, b: Boleto, informe: Informe, agora: Date) =>
       null,
       agora,
       d.ambiente,
-    ),
-  );
+    );
+    if (r === 'baixada') await avisarCobrancas(tx, b.c.condominioId, [b.c.id], 'paga', agora);
+    return r;
+  });
 
 async function consultarBoleto(d: DepsBancos, job: JobFila, { agora }: ContextoJob) {
   const b = await abrirBoleto(d, condominioDe(job), idDe(job));
@@ -502,9 +505,15 @@ async function processar(d: DepsBancos, job: JobFila, { agora }: ContextoJob): P
     const b = achada?.certa ? await abrirBoleto(d, condominioId, achada.id) : null;
     if (b) confirmado = { cobrancaId: b.c.id, informe: await consultar(b) };
   }
-  await comCondominio(d.db, noCondominio, (tx) =>
-    processarEvento(tx, conexao, id, agora, d.ambiente, confirmado),
-  );
+  await comCondominio(d.db, noCondominio, async (tx) => {
+    if ((await processarEvento(tx, conexao, id, agora, d.ambiente, confirmado)) !== 'baixada')
+      return;
+    const [ev] = await tx
+      .select({ cobrancaId: eventosBancarios.cobrancaId })
+      .from(eventosBancarios)
+      .where(eq(eventosBancarios.id, id));
+    if (ev?.cobrancaId) await avisarCobrancas(tx, condominioId, [ev.cobrancaId], 'paga', agora);
+  });
 }
 
 /* -------------------------------------------------------------- cancelamento */

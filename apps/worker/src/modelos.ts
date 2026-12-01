@@ -1,13 +1,8 @@
-/** Modelo do e-mail de notificação. Todo texto variável é escapado. */
-
-export function escHtml(t: string): string {
-  return t
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+/**
+ * shortcut: só o alerta de backup (tarefa A14) ainda usa isto; ele vai para
+ * `@kondify/shared/emails/plataforma`. Apagar quando ele migrar. Sem HTML próprio: usa `montarEmail`.
+ */
+import { montarEmail } from '@kondify/shared/emails';
 
 export function emailNotificacao(d: {
   para: string;
@@ -16,22 +11,14 @@ export function emailNotificacao(d: {
   corpo: string;
   appUrl: string;
 }) {
-  const paragrafos = d.corpo
-    .split('\n')
-    .filter((l) => l.trim())
-    .map((l) => `<p>${escHtml(l)}</p>`)
-    .join('');
-  return {
-    para: d.para,
-    assunto: d.titulo.replace(/\s+/g, ' ').trim(),
-    html: `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escHtml(d.titulo)}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#f4f7f6;margin:0;padding:24px;color:#263b3b">
-<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:8px;padding:24px">
-<p style="font-weight:700;font-size:20px;margin:0 0 16px">Kondify</p>
-<p>Olá, ${escHtml(d.nome)}.</p>${paragrafos}
-<p><a href="${escHtml(d.appUrl)}" style="display:inline-block;background:#173f46;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none">Abrir o Kondify</a></p>
-<p style="font-size:12px;color:#516666;margin-top:24px">Você pode mudar os avisos que recebe na sua conta do Kondify.</p>
-</div></body></html>`,
-    texto: `Olá, ${d.nome}.\n\n${d.corpo}\n\nAbrir o Kondify: ${d.appUrl}\n\nVocê pode mudar os avisos que recebe na sua conta do Kondify.`,
-  };
+  const m = montarEmail({
+    appUrl: d.appUrl,
+    assunto: d.titulo,
+    resumo: d.titulo,
+    titulo: d.titulo,
+    nome: d.nome,
+    blocos: [{ tipo: 'texto', texto: d.corpo }],
+    botao: { rotulo: 'Abrir o Kondify', url: `${new URL(d.appUrl).origin}/inicio` },
+  });
+  return { para: d.para, ...m };
 }

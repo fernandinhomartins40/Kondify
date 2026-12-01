@@ -129,6 +129,10 @@ const cancelarAvisos = (tx: Transacao, id: string) =>
 /** O aviso não leva o título: até a hora do envio, a pessoa pode ter saído do público. */
 async function avisarPublico(ctx: Quem, c: Comunicado) {
   const ids = await membrosAtivos(ctx.tx, destinatarios(c));
+  // Só o morador tem a tela /m/comunicados; os outros papéis abrem o início.
+  const moradores = new Set(
+    await membrosAtivos(ctx.tx, and(destinatarios(c), eq(membros.papel, 'morador'))),
+  );
   await enfileirarNotificacao(
     ctx.tx,
     ids
@@ -140,6 +144,7 @@ async function avisarPublico(ctx: Quem, c: Comunicado) {
         categoria: 'comunicado' as const,
         titulo: 'Novo comunicado do condomínio',
         corpo: 'Abra o Kondify para ler.',
+        caminho: moradores.has(usuarioId) ? ('/m/comunicados' as const) : ('/inicio' as const),
       })),
     c.publicadoEm!,
   );

@@ -201,6 +201,7 @@ export async function executarRegua(db: BancoDados, log: Log, agora: Date): Prom
         corpoEmail: textoRegua(a.condominio, a.itens, hoje, a.config),
         canais: a.canais,
         validoAteDia: hoje,
+        caminho: '/m/cobrancas' as const,
       },
     })),
     agora,

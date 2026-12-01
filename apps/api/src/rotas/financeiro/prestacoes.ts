@@ -10,6 +10,7 @@ import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { montarBalancete, type Balancete } from '../../servicos/financeiroBalancete.js';
 import { travarFinanceiro } from '../../servicos/financeiroBase.js';
+import { avisarPrestacao } from '../../servicos/avisosFinanceiro.js';
 import { criarDocumentoPdf, gerarPdf, type LinhaPdf } from '../../servicos/financeiroPdf.js';
 import { depoisDe, paginar, registrar, type Quem } from './comum.js';
 
@@ -222,7 +223,9 @@ export const handlersPrestacoes: Handlers = {
   },
 
   async prestacaoEnviar(ctx) {
-    return mudar(ctx, ctx.params.id, 'rascunho', 'enviada');
+    const p = await mudar(ctx, ctx.params.id, 'rascunho', 'enviada');
+    await avisarPrestacao(ctx, p, 'enviada');
+    return p;
   },
 
   async prestacaoAprovar(ctx) {
@@ -240,6 +243,7 @@ export const handlersPrestacoes: Handlers = {
       publicadaEm: ctx.agora,
     }));
     if (p.documentoId) await mudarVisibilidade(ctx.tx, p.documentoId, 'publica');
+    await avisarPrestacao(ctx, p, 'publicada');
     return p;
   },
 };

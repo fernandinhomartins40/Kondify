@@ -27,6 +27,7 @@ import {
   travarCobranca,
   type Detalhe,
 } from '../../servicos/financeiroCobrancas.js';
+import { avisarCobrancasEmitidas, avisarPagamento } from '../../servicos/avisosFinanceiro.js';
 import { exigirUnidade } from '../../servicos/unidades.js';
 import { depoisDe, registrar, type Quem } from './comum.js';
 
@@ -160,6 +161,7 @@ export const handlersCobrancas: Handlers = {
       ctx.deps.config.ambiente,
       autor(ctx),
     );
+    await avisarCobrancasEmitidas(ctx, emitidas);
     return respostaLote(ctx, competencia, emitidas);
   },
 
@@ -287,6 +289,7 @@ export const handlersCobrancas: Handlers = {
       },
       ctx.agora,
     );
+    if (resultado === 'baixada') await avisarPagamento(ctx, ctx.params.id, pagamento);
     await registrar(ctx, 'cobranca.baixa_manual', 'cobranca', ctx.params.id, null, {
       ...ctx.corpo,
       resultado,

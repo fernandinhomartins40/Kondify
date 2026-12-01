@@ -13,6 +13,7 @@ import {
   STATUS_ABERTOS,
 } from '@kondify/financeiro/financeiroCobrancas';
 import { diaEmSaoPaulo } from '@kondify/shared';
+import { avisarCobrancas } from './avisosCobranca.js';
 import { paraCadaCondominio } from './jobs/condominios.js';
 import type { Log } from './log.js';
 
@@ -36,7 +37,28 @@ export function gerarCobrancas(
     if (quebrados.length)
       log.info({ condominioId, acordos: quebrados.length }, 'acordos quebrados por atraso');
     try {
-      const r = await rodar((tx) => gerarCobrancasMensais(tx, condominioId, agora, ambiente));
+      const r = await rodar(async (tx) => {
+        const r = await gerarCobrancasMensais(tx, condominioId, agora, ambiente);
+        if (r?.emitidas) {
+          const emitidas = await tx
+            .select({ id: schema.cobrancas.id })
+            .from(schema.cobrancas)
+            .where(
+              and(
+                eq(schema.cobrancas.competencia, r.competencia),
+                eq(schema.cobrancas.emitidaEm, agora),
+              ),
+            );
+          await avisarCobrancas(
+            tx,
+            condominioId,
+            emitidas.map((c) => c.id),
+            'emitida',
+            agora,
+          );
+        }
+        return r;
+      });
       if (r) log.info({ condominioId, ...r }, 'cobranças do mês geradas');
     } catch (e) {
       // Falta configurar algo (taxa, frações): quem resolve é o síndico, e não é falha do job.
