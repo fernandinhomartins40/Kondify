@@ -21,7 +21,7 @@ ENV_FILE="${ENV_FILE:-/root/kondify/deploy/.env}"
 NOME_WEBHOOK='Kondify - assinatura do SaaS'
 # E-mail de aviso do Asaas quando a fila do webhook é interrompida (ASAAS_WEBHOOK_EMAIL no .env).
 EMAIL_WEBHOOK=''
-# Os mesmos de EVENTOS_ASAAS em apps/api/src/servicos/saas.ts (um teste confere).
+# Os mesmos de EVENTOS_ASAAS em packages/shared/src/api/saas.ts (um teste confere).
 EVENTOS=(
   PAYMENT_CREATED PAYMENT_UPDATED PAYMENT_CONFIRMED PAYMENT_RECEIVED PAYMENT_OVERDUE
   PAYMENT_DELETED PAYMENT_RESTORED PAYMENT_REFUNDED PAYMENT_REFUND_IN_PROGRESS

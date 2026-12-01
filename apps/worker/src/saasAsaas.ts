@@ -3,6 +3,11 @@
  * 30/11/2026 (API v3, cabeçalho `access_token`):
  *   GET e POST /customers · GET e POST /subscriptions · GET e DELETE /subscriptions/{id}
  *   GET /payments · GET /payments/{id} · GET /payments/{id}/pixQrCode
+ * Conferidos em 01/12/2026 para o /super (A14), páginas de referência em docs.asaas.com:
+ *   PUT /subscriptions/{id} (billingType, nextDueDate, updatePendingPayments; SEM `value`)
+ *   PUT /payments/{id} (billingType, value e dueDate obrigatórios) · DELETE /payments/{id}
+ *   POST /payments/{id}/receiveInCash (paymentDate, value, notifyCustomer)
+ *   POST /payments/{id}/refund (value, description; só Pix e cartão) · GET /webhooks
  *
  * Só os dois endereços oficiais, sem seguir redirecionamento: a chave nunca vai para outro host.
  * Nenhuma mensagem de erro leva o corpo da resposta, que pode ter dados pessoais.
@@ -138,7 +143,7 @@ export function criarClienteAsaas(c: {
   const f = c.fetch ?? fetch;
 
   async function chamar(
-    metodo: 'GET' | 'POST' | 'DELETE',
+    metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
     recurso: string,
     sufixo = '',
     corpo?: Objeto,
@@ -188,6 +193,75 @@ export function criarClienteAsaas(c: {
   }
 
   return {
+    /** Ambiente pela URL oficial: a chave define a URL no deploy (D48). */
+    ambiente: (base === BASES_ASAAS[0] ? 'producao' : 'sandbox') as 'producao' | 'sandbox',
+    /** Só leitura: confirma que a chave vale (um cliente, no máximo). */
+    async testar(): Promise<void> {
+      await chamar('GET', '/customers', '?limit=1');
+    },
+    async listarWebhooks(): Promise<
+      {
+        url: string | null;
+        ativo: boolean;
+        interrompido: boolean;
+        eventos: string[];
+        temToken: boolean;
+      }[]
+    > {
+      return (await listar('/webhooks', {})).map((o) => ({
+        url: texto(o.url),
+        ativo: o.enabled === true,
+        interrompido: o.interrupted === true,
+        eventos: Array.isArray(o.events)
+          ? o.events.filter((e): e is string => typeof e === 'string')
+          : [],
+        temToken: o.hasAuthToken === true,
+      }));
+    },
+    /** Forma e próximo vencimento; as cobranças pendentes acompanham. O valor NÃO muda aqui. */
+    async atualizarAssinatura(
+      id: string,
+      d: { forma?: 'pix' | 'boleto' | null; proximoVencimento?: Dia | null },
+    ): Promise<AssinaturaAsaas> {
+      const r = await chamar('PUT', '/subscriptions', `/${id}`, {
+        ...(d.forma && { billingType: d.forma === 'pix' ? 'PIX' : 'BOLETO' }),
+        ...(d.proximoVencimento && { nextDueDate: d.proximoVencimento }),
+        updatePendingPayments: true,
+      });
+      return lerAssinatura(r, '/subscriptions');
+    },
+    async atualizarCobranca(
+      id: string,
+      d: { forma: 'pix' | 'boleto'; valorCentavos: number; vencimento: Dia },
+    ): Promise<CobrancaAsaas> {
+      const r = await chamar('PUT', '/payments', `/${id}`, {
+        billingType: d.forma === 'pix' ? 'PIX' : 'BOLETO',
+        value: centavosParaReais(d.valorCentavos),
+        dueDate: d.vencimento,
+      });
+      return lerCobranca(r, '/payments');
+    },
+    /** Já removida (404) não é erro. */
+    async removerCobranca(id: string): Promise<void> {
+      try {
+        await chamar('DELETE', '/payments', `/${id}`);
+      } catch (e) {
+        if (!(e instanceof ErroAsaas) || e.status !== 404) throw e;
+      }
+    },
+    async receberEmDinheiro(id: string, d: { dia: Dia; valorCentavos: number }): Promise<void> {
+      await chamar('POST', '/payments', `/${id}/receiveInCash`, {
+        paymentDate: d.dia,
+        value: centavosParaReais(d.valorCentavos),
+        notifyCustomer: false,
+      });
+    },
+    /** Estorno integral (sem `value`). */
+    async estornar(id: string): Promise<void> {
+      await chamar('POST', '/payments', `/${id}/refund`, {
+        description: 'Estorno da assinatura do Kondify',
+      });
+    },
     /** Primeiro cliente não removido com esta referência. */
     async buscarCliente(referencia: string): Promise<string | null> {
       const itens = await listar('/customers', { externalReference: referencia });

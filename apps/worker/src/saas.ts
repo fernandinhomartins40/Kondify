@@ -10,7 +10,9 @@ import { and, asc, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { comPlataforma, schema, type BancoDados, type Transacao } from '@kondify/db';
 import { auditar } from '@kondify/financeiro/auditoria';
 import { diaEmSaoPaulo, diasEntre, somarDias, type Dia } from '@kondify/shared';
+import { emailsSindico } from '@kondify/shared/emails';
 import { ErroEnvio } from './envio.js';
+import { alertarSuperadmins, avisarSindicos } from './plataformaEmail.js';
 import {
   ErroJob,
   type ContextoJob,
@@ -19,6 +21,7 @@ import {
   type JobFila,
 } from './fila.js';
 import type { Log } from './log.js';
+import { criarHandlersPainel } from './saasPainel.js';
 import {
   ErroAsaas,
   type AssinaturaAsaas,
@@ -26,7 +29,15 @@ import {
   type CobrancaAsaas,
 } from './saasAsaas.js';
 
-const { assinaturasSaas, condominios, faturasSaas, jobs, usuarios, webhookAsaasEventos } = schema;
+const {
+  assinaturasSaas,
+  condominios,
+  estadoPlataforma,
+  faturasSaas,
+  jobs,
+  usuarios,
+  webhookAsaasEventos,
+} = schema;
 
 /** Prazo para pagar a primeira fatura. */
 const DIAS_PRIMEIRO_VENCIMENTO = 3;
@@ -41,9 +52,65 @@ const pior = (a: string, b: string) => (GRAVIDADE.indexOf(a) > GRAVIDADE.indexOf
 
 export const referenciaDe = (condominioId: string) => `kondify:${condominioId}`;
 
-interface Deps {
+export interface DepsSaas {
   db: BancoDados;
   asaas: ClienteAsaas;
+  /** Endereço do site, para os e-mails (A14). */
+  appUrl?: string;
+}
+const SITE = 'https://www.kondify.com.br';
+
+const LIMITA = ['inadimplente', 'suspensa', 'cancelada'];
+
+/** E-mails da mudança de situação (A14), na mesma transação. */
+async function avisarSituacao(
+  tx: Transacao,
+  appUrl: string,
+  condominioId: string,
+  de: string,
+  para: string,
+  agora: Date,
+): Promise<void> {
+  const montar =
+    para === 'suspensa'
+      ? emailsSindico.suspenso
+      : para === 'inadimplente'
+        ? emailsSindico.acessoLimitado
+        : para === 'cancelada'
+          ? emailsSindico.assinaturaCancelada
+          : LIMITA.includes(de)
+            ? emailsSindico.restabelecido
+            : null;
+  if (montar)
+    await avisarSindicos(
+      tx,
+      appUrl,
+      {
+        condominioId,
+        tipo: `situacao_${para}`,
+        chave: `situacao:${condominioId}:${para}:${agora.getTime()}`,
+        montar,
+      },
+      agora,
+    );
+  if (para === 'cancelada' || para === 'inadimplente') {
+    const [c] = await tx
+      .select({ nome: condominios.nomeFantasia })
+      .from(condominios)
+      .where(eq(condominios.id, condominioId));
+    await alertarSuperadmins(
+      tx,
+      appUrl,
+      {
+        categoria: para === 'cancelada' ? 'cancelamento' : 'inadimplencia',
+        chave: condominioId,
+        titulo: para === 'cancelada' ? 'Assinatura cancelada' : 'Cliente inadimplente',
+        texto: `${c?.nome ?? 'Um cliente'}: a assinatura passou para "${para}".`,
+        caminho: `/super/clientes/${condominioId}`,
+      },
+      agora,
+    );
+  }
 }
 
 /** Situação pelo atraso: até 15 dias, `ativa`; até 45, `inadimplente`; depois, `suspensa`. */
@@ -56,7 +123,7 @@ export function situacaoPorAtraso(vencimento: Dia, hoje: Dia) {
       : 'ativa';
 }
 
-const STATUS_FATURA: Record<string, 'pendente' | 'vencida' | 'paga' | 'estornada'> = {
+export const STATUS_FATURA: Record<string, 'pendente' | 'vencida' | 'paga' | 'estornada'> = {
   PENDING: 'pendente',
   AWAITING_RISK_ANALYSIS: 'pendente',
   OVERDUE: 'vencida',
@@ -79,6 +146,7 @@ async function mudarSituacao(
   de: string,
   para: string,
   agora: Date,
+  appUrl = SITE,
 ): Promise<boolean> {
   const [mudou] = await tx
     .update(condominios)
@@ -103,6 +171,7 @@ async function mudarSituacao(
     },
     agora,
   );
+  await avisarSituacao(tx, appUrl, condominioId, de, para, agora);
   return true;
 }
 
@@ -138,7 +207,7 @@ function condominioDo(job: JobFila): string {
 
 /* -------------------------------------------------------------- contratação */
 
-async function contratar(d: Deps, job: JobFila, ctx: ContextoJob): Promise<void> {
+async function contratar(d: DepsSaas, job: JobFila, ctx: ContextoJob): Promise<void> {
   const condominioId = condominioDo(job);
   const { forma, valorCentavos, usuarioId } = job.payload;
   if (
@@ -236,6 +305,7 @@ async function contratar(d: Deps, job: JobFila, ctx: ContextoJob): Promise<void>
       .update(assinaturasSaas)
       .set({
         asaasAssinaturaId: id,
+        asaasAmbiente: d.asaas.ambiente,
         formaPagamento,
         valorCentavos,
         proximoVencimento: vencimento,
@@ -243,7 +313,25 @@ async function contratar(d: Deps, job: JobFila, ctx: ContextoJob): Promise<void>
       })
       .where(eq(assinaturasSaas.id, lido.a.id));
     // Quem já estava bloqueado só volta depois que o Asaas confirmar um pagamento.
-    if (status === 'piloto') await mudarSituacao(tx, condominioId, status, 'ativa', ctx.agora);
+    if (status === 'piloto')
+      await mudarSituacao(tx, condominioId, status, 'ativa', ctx.agora, d.appUrl);
+    await avisarSindicos(
+      tx,
+      d.appUrl ?? SITE,
+      {
+        condominioId,
+        tipo: 'assinatura_criada',
+        chave: `assinatura_criada:${id}`,
+        montar: (b) =>
+          emailsSindico.assinaturaCriada({
+            ...b,
+            valorCentavos,
+            forma: formaPagamento!,
+            vencimento: vencimento!,
+          }),
+      },
+      ctx.agora,
+    );
     await auditar(
       tx,
       {
@@ -302,7 +390,7 @@ async function enfileirarSincronizacao(tx: Transacao, ids: string[], agora: Date
 const versao = sql<string>`${assinaturasSaas}.xmin::text`;
 
 /** Lê tudo no Asaas e só depois grava, numa transação só. */
-async function sincronizar(d: Deps, condominioId: string, agora: Date): Promise<void> {
+async function sincronizar(d: DepsSaas, condominioId: string, agora: Date): Promise<void> {
   const inicio = await comPlataforma(d.db, async (tx) => {
     const [linha] = await tx
       .select({ a: assinaturasSaas, versao })
@@ -315,6 +403,12 @@ async function sincronizar(d: Deps, condominioId: string, agora: Date): Promise<
   });
   if (!inicio) return;
   const { a, assinaturaId, faturas } = inicio;
+  // Vínculo de outro ambiente: os ids não existem neste. Nada é consultado nem mudado.
+  if (a.asaasAmbiente && a.asaasAmbiente !== d.asaas.ambiente)
+    throw new ErroJob(
+      `assinatura criada no ambiente ${a.asaasAmbiente}, mas o Asaas configurado é ${d.asaas.ambiente}`,
+      { definitivo: true },
+    );
 
   const remota = await d.asaas.obterAssinatura(assinaturaId);
   if (remota.id !== assinaturaId || remota.referencia !== referenciaDe(condominioId))
@@ -344,6 +438,7 @@ async function sincronizar(d: Deps, condominioId: string, agora: Date): Promise<
       cobrancas,
       pix,
       agora,
+      { appUrl: d.appUrl ?? SITE, ambiente: d.asaas.ambiente },
     ),
   );
   // Vai para o dead-letter, visível no /super. A fatura divergente não libera o acesso.
@@ -360,8 +455,26 @@ async function gravarFaturas(
   cobrancas: Map<string, CobrancaAsaas | null>,
   pix: Map<string, string>,
   agora: Date,
+  opcoes: { appUrl: string; ambiente: string } = { appUrl: SITE, ambiente: '' },
 ): Promise<number> {
   const { condominioId } = a;
+  const { appUrl } = opcoes;
+  const avisar = (
+    tipo: string,
+    f: { id: string; valorCentavos: number; vencimento: string },
+    montar: typeof emailsSindico.faturaDisponivel,
+  ) =>
+    avisarSindicos(
+      tx,
+      appUrl,
+      {
+        condominioId,
+        tipo,
+        chave: `${tipo}:${f.id}`,
+        montar: (b) => montar({ ...b, valorCentavos: f.valorCentavos, vencimento: f.vencimento }),
+      },
+      agora,
+    );
   const status = await lerSituacao(tx, condominioId);
   const [atual] = await tx
     .select({ versao })
@@ -407,6 +520,30 @@ async function gravarFaturas(
     if (novo !== local?.status) {
       if (novo === 'paga') pagou = true;
       if (novo === 'estornada') estornou = true;
+      const f = { id: cobrancaId, valorCentavos: esperado, vencimento: c.vencimento };
+      // Um e-mail por cobrança e situação (chave única): repetir a consulta não reenvia.
+      if (novo === 'pendente' && !local)
+        await avisar('fatura_disponivel', f, emailsSindico.faturaDisponivel);
+      if (novo === 'vencida')
+        await avisar('fatura_vencida', f, (b) =>
+          emailsSindico.faturaVencida({ ...b, toleranciaDias: DIAS_INADIMPLENTE }),
+        );
+      if (novo === 'paga') {
+        await avisar('pagamento_confirmado', f, emailsSindico.pagamentoConfirmado);
+        await alertarSuperadmins(
+          tx,
+          appUrl,
+          {
+            categoria: 'pagamento_confirmado',
+            chave: 'pagamentos',
+            titulo: 'Pagamento confirmado',
+            texto: 'Há pagamentos de assinatura confirmados hoje. Veja em Pagamentos.',
+            caminho: '/super/pagamentos?status=paga',
+          },
+          agora,
+        );
+      }
+      if (novo === 'estornada') await avisar('estorno', f, emailsSindico.estorno);
     }
     const dados = {
       vencimento: c.vencimento,
@@ -433,7 +570,8 @@ async function gravarFaturas(
 
   if (remota.removida) {
     await desvincular(tx, a.id, agora);
-    if (status !== 'cancelada') await mudarSituacao(tx, condominioId, status, 'cancelada', agora);
+    if (status !== 'cancelada')
+      await mudarSituacao(tx, condominioId, status, 'cancelada', agora, appUrl);
     return divergentes;
   }
 
@@ -446,7 +584,13 @@ async function gravarFaturas(
     aberta?.vencimento ?? (divergentes ? null : remota.proximoVencimento) ?? a.proximoVencimento;
   await tx
     .update(assinaturasSaas)
-    .set({ proximoVencimento: proximo, atualizadoEm: agora })
+    .set({
+      proximoVencimento: proximo,
+      formaPagamento: remota.forma ?? a.formaPagamento,
+      // Vínculo anterior à A14: registra o ambiente em que ele existe.
+      ...(!a.asaasAmbiente && opcoes.ambiente && { asaasAmbiente: opcoes.ambiente }),
+      atualizadoEm: agora,
+    })
     .where(eq(assinaturasSaas.id, a.id));
   if (status === 'piloto' || cancelando || !proximo || !(pagou || estornou)) return divergentes;
 
@@ -469,7 +613,7 @@ async function gravarFaturas(
       : pagou
         ? porAtraso
         : pior(status, porAtraso);
-  if (para !== status) await mudarSituacao(tx, condominioId, status, para, agora);
+  if (para !== status) await mudarSituacao(tx, condominioId, status, para, agora, appUrl);
   return divergentes;
 }
 
@@ -482,7 +626,7 @@ const desvincular = (tx: Transacao, id: string, agora: Date) =>
     .where(eq(assinaturasSaas.id, id));
 
 async function cancelar(
-  d: Deps,
+  d: DepsSaas,
   job: JobFila,
   ctx: ContextoJob,
 ): Promise<{ adiarPara: Date } | void> {
@@ -576,7 +720,7 @@ async function cancelar(
  * Assinatura que ainda não está vinculada aqui: a referência, lida no Asaas, diz se é nossa. O
  * evento pode chegar antes de a contratação gravar o id.
  */
-async function conferirDesconhecida(d: Deps, id: string): Promise<'alheia' | 'esperar'> {
+async function conferirDesconhecida(d: DepsSaas, id: string): Promise<'alheia' | 'esperar'> {
   let remota: AssinaturaAsaas;
   try {
     remota = await d.asaas.obterAssinatura(id);
@@ -604,7 +748,7 @@ async function conferirDesconhecida(d: Deps, id: string): Promise<'alheia' | 'es
 }
 
 async function processarEvento(
-  d: Deps,
+  d: DepsSaas,
   job: JobFila,
   ctx: ContextoJob,
 ): Promise<{ adiarPara: Date } | void> {
@@ -637,11 +781,34 @@ async function processarEvento(
   );
 }
 
+/** Último contato com sucesso e ambiente em uso: o painel mostra e o /super compara (A14). */
+export async function registrarContato(
+  d: DepsSaas,
+  agora: Date,
+  extra: Record<string, unknown> = {},
+) {
+  const valor = { ambiente: d.asaas.ambiente, ultimoContatoEm: agora.toISOString(), ...extra };
+  await comPlataforma(d.db, (tx) =>
+    tx
+      .insert(estadoPlataforma)
+      .values({ chave: 'asaas', valor, atualizadoEm: agora })
+      .onConflictDoUpdate({
+        target: estadoPlataforma.chave,
+        set: {
+          valor: sql`${estadoPlataforma.valor} || ${JSON.stringify(valor)}::jsonb`,
+          atualizadoEm: agora,
+        },
+      }),
+  );
+}
+
 /** Falha do Asaas vira erro do job: a definitiva não se repete. */
-function comErroDoAsaas(fn: HandlerJob): HandlerJob {
+function comErroDoAsaas(d: DepsSaas, fn: HandlerJob): HandlerJob {
   return async (job, ctx) => {
     try {
-      return await fn(job, ctx);
+      const r = await fn(job, ctx);
+      await registrarContato(d, ctx.agora);
+      return r;
     } catch (e) {
       if (!(e instanceof ErroEnvio)) throw e;
       throw new ErroJob(e.message, { definitivo: !e.temporaria });
@@ -649,12 +816,15 @@ function comErroDoAsaas(fn: HandlerJob): HandlerJob {
   };
 }
 
-export function criarHandlersSaas(d: Deps): HandlersFila {
+export function criarHandlersSaas(d: DepsSaas): HandlersFila {
   return {
-    'saas.contratar': comErroDoAsaas((job, ctx) => contratar(d, job, ctx)),
-    'saas.cancelar': comErroDoAsaas((job, ctx) => cancelar(d, job, ctx)),
-    'saas.sincronizar': comErroDoAsaas((job, ctx) => sincronizar(d, condominioDo(job), ctx.agora)),
-    'saas.evento': comErroDoAsaas((job, ctx) => processarEvento(d, job, ctx)),
+    'saas.contratar': comErroDoAsaas(d, (job, ctx) => contratar(d, job, ctx)),
+    'saas.cancelar': comErroDoAsaas(d, (job, ctx) => cancelar(d, job, ctx)),
+    'saas.sincronizar': comErroDoAsaas(d, (job, ctx) =>
+      sincronizar(d, condominioDo(job), ctx.agora),
+    ),
+    'saas.evento': comErroDoAsaas(d, (job, ctx) => processarEvento(d, job, ctx)),
+    ...criarHandlersPainel(d, comErroDoAsaas),
   };
 }
 
@@ -669,6 +839,7 @@ export async function atualizarAssinaturas(
   log: Log,
   agora: Date,
   temAsaas: boolean,
+  appUrl = SITE,
 ): Promise<boolean> {
   const hoje = diaEmSaoPaulo(agora);
   const linhas = await comPlataforma(db, (tx) =>
@@ -693,7 +864,9 @@ export async function atualizarAssinaturas(
     const para = situacaoPorAtraso(limite, hoje);
     // Só piora: quem melhora a situação é um pagamento conferido.
     if (para === 'ativa' || para === l.status) continue;
-    if (await comPlataforma(db, (tx) => mudarSituacao(tx, l.id, l.status, para, agora))) mudancas++;
+    // Só a situação da assinatura: a decisão manual (acesso_manual) nunca é tocada aqui.
+    if (await comPlataforma(db, (tx) => mudarSituacao(tx, l.id, l.status, para, agora, appUrl)))
+      mudancas++;
   }
   if (temAsaas)
     await comPlataforma(db, async (tx) => {

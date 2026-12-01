@@ -96,7 +96,7 @@ export function definirJobs(deps: DepsJobs): Job[] {
     },
     'gerar-cobrancas': () => gerarCobrancas(db, log, agora(), ambiente),
     'consultar-cobrancas': () => consultarCobrancas(db, log, agora(), ambiente),
-    'assinaturas-saas': () => atualizarAssinaturas(db, log, agora(), !!canais.asaas),
+    'assinaturas-saas': () => atualizarAssinaturas(db, log, agora(), !!canais.asaas, canais.appUrl),
     'regua-cobranca': () => executarRegua(db, log, agora()),
     'alertas-manutencao': () => alertarManutencao(db, log, agora()),
     'encerrar-assembleias': () => encerrarItensVencidos(db, log, agora()),

@@ -25,6 +25,28 @@ import {
 } from './comum.js';
 import { Endereco, ZTipoCondominio } from './condominio.js';
 
+/**
+ * Eventos assinados no Asaas (deploy/asaas-webhook.sh tem a mesma lista, conferida
+ * por teste no apps/api).
+ * Cobranças e assinaturas, conferidas em docs.asaas.com em 30/11/2026.
+ */
+export const EVENTOS_ASAAS = [
+  'PAYMENT_CREATED',
+  'PAYMENT_UPDATED',
+  'PAYMENT_CONFIRMED',
+  'PAYMENT_RECEIVED',
+  'PAYMENT_OVERDUE',
+  'PAYMENT_DELETED',
+  'PAYMENT_RESTORED',
+  'PAYMENT_REFUNDED',
+  'PAYMENT_REFUND_IN_PROGRESS',
+  'PAYMENT_RECEIVED_IN_CASH_UNDONE',
+  'PAYMENT_CHARGEBACK_REQUESTED',
+  'SUBSCRIPTION_UPDATED',
+  'SUBSCRIPTION_INACTIVATED',
+  'SUBSCRIPTION_DELETED',
+];
+
 export const PlanoResposta = z.object({
   status: z.enum(STATUS_ASSINATURA_SAAS),
   precoBaseCentavos: Centavos,

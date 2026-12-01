@@ -19,26 +19,8 @@ const { assinaturasSaas, condominios, jobs, unidades } = schema;
 type Plano = SaidaHandler<'assinaturaPlano'>;
 type Forma = NonNullable<Plano['formaPagamento']>;
 
-/**
- * Eventos assinados no Asaas (deploy/asaas-webhook.sh tem a mesma lista, conferida por teste).
- * Cobranças e assinaturas, conferidas em docs.asaas.com em 30/11/2026.
- */
-export const EVENTOS_ASAAS = [
-  'PAYMENT_CREATED',
-  'PAYMENT_UPDATED',
-  'PAYMENT_CONFIRMED',
-  'PAYMENT_RECEIVED',
-  'PAYMENT_OVERDUE',
-  'PAYMENT_DELETED',
-  'PAYMENT_RESTORED',
-  'PAYMENT_REFUNDED',
-  'PAYMENT_REFUND_IN_PROGRESS',
-  'PAYMENT_RECEIVED_IN_CASH_UNDONE',
-  'PAYMENT_CHARGEBACK_REQUESTED',
-  'SUBSCRIPTION_UPDATED',
-  'SUBSCRIPTION_INACTIVATED',
-  'SUBSCRIPTION_DELETED',
-];
+/** Eventos assinados no Asaas: a lista mora em @kondify/shared/api (o worker também usa). */
+export { EVENTOS_ASAAS } from '@kondify/shared/api';
 
 /** Jobs do SaaS, um por (tipo, id). O payload não tem dado pessoal. */
 export async function enfileirarSaas(
