@@ -56,7 +56,7 @@ const doJardim = { params: { id: ID.jardim } };
 const situar = (status: string) =>
   chamar('superStatus', { ...doJardim, corpo: { status, motivo: 'Teste' } });
 const pilotar = (pilotoAte: string | null) =>
-  chamar('superPiloto', { ...doJardim, corpo: { pilotoAte } });
+  chamar('superPiloto', { ...doJardim, corpo: { pilotoAte, motivo: 'Teste' } });
 const novoJob = (dados: Partial<typeof jobs.$inferInsert> & { tipo: string }) =>
   db((tx) =>
     tx
@@ -74,7 +74,9 @@ describe('acesso', () => {
     const rotas = listarRotas().filter((r) => r.caminho.startsWith('/super'));
     expect(rotas.length).toBeGreaterThanOrEqual(10);
     for (const r of rotas) {
-      const c = r.params ? doJardim : {};
+      const c = r.params
+        ? { params: { id: ID.jardim, precoId: UUID_X, modelo: 'boas_vindas' } }
+        : {};
       expect((await chamar(r.nome, { ...c, cookie: carlos })).statusCode, r.nome).toBe(403);
     }
     const semReautenticar = await sessaoDe(amb, ID.super, { doisFatores: true });

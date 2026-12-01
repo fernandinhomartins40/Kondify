@@ -70,6 +70,24 @@ Para repetir só o webhook: `bash /root/kondify/deploy/asaas-webhook.sh`.
 
 Não troque de sandbox para produção (ou o contrário) com assinaturas já criadas: os códigos delas só existem no ambiente de origem.
 
+### 1.6.1 Primeiro superadmin (o dono)
+O repositório é público: nenhum e-mail fica no código. Primeiro crie a conta pelo site (**Criar conta**), abra o link do e-mail e crie a senha (isso confirma o e-mail). Depois, na VPS:
+
+```bash
+cd /root/kondify/deploy
+docker compose --profile ferramentas run --rm migrate \
+  node node_modules/@kondify/db/dist/cli/superadmin.js promover seu-email@exemplo.com.br
+# Conferir:
+docker compose --profile ferramentas run --rm migrate \
+  node node_modules/@kondify/db/dist/cli/superadmin.js listar
+```
+
+- Exige conta ativa, com senha e com o e-mail confirmado. Nunca cria conta nem senha.
+- Repetir não muda nada. A promoção fica na auditoria (`super.superadmin_promovido`) e encerra as sessões abertas da conta.
+- Entre de novo no site e ative o 2FA em **Minha conta**: o painel `/super` só abre com ele.
+- Os outros superadmins são adicionados e removidos pelo painel (**Administradores**, com reautenticação). O último nunca pode ser removido.
+- O comando usa só o que existe na imagem da API (`dist` e dependências de produção) e o `DATABASE_URL_MIGRACAO` do `postgres.env`.
+
 ### 1.7 Apps (Android e iOS)
 Ver `docs/APP-MOBILE.md`: secrets `ANDROID_*` (keystore **nova** para este app) e `APPSTORE_*`/`APPLE_TEAM_ID` (pode ser a mesma chave de API e o mesmo time do Fuse Aprova); workflows "App Android" e "App iOS" manuais.
 

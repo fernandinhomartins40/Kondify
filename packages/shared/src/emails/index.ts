@@ -219,3 +219,6 @@ ${c.nota ? paragrafo(c.nota, `font-size:14px;color:${COR.textoSuave};`) : ''}
 
   return { assunto, html, texto };
 }
+
+/* E-mails da plataforma (A14). */
+export * from './plataforma.js';

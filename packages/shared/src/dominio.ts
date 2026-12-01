@@ -3,6 +3,7 @@
  * (`packages/db`) e `z.enum` nos contratos (`packages/shared/src/api`).
  * Mudou aqui? Gere uma migração nova (`pnpm db:generate`).
  */
+import { diasEntre } from './datas.js';
 
 /* ------------------------------------------------------------ plataforma */
 export const PAPEIS_PLATAFORMA = ['usuario', 'superadmin'] as const;
@@ -246,6 +247,54 @@ export const STATUS_FATURA_SAAS = [
   'estornada',
 ] as const;
 export const FORMAS_PAGAMENTO_SAAS = ['pix', 'boleto'] as const;
+/** Decisão manual do superadmin sobre o acesso de um condomínio (A14). */
+export const ACESSOS_MANUAIS = ['liberado', 'bloqueado'] as const;
+export type AcessoManual = (typeof ACESSOS_MANUAIS)[number];
+export const AMBIENTES_ASAAS = ['producao', 'sandbox'] as const;
+export type AmbienteAsaas = (typeof AMBIENTES_ASAAS)[number];
+export const STATUS_EMAIL_PLATAFORMA = ['pendente', 'enviado', 'falhou'] as const;
+/** Tolerância depois do vencimento: o PRD §3 e §15 fixam 15 dias como máximo. */
+export const TOLERANCIA_MAXIMA_DIAS = 15;
+export const DIAS_TESTE_MAXIMO = 180;
+
+/**
+ * Regra ÚNICA de acesso do condomínio (guarda da API, worker e painel). Precedência:
+ * 1. bloqueio manual vence tudo;
+ * 2. liberação manual vigente (até o dia `acessoManualAte`, inclusive, ou sem prazo) vence a
+ *    situação da assinatura e a falta de pagamento;
+ * 3. `inadimplente`, `suspensa` e `cancelada` limitam;
+ * 4. `piloto` vale até `pilotoAte` e `ativa` até `proximoVencimento`, mais a tolerância.
+ * "Limitado" só tira as mutações (402): leitura, pagamento e exportação continuam (PRD §15).
+ */
+export interface EntradaAcesso {
+  status: string;
+  pilotoAte: string | null;
+  proximoVencimento: string | null;
+  acessoManual: string | null;
+  acessoManualAte: string | null;
+}
+export type MotivoAcesso =
+  | 'bloqueio_manual'
+  | 'liberacao_manual'
+  | 'situacao'
+  | 'vencida'
+  | 'em_dia';
+export function decidirAcesso(
+  e: EntradaAcesso,
+  hoje: string,
+  toleranciaDias: number,
+): { escrita: boolean; motivo: MotivoAcesso } {
+  if (e.acessoManual === 'bloqueado') return { escrita: false, motivo: 'bloqueio_manual' };
+  if (e.acessoManual === 'liberado' && (!e.acessoManualAte || e.acessoManualAte >= hoje))
+    return { escrita: true, motivo: 'liberacao_manual' };
+  if (e.status === 'inadimplente' || e.status === 'suspensa' || e.status === 'cancelada')
+    return { escrita: false, motivo: 'situacao' };
+  const limite = e.status === 'piloto' ? e.pilotoAte : e.proximoVencimento;
+  if (limite) {
+    if (diasEntre(limite, hoje) > toleranciaDias) return { escrita: false, motivo: 'vencida' };
+  }
+  return { escrita: true, motivo: 'em_dia' };
+}
 export const STATUS_JOB = ['pendente', 'executando', 'concluido', 'falhou', 'morto'] as const;
 export const CANAIS_NOTIFICACAO = ['email', 'push', 'whatsapp'] as const;
 export const CATEGORIAS_NOTIFICACAO = [

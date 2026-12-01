@@ -25,7 +25,10 @@ import type { Contexto, Handlers, SaidaHandler } from '../http/registrar.js';
 import { auditar } from '../servicos/auditoria.js';
 import { criarCursor, lerCursor } from '../servicos/condominio.js';
 import { cancelamentoEmAndamento, enfileirarSaas, temContratacao } from '../servicos/saas.js';
+import { acessoDe, lerTolerancia } from '../servicos/plataforma.js';
 import { errosPorRota, situacaoBackup } from '../servicos/super.js';
+import { handlersSuperAdmins } from './super/admins.js';
+import { isoSql } from './super/comum.js';
 
 const {
   acessosSuporte,
@@ -51,7 +54,7 @@ function inicioDoDia(texto: string, campo: string, somar = 0): SQL {
   return sql`(${somarDias(r.data, somar)}::date::timestamp at time zone 'America/Sao_Paulo')`;
 }
 
-const COLUNAS = {
+export const COLUNAS = {
   id: condominios.id,
   nomeFantasia: condominios.nomeFantasia,
   cnpj: condominios.cnpj,
@@ -63,23 +66,40 @@ const COLUNAS = {
     where u.condominio_id = condominios.id)`,
   membrosAtivos: sql<number>`(select count(distinct m.usuario_id)::int from membros m
     where m.condominio_id = condominios.id and m.ativo)`,
+  acessoManual: condominios.acessoManual,
+  acessoManualAte: condominios.acessoManualAte,
+  proximoVencimento: sql<string | null>`(select a.proximo_vencimento::text from assinaturas_saas a
+    where a.condominio_id = condominios.id)`,
 };
+const _selecionarClientes = (tx: Transacao) => tx.select(COLUNAS).from(condominios);
+type LinhaCliente = Awaited<ReturnType<typeof _selecionarClientes>>[number];
 
-async function obterCondominio(tx: Transacao, id: string): Promise<Condominio> {
+export async function obterCondominio(tx: Transacao, id: string, agora: Date): Promise<Condominio> {
   const [c] = await tx.select(COLUNAS).from(condominios).where(eq(condominios.id, id));
   if (!c) throw falha('nao_encontrado');
-  return resposta(c);
+  return resposta(c, agora, await lerTolerancia(tx, agora));
 }
 
-function resposta(
-  c: Omit<Condominio, 'criadoEm' | 'statusAssinatura'> & {
-    criadoEm: Date;
-    statusAssinatura: string;
-  },
-): Condominio {
+/** Resposta do cliente com o resultado da regra única de acesso. */
+export function resposta(c: LinhaCliente, agora: Date, tolerancia: number): Condominio {
+  const { proximoVencimento, ...resto } = c;
+  const acesso = acessoDe(
+    {
+      status: c.statusAssinatura,
+      pilotoAte: c.pilotoAte,
+      proximoVencimento,
+      acessoManual: c.acessoManual,
+      acessoManualAte: c.acessoManualAte,
+    },
+    agora,
+    tolerancia,
+  );
   return {
-    ...c,
+    ...resto,
     statusAssinatura: c.statusAssinatura as Condominio['statusAssinatura'],
+    acessoManual: c.acessoManual as Condominio['acessoManual'],
+    escrita: acesso.escrita,
+    motivoAcesso: acesso.motivo,
     criadoEm: c.criadoEm.toISOString(),
   };
 }
@@ -151,27 +171,51 @@ async function mudar(
     },
     ctx.agora,
   );
-  return obterCondominio(ctx.tx, id);
+  return obterCondominio(ctx.tx, id, ctx.agora);
+}
+
+/**
+ * Filtros da lista de clientes (tela e CSV). `limitado` repete em SQL a regra `decidirAcesso`:
+ * bloqueio manual, ou sem liberação vigente e com situação que limita ou prazo vencido.
+ */
+export function filtrosClientes(
+  q: { busca?: string | undefined; status?: string | undefined; acesso?: string | undefined },
+  agora: Date,
+  tolerancia: number,
+): (SQL | undefined)[] {
+  const filtros: (SQL | undefined)[] = [];
+  const texto = q.busca?.trim();
+  if (texto) {
+    const digitos = texto.replace(/\D/g, '');
+    filtros.push(
+      or(
+        // Sem LIKE: % e _ digitados valem como texto.
+        sql`position(lower(${texto}) in lower(${condominios.nomeFantasia})) > 0`,
+        digitos.length === 14 ? eq(condominios.cnpj, digitos) : undefined,
+      ),
+    );
+  }
+  if (q.status) filtros.push(eq(condominios.statusAssinatura, q.status));
+  const hoje = diaEmSaoPaulo(agora);
+  const liberado = sql`(${condominios.acessoManual} = 'liberado' and (${condominios.acessoManualAte} is null or ${condominios.acessoManualAte} >= ${hoje}::date))`;
+  if (q.acesso === 'liberado') filtros.push(liberado);
+  if (q.acesso === 'bloqueado') filtros.push(eq(condominios.acessoManual, 'bloqueado'));
+  if (q.acesso === 'limitado')
+    filtros.push(sql`(${condominios.acessoManual} = 'bloqueado' or (not ${liberado} and (
+      ${condominios.statusAssinatura} in ('inadimplente', 'suspensa', 'cancelada')
+      or (case when ${condominios.statusAssinatura} = 'piloto' then ${condominios.pilotoAte}
+          else (select a.proximo_vencimento from assinaturas_saas a where a.condominio_id = ${condominios.id}) end)
+        < ${hoje}::date - ${tolerancia}::int)))`);
+  return filtros;
 }
 
 const COBRADA = 'A assinatura já está no Asaas, e a cobrança continuaria. Cancele-a antes.';
 
-export const handlersSuper: Handlers = {
+const handlersBase: Handlers = {
   async superCondominios(ctx) {
-    const { busca, status, cursor, limite } = ctx.query;
-    const filtros: (SQL | undefined)[] = [];
-    const texto = busca?.trim();
-    if (texto) {
-      const digitos = texto.replace(/\D/g, '');
-      filtros.push(
-        or(
-          // Sem LIKE: % e _ digitados valem como texto.
-          sql`position(lower(${texto}) in lower(${condominios.nomeFantasia})) > 0`,
-          digitos.length === 14 ? eq(condominios.cnpj, digitos) : undefined,
-        ),
-      );
-    }
-    if (status) filtros.push(eq(condominios.statusAssinatura, status));
+    const { cursor, limite } = ctx.query;
+    const tolerancia = await lerTolerancia(ctx.tx, ctx.agora);
+    const filtros = filtrosClientes(ctx.query, ctx.agora, tolerancia);
     if (cursor) filtros.push(lt(condominios.id, lerCursor(Uuid, cursor)));
     const linhas = await ctx.tx
       .select(COLUNAS)
@@ -181,12 +225,12 @@ export const handlersSuper: Handlers = {
       .limit(limite + 1);
     const pagina = linhas.slice(0, limite);
     return {
-      itens: pagina.map(resposta),
+      itens: pagina.map((c) => resposta(c, ctx.agora, tolerancia)),
       proximoCursor: linhas.length > limite ? criarCursor(pagina.at(-1)!.id) : null,
     };
   },
 
-  superCondominio: (ctx) => obterCondominio(ctx.tx, ctx.params.id),
+  superCondominio: (ctx) => obterCondominio(ctx.tx, ctx.params.id, ctx.agora),
 
   /** Dar ou prorrogar o piloto (null = sem prazo) também libera quem estava bloqueado. */
   async superPiloto(ctx) {
@@ -195,7 +239,7 @@ export const handlersSuper: Handlers = {
     const { pilotoAte } = ctx.corpo;
     const vale = !pilotoAte || pilotoAte >= diaEmSaoPaulo(ctx.agora);
     const status = vale ? 'piloto' : antes.status;
-    return mudar(ctx, 'super.piloto', antes, { status, pilotoAte });
+    return mudar(ctx, 'super.piloto', antes, { status, pilotoAte }, ctx.corpo.motivo);
   },
 
   async superStatus(ctx) {
@@ -225,6 +269,7 @@ export const handlersSuper: Handlers = {
       fila: Object.fromEntries(fila.map((f) => [f.status, f.n])),
       errosPorRota: errosPorRota(ctx.deps),
       conexoesComErro: conexoes!.n,
+      itens: [],
     };
   },
 
@@ -363,21 +408,48 @@ export const handlersSuper: Handlers = {
     };
   },
 
+  /** Vigentes por padrão; `todos=1` traz também os encerrados (os 200 mais recentes). */
   async superAcessosSuporte(ctx) {
+    const todos = ctx.query.todos === '1';
     const linhas = await ctx.tx
-      .select({ a: acessosSuporte, condominioNome: condominios.nomeFantasia })
+      .select({
+        a: acessosSuporte,
+        condominioNome: condominios.nomeFantasia,
+        concedidoPorNome: usuarios.nome,
+        usos: sql<number>`(select count(*)::int from auditoria x
+          where x.acao = 'suporte.leitura' and x.entidade_id = ${acessosSuporte.id}::text)`,
+        ultimoUsoEm: isoSql(sql`(select max(x.em) from auditoria x
+          where x.acao = 'suporte.leitura' and x.entidade_id = ${acessosSuporte.id}::text)`),
+      })
       .from(acessosSuporte)
       .innerJoin(condominios, eq(condominios.id, acessosSuporte.condominioId))
-      .where(and(isNull(acessosSuporte.revogadoEm), gt(acessosSuporte.expiraEm, ctx.agora)))
-      .orderBy(asc(acessosSuporte.expiraEm));
+      .leftJoin(usuarios, eq(usuarios.id, acessosSuporte.concedidoPor))
+      .where(
+        todos
+          ? undefined
+          : and(isNull(acessosSuporte.revogadoEm), gt(acessosSuporte.expiraEm, ctx.agora)),
+      )
+      .orderBy(todos ? desc(acessosSuporte.criadoEm) : asc(acessosSuporte.expiraEm))
+      .limit(200);
     return {
-      itens: linhas.map(({ a, condominioNome }) => ({
+      itens: linhas.map(({ a, ...l }) => ({
         id: a.id,
-        condominioNome,
+        condominioId: a.condominioId,
+        condominioNome: l.condominioNome,
+        concedidoPorNome: l.concedidoPorNome,
         motivo: a.motivo,
+        criadoEm: a.criadoEm.toISOString(),
         expiraEm: a.expiraEm.toISOString(),
-        revogadoEm: null,
+        revogadoEm: a.revogadoEm?.toISOString() ?? null,
+        usos: l.usos,
+        ultimoUsoEm: l.ultimoUsoEm,
       })),
     };
   },
+};
+
+/** Painel /super completo (A14): cada parte num arquivo de rotas/super/. */
+export const handlersSuper: Handlers = {
+  ...handlersBase,
+  ...handlersSuperAdmins,
 };
