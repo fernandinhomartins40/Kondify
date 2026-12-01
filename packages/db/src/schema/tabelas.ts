@@ -25,6 +25,8 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import {
+  ACESSOS_MANUAIS,
+  AMBIENTES_ASAAS,
   BANCOS_CNAB,
   CANAIS_NOTIFICACAO,
   CATEGORIAS_MANUTENCAO,
@@ -57,6 +59,7 @@ import {
   STATUS_FATURA_SAAS,
   STATUS_IMPORTACAO,
   STATUS_ITEM_ASSEMBLEIA,
+  STATUS_EMAIL_PLATAFORMA,
   STATUS_JOB,
   STATUS_MULTA,
   STATUS_OCORRENCIA,
@@ -127,7 +130,10 @@ export const usuarios = pgTable(
     termosAceitosEm: ts('termos_aceitos_em'),
     /** extra: preferências de notificação (PRD §12). */
     preferencias: jsonb('preferencias').notNull().default({}),
+    /** Bloqueio da conta (login e todas as sessões). O superadmin bloqueia com 9999-12-31. */
     bloqueadoAte: ts('bloqueado_ate'),
+    /** extra (A14): quando o link de senha enviado ao e-mail foi usado. */
+    emailConfirmadoEm: ts('email_confirmado_em'),
     anonimizadoEm: ts('anonimizado_em'),
     criadoEm: criadoEm(),
     atualizadoEm: atualizadoEm(),
@@ -240,11 +246,19 @@ export const condominios = pgTable(
     requisitosAssembleiaEm: ts('requisitos_assembleia_em'),
     /** extra: checklist de transição da administradora. */
     transicao: jsonb('transicao').notNull().default({}),
+    /** extra (A14): decisão manual do superadmin (regra `decidirAcesso`, @kondify/shared). */
+    acessoManual: text('acesso_manual'),
+    /** Último dia da liberação manual (inclusive); nulo = sem prazo. */
+    acessoManualAte: date('acesso_manual_ate'),
+    acessoManualMotivo: text('acesso_manual_motivo'),
+    acessoManualPor: usuarioRef('acesso_manual_por'),
+    acessoManualEm: ts('acesso_manual_em'),
     criadoEm: criadoEm(),
     atualizadoEm: atualizadoEm(),
   },
   (t) => [
     noDominio('condominios_tipo_ck', 'tipo', TIPOS_CONDOMINIO),
+    noDominio('condominios_acesso_manual_ck', 'acesso_manual', ACESSOS_MANUAIS),
     noDominio('condominios_status_assinatura_ck', 'status_assinatura', STATUS_ASSINATURA_SAAS),
     ...indices(
       'condominios',
@@ -252,6 +266,7 @@ export const condominios = pgTable(
       'convencaoDocumentoId',
       'regimentoDocumentoId',
       'statusAssinatura',
+      'acessoManualPor',
     ),
   ],
 );
@@ -1848,11 +1863,14 @@ export const assinaturasSaas = pgTable(
     formaPagamento: text('forma_pagamento'),
     valorCentavos: centavos('valor_centavos').notNull().default(0),
     proximoVencimento: date('proximo_vencimento'),
+    /** extra (A14): ambiente do Asaas em que o vínculo foi criado; nulo = anterior à A14. */
+    asaasAmbiente: text('asaas_ambiente'),
     criadoEm: criadoEm(),
     atualizadoEm: atualizadoEm(),
   },
   () => [
     noDominio('assinaturas_saas_status_ck', 'status', STATUS_ASSINATURA_SAAS),
+    noDominio('assinaturas_saas_ambiente_ck', 'asaas_ambiente', AMBIENTES_ASAAS),
     noDominio('assinaturas_saas_forma_ck', 'forma_pagamento', FORMAS_PAGAMENTO_SAAS),
   ],
 );
@@ -1910,3 +1928,119 @@ export const usoIa = pgTable(
     ...indices('uso_ia', t, 'condominioId'),
   ],
 );
+
+/* ============================================== plataforma (A14, só o /super) */
+
+/** Preços e prazos da plataforma, com histórico: vale a linha mais nova já vigente. */
+export const configuracoesPlataforma = pgTable(
+  'configuracoes_plataforma',
+  {
+    id: id(),
+    precoBaseCentavos: centavos('preco_base_centavos').notNull(),
+    precoPorUnidadeCentavos: centavos('preco_por_unidade_centavos').notNull(),
+    diasTeste: integer('dias_teste').notNull(),
+    diasTolerancia: integer('dias_tolerancia').notNull(),
+    vigenteDesde: ts('vigente_desde').notNull(),
+    motivo: text('motivo').notNull(),
+    criadoPor: usuarioRef('criado_por').notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [
+    check(
+      'configuracoes_plataforma_precos_ck',
+      sql`${t.precoBaseCentavos} >= 0 and ${t.precoPorUnidadeCentavos} >= 0
+        and ${t.precoBaseCentavos} + ${t.precoPorUnidadeCentavos} > 0`,
+    ),
+    check(
+      'configuracoes_plataforma_dias_ck',
+      sql`${t.diasTeste} between 0 and 180 and ${t.diasTolerancia} between 0 and 15`,
+    ),
+    ...indices('configuracoes_plataforma', t, 'criadoPor', 'vigenteDesde'),
+  ],
+);
+
+/** Preço próprio ou desconto de um cliente, com validade e motivo. */
+export const precosClientes = pgTable(
+  'precos_clientes',
+  {
+    id: id(),
+    condominioId: condominioId(),
+    valorMensalCentavos: centavos('valor_mensal_centavos'),
+    descontoPercentual: integer('desconto_percentual'),
+    /** Último dia (inclusive); nulo = sem prazo. */
+    validoAte: date('valido_ate'),
+    motivo: text('motivo').notNull(),
+    criadoPor: usuarioRef('criado_por').notNull(),
+    revogadoEm: ts('revogado_em'),
+    revogadoPor: usuarioRef('revogado_por'),
+    criadoEm: criadoEm(),
+  },
+  (t) => [
+    check(
+      'precos_clientes_um_ck',
+      sql`(${t.valorMensalCentavos} is null) <> (${t.descontoPercentual} is null)
+        and coalesce(${t.valorMensalCentavos}, 1) > 0
+        and coalesce(${t.descontoPercentual}, 1) between 1 and 100`,
+    ),
+    ...indices('precos_clientes', t, 'condominioId', 'criadoPor', 'revogadoPor'),
+  ],
+);
+
+/** Observações internas do dono sobre um cliente (só acrescenta). */
+export const notasClientes = pgTable(
+  'notas_clientes',
+  {
+    id: id(),
+    condominioId: condominioId(),
+    autorId: usuarioRef('autor_id').notNull(),
+    texto: text('texto').notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [...indices('notas_clientes', t, 'condominioId', 'autorId')],
+);
+
+/** Histórico dos e-mails da plataforma: nunca o conteúdo nem links. */
+export const emailsPlataforma = pgTable(
+  'emails_plataforma',
+  {
+    id: id(),
+    condominioId: uuid('condominio_id').references(() => condominios.id),
+    usuarioId: usuarioRef('usuario_id'),
+    tipo: text('tipo').notNull(),
+    destinatarioMascarado: text('destinatario_mascarado').notNull(),
+    status: text('status').notNull().default('pendente'),
+    /** Idempotência: um envio por chave. */
+    chaveUnica: text('chave_unica').notNull().unique('emails_plataforma_chave_uq'),
+    enviadoEm: ts('enviado_em'),
+    criadoEm: criadoEm(),
+  },
+  (t) => [
+    noDominio('emails_plataforma_status_ck', 'status', STATUS_EMAIL_PLATAFORMA),
+    ...indices('emails_plataforma', t, 'condominioId', 'usuarioId', 'criadoEm', 'tipo'),
+  ],
+);
+
+/** Comunicado do dono para os síndicos (texto puro, enviado em lotes pela fila). */
+export const comunicadosPlataforma = pgTable(
+  'comunicados_plataforma',
+  {
+    id: id(),
+    titulo: text('titulo').notNull(),
+    texto: text('texto').notNull(),
+    filtro: jsonb('filtro').notNull(),
+    destinatarios: integer('destinatarios').notNull(),
+    chaveIdempotencia: text('chave_idempotencia')
+      .notNull()
+      .unique('comunicados_plataforma_chave_uq'),
+    criadoPor: usuarioRef('criado_por').notNull(),
+    criadoEm: criadoEm(),
+  },
+  (t) => [...indices('comunicados_plataforma', t, 'criadoPor')],
+);
+
+/** Sinais da plataforma (vida do worker, último contato com o Asaas, preferências de alerta). */
+export const estadoPlataforma = pgTable('estado_plataforma', {
+  chave: text('chave').primaryKey(),
+  valor: jsonb('valor').notNull().default({}),
+  atualizadoEm: atualizadoEm(),
+});

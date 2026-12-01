@@ -6,7 +6,14 @@ import { useMe, type Me } from '../api/consultas';
 import { definirCondominioAtivo, useCondominioArmazenado } from '../api/estado';
 import type { RespostaDe } from '../api/tipos';
 import { condominiosDoUsuario, papeisNoCondominio } from '../app/areas';
-import { Conteudo, Lista, useAcao, useConsulta, usePaginada } from '../gestao/painel/comum';
+import {
+  BotaoConfirmar,
+  Conteudo,
+  Lista,
+  useAcao,
+  useConsulta,
+  usePaginada,
+} from '../gestao/painel/comum';
 import s from '../gestao/painel/Comum.module.css';
 import { PaginaPublica } from '../telas/publicas';
 import { Aviso, Botao, Cartao, Seletor, Tabela, useToast } from '../ui';
@@ -97,6 +104,22 @@ function PlanoAtual() {
                 unidades.
               </p>
             )}
+            {p.proximoVencimento && p.status !== 'cancelada' ? (
+              <div className={s.linha}>
+                <BotaoConfirmar
+                  rotulo="Cancelar assinatura"
+                  titulo="Cancelar a assinatura do Kondify"
+                  texto="Não haverá novas cobranças. Nenhum dado é apagado: você continua lendo e exportando tudo, e os moradores continuam vendo e pagando as próprias cobranças. Só o síndico pode cancelar."
+                  sucesso="Assinatura cancelada."
+                  atualizar={['assinatura', 'faturas']}
+                  acao={() =>
+                    chamar('assinaturaCancelar', {
+                      corpo: { motivo: 'Cancelado pelo síndico em /assinatura' },
+                    })
+                  }
+                />
+              </div>
+            ) : null}
             {p.proximoVencimento ? null : p.formaPagamento ? (
               <>
                 <Aviso tipo="info">

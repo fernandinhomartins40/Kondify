@@ -11,7 +11,7 @@
  *
  * Todas as funções recebem uma transação já aberta com `comPlataforma` (papel kondify_plataforma).
  */
-import { and, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { dataSql, schema, type Transacao } from '@kondify/db';
 import { PAPEIS_COM_2FA } from '@kondify/shared';
 import type { Config } from '../config.js';
@@ -77,7 +77,7 @@ export async function temPapelDeGestao(tx: Transacao, usuarioId: string): Promis
 
 /**
  * Carrega o usuário da sessão e renova o prazo. Devolve null para token desconhecido, sessão
- * expirada, revogada, ociosa demais (gestão) ou usuário anonimizado.
+ * expirada, revogada, ociosa demais (gestão), usuário anonimizado ou conta bloqueada.
  */
 export async function carregarSessao(
   tx: Transacao,
@@ -96,6 +96,8 @@ export async function carregarSessao(
         gt(sessoes.expiraEm, agora),
         isNull(sessoes.revogadaEm),
         isNull(usuarios.anonimizadoEm),
+        // Conta bloqueada (A14) perde todas as sessões já na próxima requisição.
+        or(isNull(usuarios.bloqueadoAte), lte(usuarios.bloqueadoAte, agora)),
       ),
     )
     .limit(1);

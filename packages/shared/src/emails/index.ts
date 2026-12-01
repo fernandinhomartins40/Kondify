@@ -240,3 +240,5 @@ export * from './contas.js';
 export * from './condominio.js';
 export * from './assembleia.js';
 export * from './exemplos.js';
+/* E-mails da plataforma (A14). */
+export * from './plataforma.js';

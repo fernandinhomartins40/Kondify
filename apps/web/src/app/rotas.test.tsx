@@ -109,7 +109,8 @@ describe('guarda por papel', () => {
     });
     renderizar('/inicio');
     await waitFor(() => expect(local()).toBe('/super'));
-    expect(screen.getByRole('heading', { level: 1, name: 'Condomínios' })).toBeInTheDocument();
+    // A14: o painel é carregado sob demanda e abre na Visão geral.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Visão geral' })).toBeInTheDocument();
   });
 
   it('prestador entra em /p; quem não é, não', async () => {

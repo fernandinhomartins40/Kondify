@@ -254,7 +254,10 @@ export const handlersAuth: Handlers = {
         .where(and(eq(tokensSenha.id, alvo.id), isNull(tokensSenha.usadoEm)))
         .returning({ id: tokensSenha.id });
       if (usado.length !== 1) return false;
-      await tx.update(usuarios).set({ senhaHash: hash }).where(eq(usuarios.id, alvo.usuario.id));
+      await tx
+        .update(usuarios)
+        .set({ senhaHash: hash, emailConfirmadoEm: alvo.usuario.emailConfirmadoEm ?? ctx.agora })
+        .where(eq(usuarios.id, alvo.usuario.id));
       await revogarSessoesDoUsuario(tx, alvo.usuario.id, ctx.agora);
       // Na primeira senha (cadastro ou convite) não há mudança para avisar.
       if (alvo.usuario.senhaHash)

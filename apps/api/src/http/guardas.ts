@@ -11,7 +11,7 @@
 import type { FastifyRequest } from 'fastify';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { comPlataforma, schema, type Transacao } from '@kondify/db';
-import { PAPEIS_COM_2FA, diaEmSaoPaulo, diasEntre, type PapelCondominio } from '@kondify/shared';
+import { PAPEIS_COM_2FA, TOLERANCIA_MAXIMA_DIAS, type PapelCondominio } from '@kondify/shared';
 import {
   HEADER_CONDOMINIO,
   HEADER_WEBHOOK_ASAAS,
@@ -21,13 +21,15 @@ import {
 import type { ContextoCondominio, Deps, UsuarioSessao } from '../contexto.js';
 import { auditar, origemDe } from '../servicos/auditoria.js';
 import { iguaisSeguro } from '../servicos/cripto.js';
+import { emailsSindico } from '@kondify/shared/emails';
+import { acessoDe, avisarSindicos, lerTolerancia } from '../servicos/plataforma.js';
 import { reautenticacaoValida } from '../servicos/sessao.js';
 import { falha } from './erros.js';
 
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Dias de tolerância depois do vencimento da assinatura do SaaS (PRD §3, §15). */
-export const TOLERANCIA_ASSINATURA_DIAS = 15;
+export const TOLERANCIA_ASSINATURA_DIAS = TOLERANCIA_MAXIMA_DIAS;
 
 export interface ResultadoGuarda {
   usuario: UsuarioSessao | null;
@@ -51,8 +53,10 @@ export function exigirReautenticacao(u: UsuarioSessao, agora: Date): void {
 }
 
 /**
- * A assinatura do SaaS venceu há mais de 15 dias (D22): `inadimplente`, `suspensa` e `cancelada`
- * bloqueiam; `piloto` vale até `piloto_ate` + 15 dias; `ativa` até `proximo_vencimento` + 15 dias.
+ * Escrita bloqueada pela regra única de acesso (`decidirAcesso`, A14): bloqueio manual vence tudo;
+ * a liberação manual vigente vence a falta de pagamento; `inadimplente`, `suspensa` e `cancelada`
+ * bloqueiam; `piloto` vale até `piloto_ate` e `ativa` até `proximo_vencimento`, mais a tolerância
+ * configurada (15 dias sem configuração).
  */
 export async function assinaturaVencida(
   tx: Transacao,
@@ -64,6 +68,8 @@ export async function assinaturaVencida(
       status: schema.condominios.statusAssinatura,
       pilotoAte: schema.condominios.pilotoAte,
       proximoVencimento: schema.assinaturasSaas.proximoVencimento,
+      acessoManual: schema.condominios.acessoManual,
+      acessoManualAte: schema.condominios.acessoManualAte,
     })
     .from(schema.condominios)
     .leftJoin(
@@ -73,11 +79,7 @@ export async function assinaturaVencida(
     .where(eq(schema.condominios.id, condominioId))
     .limit(1);
   if (!c) return true;
-  if (c.status === 'inadimplente' || c.status === 'suspensa' || c.status === 'cancelada')
-    return true;
-  const hoje = diaEmSaoPaulo(agora);
-  const limite = c.status === 'piloto' ? c.pilotoAte : c.proximoVencimento;
-  return !!limite && diasEntre(limite, hoje) > TOLERANCIA_ASSINATURA_DIAS;
+  return !acessoDe(c, agora, await lerTolerancia(tx, agora)).escrita;
 }
 
 /** Papel com que o suporte lê os dados do condomínio. */
@@ -106,8 +108,8 @@ async function guardaSuporte(
   if (def.metodo !== 'GET' || def.resposta === 'sse' || !def.guarda.papeis.includes(PAPEL_SUPORTE))
     throw falha('proibido', 'O acesso de suporte é só de leitura.');
   if (def.guarda.reautenticacao) exigirReautenticacao(u, agora);
-  await comPlataforma(deps.db, (tx) =>
-    auditar(
+  await comPlataforma(deps.db, async (tx) => {
+    await auditar(
       tx,
       {
         condominioId,
@@ -119,8 +121,25 @@ async function guardaSuporte(
         origem: origemDe(req),
       },
       agora,
-    ),
-  );
+    );
+    // A14: o síndico sabe quando o suporte começou a usar o acesso (uma vez por acesso).
+    const [c] = await tx
+      .select({ nome: schema.condominios.nomeFantasia })
+      .from(schema.condominios)
+      .where(eq(schema.condominios.id, condominioId));
+    await avisarSindicos(
+      tx,
+      deps.config,
+      {
+        condominioId,
+        condominio: c?.nome ?? '',
+        tipo: 'suporte_usado',
+        chave: `suporte_usado:${acesso.id}`,
+        montar: emailsSindico.suporteUsado,
+      },
+      agora,
+    );
+  });
   return { id: condominioId, papeis: [PAPEL_SUPORTE], unidadeIds: [] };
 }
 

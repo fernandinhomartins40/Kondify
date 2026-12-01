@@ -13,9 +13,12 @@ import {
   cancelamentoEmAndamento,
   enfileirarSaas,
   montarPlano,
+  pedirContratacao,
+  temContratacao,
 } from '../servicos/saas.js';
+import { avisarMudancaSituacao, comoPlataforma } from '../servicos/plataforma.js';
 
-const { condominios, faturasSaas, jobs, webhookAsaasEventos } = schema;
+const { assinaturasSaas, condominios, faturasSaas, jobs, webhookAsaasEventos } = schema;
 
 type Fatura = SaidaHandler<'assinaturaFaturas'>['itens'][number];
 
@@ -24,50 +27,71 @@ const idAsaas = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,100}$/.test(
 
 export const handlersSaas: Handlers = {
   async assinaturaPlano(ctx) {
-    return (await montarPlano(ctx.tx, ctx.deps.config, ctx.condominio.id)).plano;
+    return (await montarPlano(ctx.tx, ctx.deps.config, ctx.condominio.id, ctx.agora)).plano;
   },
 
   async assinaturaContratar(ctx) {
-    const { config } = ctx.deps;
-    const condominioId = ctx.condominio.id;
-    // Um pedido por vez neste condomínio: o segundo lê a fila depois do primeiro.
-    await ctx.tx
-      .select({ id: condominios.id })
-      .from(condominios)
-      .where(eq(condominios.id, condominioId))
-      .for('no key update');
-    const { plano, vinculada, pedido: aberto } = await montarPlano(ctx.tx, config, condominioId);
-    if (!config.asaasConfigurado)
-      throw falha(
-        'estado_invalido',
-        'O pagamento da assinatura ainda não foi configurado. Fale com o suporte do Kondify.',
-      );
-    if (await cancelamentoEmAndamento(ctx.tx, condominioId))
-      throw falha('conflito', 'Há um cancelamento em andamento. Tente de novo mais tarde.');
-    if (vinculada)
-      throw falha('conflito', 'A assinatura já foi contratada. Para regularizar, pague a fatura.');
-    // O Asaas pode ter criado a assinatura: pedir outra poderia cobrar em dobro.
-    if (aberto?.parado)
-      throw falha(
-        'conflito',
-        'O Asaas não confirmou o pedido anterior. Fale com o suporte do Kondify antes de tentar de novo.',
-      );
-    if (aberto) return plano;
-    if (!plano.unidadesAtivas)
-      throw falha('estado_invalido', 'Cadastre as unidades antes de contratar a assinatura.');
-    if (plano.valorMensalCentavos <= 0)
-      throw falha('estado_invalido', 'O preço da assinatura está zerado. Fale com o suporte.');
-    const pedido = {
-      forma: ctx.corpo.formaPagamento,
-      valorCentavos: plano.valorMensalCentavos,
-      usuarioId: ctx.usuario.id,
-    };
-    await enfileirarSaas(ctx.tx, 'saas.contratar', condominioId, pedido, ctx.agora);
-    await registrar(ctx, 'saas.contratacao_pedida', 'assinatura_saas', condominioId, null, {
+    const { plano, pedido } = await pedirContratacao(
+      ctx.tx,
+      ctx.deps.config,
+      ctx.condominio.id,
+      ctx.corpo.formaPagamento,
+      ctx.usuario.id,
+      ctx.agora,
+    );
+    if (!pedido) return plano;
+    await registrar(ctx, 'saas.contratacao_pedida', 'assinatura_saas', ctx.condominio.id, null, {
       ...pedido,
       unidades: plano.unidadesAtivas,
     });
     return { ...plano, formaPagamento: pedido.forma };
+  },
+
+  /** Cancelamento pelo síndico (só web): os dados ficam e podem ser exportados (PRD §15). */
+  async assinaturaCancelar(ctx) {
+    const id = ctx.condominio.id;
+    const [c] = await ctx.tx
+      .select({ status: condominios.statusAssinatura, nome: condominios.nomeFantasia })
+      .from(condominios)
+      .where(eq(condominios.id, id))
+      .for('no key update');
+    if (c!.status === 'cancelada' || (await cancelamentoEmAndamento(ctx.tx, id)))
+      throw falha('conflito', 'A assinatura já foi cancelada.');
+    if (!(await temContratacao(ctx.tx, id)))
+      throw falha('estado_invalido', 'Não há assinatura contratada para cancelar.');
+    // O worker remove a assinatura no Asaas, inclusive a criada numa resposta perdida.
+    await enfileirarSaas(ctx.tx, 'saas.cancelar', id, { condominioId: id }, ctx.agora);
+    await ctx.tx
+      .update(condominios)
+      .set({ statusAssinatura: 'cancelada', atualizadoEm: ctx.agora })
+      .where(eq(condominios.id, id));
+    await registrar(
+      ctx,
+      'saas.cancelada_pelo_sindico',
+      'assinatura_saas',
+      id,
+      { status: c!.status },
+      {
+        status: 'cancelada',
+        motivo: ctx.corpo.motivo,
+      },
+    );
+    // A aplicação só lê `assinaturas_saas` e não vê o histórico de e-mails da plataforma.
+    await comoPlataforma(ctx.tx, async () => {
+      await ctx.tx
+        .update(assinaturasSaas)
+        .set({ status: 'cancelada', atualizadoEm: ctx.agora })
+        .where(eq(assinaturasSaas.condominioId, id));
+      await avisarMudancaSituacao(
+        ctx.tx,
+        ctx.deps.config,
+        { id, nome: c!.nome },
+        c!.status,
+        'cancelada',
+        ctx.agora,
+      );
+    });
+    return (await montarPlano(ctx.tx, ctx.deps.config, id, ctx.agora)).plano;
   },
 
   async assinaturaFaturas(ctx) {

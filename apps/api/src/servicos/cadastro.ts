@@ -20,13 +20,20 @@ export const VALIDADE_CADASTRO_MS = 24 * HORA;
 const MAX_EMAILS_POR_HORA = 3;
 
 /**
- * shortcut: sem coluna própria, o token usado para criar a senha fica com esta validade. Ele prova
- * que o e-mail foi confirmado e escapa da limpeza, que apaga os vencidos. Trocar quando existir
- * `usuarios.email_confirmado_em`.
+ * Marca antiga de e-mail confirmado (D45): o token usado fica com esta validade. A coluna
+ * `usuarios.email_confirmado_em` (A14) é a fonte agora; a marca continua gravada e aceita só
+ * durante a troca de versão, porque a versão anterior a lê. Remover depois do deploy da A14.
  */
 export const EMAIL_CONFIRMADO_ATE = new Date('9999-12-31T00:00:00Z');
 
 export async function emailConfirmado(tx: Transacao, usuarioId: string): Promise<boolean> {
+  const [u] = await tx
+    .select({ em: usuarios.emailConfirmadoEm, anonimizado: usuarios.anonimizadoEm })
+    .from(usuarios)
+    .where(eq(usuarios.id, usuarioId));
+  // Conta excluída (anonimizada) nunca conta como confirmada.
+  if (!u || u.anonimizado) return false;
+  if (u.em) return true;
   const [t] = await tx
     .select({ id: tokensSenha.id })
     .from(tokensSenha)

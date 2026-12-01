@@ -56,7 +56,7 @@ const doJardim = { params: { id: ID.jardim } };
 const situar = (status: string) =>
   chamar('superStatus', { ...doJardim, corpo: { status, motivo: 'Teste' } });
 const pilotar = (pilotoAte: string | null) =>
-  chamar('superPiloto', { ...doJardim, corpo: { pilotoAte } });
+  chamar('superPiloto', { ...doJardim, corpo: { pilotoAte, motivo: 'Teste' } });
 const novoJob = (dados: Partial<typeof jobs.$inferInsert> & { tipo: string }) =>
   db((tx) =>
     tx
@@ -74,7 +74,9 @@ describe('acesso', () => {
     const rotas = listarRotas().filter((r) => r.caminho.startsWith('/super'));
     expect(rotas.length).toBeGreaterThanOrEqual(10);
     for (const r of rotas) {
-      const c = r.params ? doJardim : {};
+      const c = r.params
+        ? { params: { id: ID.jardim, precoId: UUID_X, modelo: 'boas_vindas' } }
+        : {};
       expect((await chamar(r.nome, { ...c, cookie: carlos })).statusCode, r.nome).toBe(403);
     }
     const semReautenticar = await sessaoDe(amb, ID.super, { doisFatores: true });
@@ -157,13 +159,20 @@ describe('condomínios', () => {
     expect((await situar('ativa')).statusCode).toBe(409);
 
     // Falhou de vez: continua travado, aparece no dead-letter e pode ser reprocessado.
-    await db((tx) => tx.update(jobs).set({ status: 'morto', ultimoErro: 'Asaas 500' }));
+    await db((tx) =>
+      tx
+        .update(jobs)
+        .set({ status: 'morto', ultimoErro: 'Asaas 500' })
+        .where(eq(jobs.tipo, 'saas.cancelar')),
+    );
     expect((await situar('ativa')).statusCode).toBe(409);
     const mortos = (await chamar('superJobs')).json().itens;
     expect(mortos).toMatchObject([{ tipo: 'saas.cancelar', ultimoErro: 'Asaas 500' }]);
     const r = await chamar('superJobReprocessar', { params: { id: j!.id } });
     expect(r.json().status).toBe('pendente');
-    await db((tx) => tx.update(jobs).set({ status: 'concluido' }));
+    await db((tx) =>
+      tx.update(jobs).set({ status: 'concluido' }).where(eq(jobs.tipo, 'saas.cancelar')),
+    );
     expect((await situar('ativa')).statusCode).toBe(200);
   });
 });
@@ -235,6 +244,27 @@ describe('saúde, métricas e auditoria', () => {
       errosPorRota: [{ rota: '/api/me/notificacoes', erros: 1 }],
     });
     expect(r.body).not.toContain('segredo');
+    // A14: cada parte com situação; sem sinal do worker, ele é falha e o e-mail fica sem informação.
+    const itens = Object.fromEntries(
+      r.json().itens.map((i: { chave: string; situacao: string }) => [i.chave, i.situacao]),
+    );
+    expect(itens).toMatchObject({
+      api: expect.stringMatching(/^(ok|atencao)$/),
+      banco: 'ok',
+      worker: 'falha',
+      email: 'sem_informacao',
+      push: 'sem_informacao',
+      backup: 'atencao',
+    });
+    for (const i of r.json().itens) expect(i.lidoEm).toBeTruthy();
+  });
+
+  it('jobs filtrados por situação e tipo, sem payload', async () => {
+    await novoJob({ tipo: 'email.enviar', status: 'falhou', payload: { para: 'x@y.z' } });
+    await novoJob({ tipo: 'saas.sincronizar', status: 'falhou', payload: { a: 1 } });
+    const r = await chamar('superJobs', { query: { status: 'falhou', tipo: 'email.enviar' } });
+    expect(r.json().itens).toHaveLength(1);
+    expect(r.body).not.toContain('x@y.z');
   });
 
   it('as métricas são só contagens', async () => {

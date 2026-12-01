@@ -21,11 +21,22 @@ import { schema, type Transacao } from '@kondify/db';
 import { competenciaDoDia, diaEmSaoPaulo, somarDias } from '@kondify/shared';
 import { Dia, Uuid } from '@kondify/shared/api';
 import { falha } from '../http/erros.js';
-import type { Contexto, Handlers, SaidaHandler } from '../http/registrar.js';
+import type { Contexto, Handler, Handlers, SaidaHandler } from '../http/registrar.js';
 import { auditar } from '../servicos/auditoria.js';
 import { criarCursor, lerCursor } from '../servicos/condominio.js';
 import { cancelamentoEmAndamento, enfileirarSaas, temContratacao } from '../servicos/saas.js';
+import { avisarMudancaSituacao, lerTolerancia } from '../servicos/plataforma.js';
 import { errosPorRota, situacaoBackup } from '../servicos/super.js';
+import { handlersSuperAdmins } from './super/admins.js';
+import { handlersSuperAssinaturas } from './super/assinaturas.js';
+import { handlersSuperClientes } from './super/clientes.js';
+import { handlersSuperComunicacao } from './super/comunicacao.js';
+import { handlersSuperPlanos } from './super/planos.js';
+import { handlersSuperUsuarios } from './super/usuarios.js';
+import { itensSaude } from './super/saude.js';
+import { handlersSuperVisao } from './super/visao.js';
+import { auditarSuper, isoSql, montarCsv } from './super/comum.js';
+import { COLUNAS, filtrosClientes, obterCondominio, resposta } from './super/clientesBase.js';
 
 const {
   acessosSuporte,
@@ -49,39 +60,6 @@ function inicioDoDia(texto: string, campo: string, somar = 0): SQL {
   const r = Dia.safeParse(texto);
   if (!r.success) throw falha('validacao', 'Data inválida.', { [campo]: 'Use AAAA-MM-DD.' });
   return sql`(${somarDias(r.data, somar)}::date::timestamp at time zone 'America/Sao_Paulo')`;
-}
-
-const COLUNAS = {
-  id: condominios.id,
-  nomeFantasia: condominios.nomeFantasia,
-  cnpj: condominios.cnpj,
-  statusAssinatura: condominios.statusAssinatura,
-  pilotoAte: condominios.pilotoAte,
-  criadoEm: condominios.criadoEm,
-  // Nomes explícitos: sem join, o Drizzle tira o prefixo da tabela dentro da subconsulta.
-  unidades: sql<number>`(select count(*)::int from unidades u
-    where u.condominio_id = condominios.id)`,
-  membrosAtivos: sql<number>`(select count(distinct m.usuario_id)::int from membros m
-    where m.condominio_id = condominios.id and m.ativo)`,
-};
-
-async function obterCondominio(tx: Transacao, id: string): Promise<Condominio> {
-  const [c] = await tx.select(COLUNAS).from(condominios).where(eq(condominios.id, id));
-  if (!c) throw falha('nao_encontrado');
-  return resposta(c);
-}
-
-function resposta(
-  c: Omit<Condominio, 'criadoEm' | 'statusAssinatura'> & {
-    criadoEm: Date;
-    statusAssinatura: string;
-  },
-): Condominio {
-  return {
-    ...c,
-    statusAssinatura: c.statusAssinatura as Condominio['statusAssinatura'],
-    criadoEm: c.criadoEm.toISOString(),
-  };
 }
 
 /** Só o que ajuda a operar a fila: nunca payload, chave única ou condomínio. */
@@ -151,27 +129,28 @@ async function mudar(
     },
     ctx.agora,
   );
-  return obterCondominio(ctx.tx, id);
+  const [c] = await ctx.tx
+    .select({ nome: condominios.nomeFantasia })
+    .from(condominios)
+    .where(eq(condominios.id, id));
+  await avisarMudancaSituacao(
+    ctx.tx,
+    ctx.deps.config,
+    { id, nome: c!.nome },
+    antes.status,
+    depois.status,
+    ctx.agora,
+  );
+  return obterCondominio(ctx.tx, id, ctx.agora);
 }
 
 const COBRADA = 'A assinatura já está no Asaas, e a cobrança continuaria. Cancele-a antes.';
 
-export const handlersSuper: Handlers = {
+const handlersBase: Handlers = {
   async superCondominios(ctx) {
-    const { busca, status, cursor, limite } = ctx.query;
-    const filtros: (SQL | undefined)[] = [];
-    const texto = busca?.trim();
-    if (texto) {
-      const digitos = texto.replace(/\D/g, '');
-      filtros.push(
-        or(
-          // Sem LIKE: % e _ digitados valem como texto.
-          sql`position(lower(${texto}) in lower(${condominios.nomeFantasia})) > 0`,
-          digitos.length === 14 ? eq(condominios.cnpj, digitos) : undefined,
-        ),
-      );
-    }
-    if (status) filtros.push(eq(condominios.statusAssinatura, status));
+    const { cursor, limite } = ctx.query;
+    const tolerancia = await lerTolerancia(ctx.tx, ctx.agora);
+    const filtros = filtrosClientes(ctx.query, ctx.agora, tolerancia);
     if (cursor) filtros.push(lt(condominios.id, lerCursor(Uuid, cursor)));
     const linhas = await ctx.tx
       .select(COLUNAS)
@@ -181,12 +160,12 @@ export const handlersSuper: Handlers = {
       .limit(limite + 1);
     const pagina = linhas.slice(0, limite);
     return {
-      itens: pagina.map(resposta),
+      itens: pagina.map((c) => resposta(c, ctx.agora, tolerancia)),
       proximoCursor: linhas.length > limite ? criarCursor(pagina.at(-1)!.id) : null,
     };
   },
 
-  superCondominio: (ctx) => obterCondominio(ctx.tx, ctx.params.id),
+  superCondominio: (ctx) => obterCondominio(ctx.tx, ctx.params.id, ctx.agora),
 
   /** Dar ou prorrogar o piloto (null = sem prazo) também libera quem estava bloqueado. */
   async superPiloto(ctx) {
@@ -195,7 +174,7 @@ export const handlersSuper: Handlers = {
     const { pilotoAte } = ctx.corpo;
     const vale = !pilotoAte || pilotoAte >= diaEmSaoPaulo(ctx.agora);
     const status = vale ? 'piloto' : antes.status;
-    return mudar(ctx, 'super.piloto', antes, { status, pilotoAte });
+    return mudar(ctx, 'super.piloto', antes, { status, pilotoAte }, ctx.corpo.motivo);
   },
 
   async superStatus(ctx) {
@@ -221,20 +200,28 @@ export const handlersSuper: Handlers = {
       .where(eq(conexoesBancarias.status, 'erro'));
     return {
       versao: config.versao,
-      ...(await situacaoBackup(config.backupDir, ctx.agora)),
+      ...(({ ultimoBackup, backupAtrasado }) => ({ ultimoBackup, backupAtrasado }))(
+        await situacaoBackup(config.backupDir, ctx.agora),
+      ),
       fila: Object.fromEntries(fila.map((f) => [f.status, f.n])),
       errosPorRota: errosPorRota(ctx.deps),
       conexoesComErro: conexoes!.n,
+      itens: await itensSaude(ctx),
     };
   },
 
   async superJobs(ctx) {
-    const { cursor, limite } = ctx.query;
+    const { cursor, limite, status, tipo } = ctx.query;
     const linhas = await ctx.tx
       .select(COLUNAS_JOB)
       .from(jobs)
       .where(
-        and(eq(jobs.status, 'morto'), cursor ? lt(jobs.id, lerCursor(Uuid, cursor)) : undefined),
+        and(
+          // Sem filtro, os que falharam de vez (dead-letter).
+          eq(jobs.status, status ?? 'morto'),
+          tipo ? eq(jobs.tipo, tipo) : undefined,
+          cursor ? lt(jobs.id, lerCursor(Uuid, cursor)) : undefined,
+        ),
       )
       .orderBy(desc(jobs.id))
       .limit(limite + 1);
@@ -363,21 +350,86 @@ export const handlersSuper: Handlers = {
     };
   },
 
+  /** Vigentes por padrão; `todos=1` traz também os encerrados (os 200 mais recentes). */
   async superAcessosSuporte(ctx) {
+    const todos = ctx.query.todos === '1';
     const linhas = await ctx.tx
-      .select({ a: acessosSuporte, condominioNome: condominios.nomeFantasia })
+      .select({
+        a: acessosSuporte,
+        condominioNome: condominios.nomeFantasia,
+        concedidoPorNome: usuarios.nome,
+        usos: sql<number>`(select count(*)::int from auditoria x
+          where x.acao = 'suporte.leitura' and x.entidade_id = ${acessosSuporte.id}::text)`,
+        ultimoUsoEm: isoSql(sql`(select max(x.em) from auditoria x
+          where x.acao = 'suporte.leitura' and x.entidade_id = ${acessosSuporte.id}::text)`),
+      })
       .from(acessosSuporte)
       .innerJoin(condominios, eq(condominios.id, acessosSuporte.condominioId))
-      .where(and(isNull(acessosSuporte.revogadoEm), gt(acessosSuporte.expiraEm, ctx.agora)))
-      .orderBy(asc(acessosSuporte.expiraEm));
+      .leftJoin(usuarios, eq(usuarios.id, acessosSuporte.concedidoPor))
+      .where(
+        todos
+          ? undefined
+          : and(isNull(acessosSuporte.revogadoEm), gt(acessosSuporte.expiraEm, ctx.agora)),
+      )
+      .orderBy(todos ? desc(acessosSuporte.criadoEm) : asc(acessosSuporte.expiraEm))
+      .limit(200);
     return {
-      itens: linhas.map(({ a, condominioNome }) => ({
+      itens: linhas.map(({ a, ...l }) => ({
         id: a.id,
-        condominioNome,
+        condominioId: a.condominioId,
+        condominioNome: l.condominioNome,
+        concedidoPorNome: l.concedidoPorNome,
         motivo: a.motivo,
+        criadoEm: a.criadoEm.toISOString(),
         expiraEm: a.expiraEm.toISOString(),
-        revogadoEm: null,
+        revogadoEm: a.revogadoEm?.toISOString() ?? null,
+        usos: l.usos,
+        ultimoUsoEm: l.ultimoUsoEm,
       })),
     };
   },
+};
+
+/** CSV da auditoria da plataforma: as mesmas regras da tela (até 5.000 linhas). */
+handlersBase.superAuditoriaCsv = async (ctx) => {
+  const ler = handlersBase.superAuditoria as Handler<'superAuditoria'>;
+  const itens: SaidaHandler<'superAuditoria'>['itens'] = [];
+  let cursor = ctx.query.cursor;
+  for (let i = 0; i < 50; i++) {
+    const r = await ler({ ...ctx, query: { ...ctx.query, cursor, limite: 100 } } as never);
+    itens.push(...r.itens);
+    if (!r.proximoCursor) break;
+    cursor = r.proximoCursor;
+  }
+  await auditarSuper(ctx, 'auditoria_exportada', 'auditoria', 'csv', {
+    depois: { linhas: itens.length },
+  });
+  return {
+    nome: `auditoria-${diaEmSaoPaulo(ctx.agora)}.csv`,
+    conteudo: montarCsv(
+      ['Quando', 'Quem', 'Ação', 'Entidade', 'Id', 'IP', 'Antes', 'Depois'],
+      itens.map((a) => [
+        a.em,
+        a.usuarioNome ?? '',
+        a.acao,
+        a.entidade,
+        a.entidadeId ?? '',
+        a.ip ?? '',
+        a.antes ? JSON.stringify(a.antes) : '',
+        a.depois ? JSON.stringify(a.depois) : '',
+      ]),
+    ),
+  };
+};
+
+/** Painel /super completo (A14): cada parte num arquivo de rotas/super/. */
+export const handlersSuper: Handlers = {
+  ...handlersBase,
+  ...handlersSuperAdmins,
+  ...handlersSuperAssinaturas,
+  ...handlersSuperClientes,
+  ...handlersSuperComunicacao,
+  ...handlersSuperPlanos,
+  ...handlersSuperUsuarios,
+  ...handlersSuperVisao,
 };

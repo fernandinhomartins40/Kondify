@@ -9,6 +9,8 @@ import { criarEnviadorEmail, handlerEmail, type EnviadorEmail } from './email.js
 import type { HandlersFila } from './fila.js';
 import type { Log } from './log.js';
 import { criarHandlersNotificacoes } from './notificacoes.js';
+import { handlerComunicado } from './plataforma.js';
+import { handlerEmailPlataforma } from './plataformaEmail.js';
 import { criarEnviadorPushDoAmbiente, type EnviadorPush } from './push.js';
 import { criarHandlersSaas } from './saas.js';
 import { criarClienteAsaasDoAmbiente, type ClienteAsaas } from './saasAsaas.js';
@@ -45,7 +47,9 @@ export function criarHandlers(db: BancoDados, canais: Canais): HandlersFila {
     ...(canais.email && { 'email.enviar': handlerEmail(canais.email) }),
     ...criarHandlersNotificacoes({ db, ...canais }),
     ...(canais.bancos && criarHandlersBancos({ db, ...canais.bancos })),
-    ...(canais.asaas && criarHandlersSaas({ db, asaas: canais.asaas })),
+    ...(canais.asaas && criarHandlersSaas({ db, asaas: canais.asaas, appUrl: canais.appUrl })),
+    ...(canais.email && { 'plataforma.email': handlerEmailPlataforma(db, canais.email) }),
+    'plataforma.comunicado': handlerComunicado(db, canais.appUrl),
   };
 }
 
@@ -63,7 +67,7 @@ export async function avisarEmailsPendentes(
       .from(jobs)
       .where(
         and(
-          inArray(jobs.tipo, ['email.enviar', 'notificacao.email']),
+          inArray(jobs.tipo, ['email.enviar', 'notificacao.email', 'plataforma.email']),
           inArray(jobs.status, ['pendente', 'falhou']),
         ),
       ),

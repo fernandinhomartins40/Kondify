@@ -84,7 +84,7 @@ describe('configuração', () => {
     await amb.reiniciar({
       config: { ...CONFIG, precoBaseCentavos: 0, precoPorUnidadeCentavos: 0 },
     });
-    expect((await contratar()).json().erro).toContain('zerado');
+    expect((await contratar()).json().erro).toContain('ainda não foi configurado');
     expect(await pedidos()).toEqual([]);
     await amb.reiniciar();
   });

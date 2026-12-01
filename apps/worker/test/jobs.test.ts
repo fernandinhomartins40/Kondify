@@ -646,7 +646,8 @@ describe('expiração e retenção', () => {
 describe('alerta de backup', () => {
   const verificar = (backupDir: string | undefined, agora = AGORA, log = criarLog()) =>
     verificarBackup(b.db, log, agora, { backupDir, appUrl: 'https://app.test' });
-  const emails = () => b.db.select().from(s.jobs).where(eq(s.jobs.tipo, 'email.enviar'));
+  // A14: o alerta sai como e-mail da plataforma, agrupado por dia.
+  const emails = () => b.db.select().from(s.jobs).where(eq(s.jobs.tipo, 'plataforma.email'));
 
   it('alerta depois de 26 h, sem arquivo ou com data ilegível: um e-mail por dia ao superadmin', async () => {
     const pasta = mkdtempSync(join(tmpdir(), 'kondify-ultimo-'));
@@ -670,6 +671,17 @@ describe('alerta de backup', () => {
     expect(await verificar(pasta, depois(DIA))).toBe(false);
     expect(await verificar(join(pasta, 'nao-existe'), depois(2 * DIA))).toBe(false);
     expect(await emails()).toHaveLength(3);
+  });
+
+  it('backup em dia mas sem cifra também alerta (A14)', async () => {
+    const pasta = mkdtempSync(join(tmpdir(), 'kondify-ultimo-'));
+    writeFileSync(
+      join(pasta, 'ULTIMO_BACKUP'),
+      `2026-11-13T09:00:00-03:00 /b/diario/x.dump arquivos=ok cifrado=nao`,
+    );
+    const antes = (await emails()).length;
+    expect(await verificar(pasta, depois(5 * DIA))).toBe(false);
+    expect((await emails()).length).toBe(antes + 1);
   });
 });
 

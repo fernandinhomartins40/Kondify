@@ -14,6 +14,7 @@ import { aplicarRetencao, expirarTokens, limparPayloadsMortos } from './jobs/lim
 import { alertarManutencao } from './jobs/manutencao.js';
 import { executarRegua } from './jobs/regua.js';
 import type { Log } from './log.js';
+import { alertasDeOperacao, avisosDoDia, sinalDeVida } from './plataforma.js';
 import { atualizarAssinaturas } from './saas.js';
 
 export { FUSO };
@@ -67,7 +68,8 @@ export const AGENDA = {
   // Além da tabela do PRD §13.4: alertas e prazo do dead-letter (A11).
   vigilancia: {
     cron: '30 * * * *',
-    descricao: 'Backup com mais de 26 h, e-mails sem provedor e prazo dos dados no dead-letter.',
+    descricao:
+      'Backup atrasado ou sem cifra, e-mails sem provedor, avisos da assinatura, alertas e prazo do dead-letter.',
   },
   backup: {
     cron: '15 4 * * *',
@@ -91,12 +93,18 @@ export function definirJobs(deps: DepsJobs): Job[] {
 
   const executores: Record<NomeJob, () => Promise<boolean>> = {
     'processar-fila': async () => {
+      await sinalDeVida(
+        db,
+        canais,
+        agora(),
+        process.env.APP_VERSION || process.env.DEPLOY_COMMIT || 'desenvolvimento',
+      );
       await processarFila({ ...deps, handlers });
       return true;
     },
     'gerar-cobrancas': () => gerarCobrancas(db, log, agora(), ambiente),
     'consultar-cobrancas': () => consultarCobrancas(db, log, agora(), ambiente),
-    'assinaturas-saas': () => atualizarAssinaturas(db, log, agora(), !!canais.asaas),
+    'assinaturas-saas': () => atualizarAssinaturas(db, log, agora(), !!canais.asaas, canais.appUrl),
     'regua-cobranca': () => executarRegua(db, log, agora()),
     'alertas-manutencao': () => alertarManutencao(db, log, agora()),
     'encerrar-assembleias': () => encerrarItensVencidos(db, log, agora()),
@@ -111,6 +119,8 @@ export function definirJobs(deps: DepsJobs): Job[] {
     vigilancia: async () => {
       await limparPayloadsMortos(db, agora());
       await avisarEmailsPendentes(db, canais, log);
+      await avisosDoDia(db, canais.appUrl, agora());
+      await alertasDeOperacao(db, canais.appUrl, agora());
       return verificarBackup(db, log, agora(), {
         backupDir: deps.backupDir,
         appUrl: canais.appUrl,
