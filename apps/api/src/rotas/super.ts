@@ -31,6 +31,7 @@ import { handlersSuperAdmins } from './super/admins.js';
 import { handlersSuperAssinaturas } from './super/assinaturas.js';
 import { handlersSuperClientes } from './super/clientes.js';
 import { handlersSuperPlanos } from './super/planos.js';
+import { handlersSuperUsuarios } from './super/usuarios.js';
 import { handlersSuperVisao } from './super/visao.js';
 import { isoSql } from './super/comum.js';
 import { COLUNAS, filtrosClientes, obterCondominio, resposta } from './super/clientesBase.js';
@@ -387,5 +388,6 @@ export const handlersSuper: Handlers = {
   ...handlersSuperAssinaturas,
   ...handlersSuperClientes,
   ...handlersSuperPlanos,
+  ...handlersSuperUsuarios,
   ...handlersSuperVisao,
 };
