@@ -4,7 +4,6 @@
  */
 import { and, asc, count, desc, eq, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
-import { PLANO_CONTAS_PADRAO } from '@kondify/db/seed';
 import {
   LEITURA_FINANCEIRA,
   competenciaDoDia,
@@ -13,10 +12,12 @@ import {
   type Dia as DiaTexto,
 } from '@kondify/shared';
 import { ConfiguracoesCondominio, Dia, Uuid } from '@kondify/shared/api';
-import { comErroDoBanco, falha } from '../../http/erros.js';
+import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { auditar } from '../../servicos/auditoria.js';
 import { emailConfirmado } from '../../servicos/cadastro.js';
+import { avisarSindicos, criarCondominioBase } from '../../servicos/plataforma.js';
+import { emailsSindico } from '@kondify/shared/emails';
 import {
   criarCursor,
   lerCursor,
@@ -41,7 +42,6 @@ const {
   itensManutencao,
   lancamentos,
   membros,
-  planoContas,
   remessasCnab,
   usuarios,
 } = schema;
@@ -129,40 +129,33 @@ export const handlersCadastro: Handlers = {
           'proibido',
           'Confirme seu e-mail antes de cadastrar o condomínio: na tela de login, use "Esqueci minha senha" e crie uma senha pelo link que enviarmos.',
         );
-      const [c] = await comErroDoBanco(
-        tx
-          .insert(condominios)
-          .values({
-            ...dados,
-            configuracoes: ConfiguracoesCondominio.parse({ cobranca: { diaVencimento } }),
-            requisitosAssembleiaEm: confirmouRequisitosAssembleia ? ctx.agora : null,
-            criadoEm: ctx.agora,
-          })
-          .returning(),
-        { '23505': 'Este CNPJ já está cadastrado no Kondify.' },
+      // A14: teste pelos dias configurados, plano de contas padrão e alerta ao superadmin.
+      const c = await criarCondominioBase(
+        tx,
+        ctx.deps.config,
+        {
+          ...dados,
+          configuracoes: ConfiguracoesCondominio.parse({ cobranca: { diaVencimento } }),
+          requisitosAssembleiaEm: confirmouRequisitosAssembleia ? ctx.agora : null,
+        },
+        ctx.agora,
       );
-      const condominioId = c!.id;
+      const condominioId = c.id;
       await tx
         .insert(membros)
         .values({ condominioId, usuarioId: ctx.usuario.id, papel: 'sindico' });
-      const grupos = new Map<string, string>();
-      for (const filhas of [false, true]) {
-        const linhas = PLANO_CONTAS_PADRAO.filter(([codigo]) => codigo.includes('.') === filhas);
-        const criadas = await tx
-          .insert(planoContas)
-          .values(
-            linhas.map(([codigo, nome, natureza]) => ({
-              condominioId,
-              codigo,
-              nome,
-              natureza,
-              paiId: grupos.get(codigo.split('.')[0]!) ?? null,
-              padrao: true,
-            })),
-          )
-          .returning({ id: planoContas.id, codigo: planoContas.codigo });
-        for (const g of criadas) grupos.set(g.codigo, g.id);
-      }
+      await avisarSindicos(
+        tx,
+        ctx.deps.config,
+        {
+          condominioId,
+          condominio: c.nomeFantasia,
+          tipo: 'boas_vindas',
+          chave: `boas_vindas:${condominioId}`,
+          montar: (b) => emailsSindico.boasVindas({ ...b, testeAte: c.pilotoAte }),
+        },
+        ctx.agora,
+      );
       await auditar(
         tx,
         {
@@ -176,7 +169,7 @@ export const handlersCadastro: Handlers = {
         },
         ctx.agora,
       );
-      return respostaCondominio(c!);
+      return respostaCondominio(c);
     });
   },
 

@@ -3,7 +3,7 @@
  * Funções puras sobre `montarEmail` (D49): todo valor variável é escapado lá, e os links só
  * apontam para o próprio site. Nenhum leva dado de morador, CPF, token ou valor do condomínio.
  *
- * `CATALOGO_EMAIL_PLATAFORMA` traz cada modelo com dados FICTÍCIOS, para a prévia do /super. Para
+ * `EXEMPLOS_EMAIL_PLATAFORMA` traz cada modelo com dados FICTÍCIOS, para a prévia do /super. Para
  * incluir outro modelo na prévia, acrescente uma entrada com `id`, `nome`, `para` e `exemplo`.
  */
 import { montarEmail, type BlocoEmail, type EmailMontado } from './index.js';
@@ -375,7 +375,7 @@ const s = (id: string, nome: string, fn: (d: Base) => EmailMontado): ModeloCatal
   exemplo: (appUrl = APP) => fn({ ...FICTICIO, appUrl }),
 });
 
-export const CATALOGO_EMAIL_PLATAFORMA: ModeloCatalogo[] = [
+export const EXEMPLOS_EMAIL_PLATAFORMA: ModeloCatalogo[] = [
   s('boas_vindas', 'Boas-vindas e início do teste', (b) =>
     emailsSindico.boasVindas({ ...b, testeAte: '2026-12-31' }),
   ),

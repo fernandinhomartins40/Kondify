@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CATALOGO_EMAIL_PLATAFORMA,
+  EXEMPLOS_EMAIL_PLATAFORMA,
   emailComunicadoPlataforma,
   emailsSindico,
   reaisEmail,
@@ -9,7 +9,7 @@ import {
 describe('e-mails da plataforma', () => {
   it('todos os modelos montam, com id único, e só com links do site', () => {
     const ids = new Set<string>();
-    for (const m of CATALOGO_EMAIL_PLATAFORMA) {
+    for (const m of EXEMPLOS_EMAIL_PLATAFORMA) {
       expect(ids.has(m.id), m.id).toBe(false);
       ids.add(m.id);
       const e = m.exemplo();

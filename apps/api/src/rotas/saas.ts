@@ -24,7 +24,7 @@ const idAsaas = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,100}$/.test(
 
 export const handlersSaas: Handlers = {
   async assinaturaPlano(ctx) {
-    return (await montarPlano(ctx.tx, ctx.deps.config, ctx.condominio.id)).plano;
+    return (await montarPlano(ctx.tx, ctx.deps.config, ctx.condominio.id, ctx.agora)).plano;
   },
 
   async assinaturaContratar(ctx) {
@@ -36,7 +36,11 @@ export const handlersSaas: Handlers = {
       .from(condominios)
       .where(eq(condominios.id, condominioId))
       .for('no key update');
-    const { plano, vinculada, pedido: aberto } = await montarPlano(ctx.tx, config, condominioId);
+    const {
+      plano,
+      vinculada,
+      pedido: aberto,
+    } = await montarPlano(ctx.tx, config, condominioId, ctx.agora);
     if (!config.asaasConfigurado)
       throw falha(
         'estado_invalido',

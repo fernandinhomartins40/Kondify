@@ -5,27 +5,60 @@
  */
 import { and, desc, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { dataSql, schema, type Transacao } from '@kondify/db';
+import { PLANO_CONTAS_PADRAO } from '@kondify/db/seed';
 import {
   diaEmSaoPaulo,
   decidirAcesso,
+  somarDias,
   TOLERANCIA_MAXIMA_DIAS,
   type EntradaAcesso,
 } from '@kondify/shared';
 import {
   CATEGORIAS_ALERTA,
   emailAlerta,
+  emailsSindico,
   type CategoriaAlerta,
   type EmailMontado,
 } from '@kondify/shared/emails';
 import type { Config } from '../config.js';
+import { comErroDoBanco } from '../http/erros.js';
 
-const { configuracoesPlataforma, emailsPlataforma, estadoPlataforma, jobs, membros, usuarios } =
-  schema;
+const {
+  condominios,
+  configuracoesPlataforma,
+  emailsPlataforma,
+  estadoPlataforma,
+  jobs,
+  membros,
+  planoContas,
+  precosClientes,
+  usuarios,
+} = schema;
 
 /** "ana@exemplo.com" → "a***@exemplo.com". O histórico nunca guarda o endereço inteiro. */
 export function mascararEmail(email: string): string {
   const [u = '', d = ''] = email.split('@');
   return `${u.slice(0, 1)}***@${d}`;
+}
+
+/**
+ * As tabelas da plataforma não abrem para o papel `kondify_aplicacao`. A assinatura do síndico
+ * (rota de condomínio) precisa só do preço e do prazo vigentes: esta leitura curta troca para o
+ * papel da plataforma na mesma transação e volta ao papel anterior, com o RLS do condomínio
+ * ainda configurado. Use só para LER configuração e preço; nunca chame código do usuário dentro.
+ */
+export async function lerComoPlataforma<T>(tx: Transacao, fn: () => Promise<T>): Promise<T> {
+  const r = await tx.execute<{ papel: string }>(sql`select current_user as papel`);
+  const papel = ((r as unknown as { rows?: { papel: string }[] }).rows ??
+    (r as unknown as { papel: string }[]))[0]?.papel;
+  if (papel === 'kondify_plataforma') return fn();
+  if (papel !== 'kondify_aplicacao') throw new Error('papel inesperado na transação');
+  await tx.execute(sql`set local role kondify_plataforma`);
+  try {
+    return await fn();
+  } finally {
+    await tx.execute(sql`set local role kondify_aplicacao`);
+  }
 }
 
 export interface PlanoVigente {
@@ -160,6 +193,158 @@ export async function avisarSindicos(
         condominioId: d.condominioId,
         chave: `${d.chave}:${s.id}`,
         email: d.montar({ appUrl: config.appUrl, nome: s.nome, condominio: d.condominio }),
+      },
+      agora,
+    );
+}
+
+/** Preço próprio ou desconto vigente do cliente (o mais novo). */
+export async function precoClienteVigente(tx: Transacao, condominioId: string, agora: Date) {
+  const hoje = diaEmSaoPaulo(agora);
+  const [p] = await tx
+    .select()
+    .from(precosClientes)
+    .where(
+      and(
+        eq(precosClientes.condominioId, condominioId),
+        isNull(precosClientes.revogadoEm),
+        sql`(${precosClientes.validoAte} is null or ${precosClientes.validoAte} >= ${hoje}::date)`,
+      ),
+    )
+    .orderBy(desc(precosClientes.criadoEm), desc(precosClientes.id))
+    .limit(1);
+  return p ?? null;
+}
+
+/**
+ * Valor mensal pela configuração vigente e pelo preço do cliente. Nulo: sem preço definido
+ * (nunca zero). Desconto em inteiros: arredonda para o centavo mais próximo.
+ */
+export function aplicarPrecoCliente(
+  calculado: number,
+  p: { valorMensalCentavos: number | null; descontoPercentual: number | null } | null,
+): number {
+  if (p?.valorMensalCentavos) return p.valorMensalCentavos;
+  if (p?.descontoPercentual)
+    return Math.floor((calculado * (100 - p.descontoPercentual) + 50) / 100);
+  return calculado;
+}
+
+export async function valorCalculado(
+  tx: Transacao,
+  config: Config,
+  condominioId: string,
+  unidades: number,
+  agora: Date,
+): Promise<number | null> {
+  const plano = await lerPlanoVigente(tx, config, agora);
+  if (plano.precoBaseCentavos === null || plano.precoPorUnidadeCentavos === null) return null;
+  const calculado = plano.precoBaseCentavos + plano.precoPorUnidadeCentavos * unidades;
+  return aplicarPrecoCliente(calculado, await precoClienteVigente(tx, condominioId, agora));
+}
+
+/**
+ * Cria o condomínio com o plano de contas padrão. O teste (`piloto_ate`) segue os dias da
+ * configuração; sem configuração no banco, nasce sem prazo, como antes da A14.
+ */
+export async function criarCondominioBase(
+  tx: Transacao,
+  config: Config,
+  dados: Omit<typeof condominios.$inferInsert, 'id' | 'pilotoAte' | 'statusAssinatura'>,
+  agora: Date,
+) {
+  const plano = await lerPlanoVigente(tx, config, agora);
+  const [c] = await comErroDoBanco(
+    tx
+      .insert(condominios)
+      .values({
+        ...dados,
+        pilotoAte:
+          plano.diasTeste === null ? null : somarDias(diaEmSaoPaulo(agora), plano.diasTeste),
+        criadoEm: agora,
+      })
+      .returning(),
+    { '23505': 'Este CNPJ já está cadastrado no Kondify.' },
+  );
+  const condominioId = c!.id;
+  const grupos = new Map<string, string>();
+  for (const filhas of [false, true]) {
+    const linhas = PLANO_CONTAS_PADRAO.filter(([codigo]) => codigo.includes('.') === filhas);
+    const criadas = await tx
+      .insert(planoContas)
+      .values(
+        linhas.map(([codigo, nome, natureza]) => ({
+          condominioId,
+          codigo,
+          nome,
+          natureza,
+          paiId: grupos.get(codigo.split('.')[0]!) ?? null,
+          padrao: true,
+        })),
+      )
+      .returning({ id: planoContas.id, codigo: planoContas.codigo });
+    for (const g of criadas) grupos.set(g.codigo, g.id);
+  }
+  await alertarSuperadmins(
+    tx,
+    config,
+    {
+      categoria: 'novo_cliente',
+      chave: 'novo',
+      titulo: 'Novo cliente',
+      texto: `${c!.nomeFantasia} entrou no Kondify. Os novos clientes do dia ficam em Clientes.`,
+      caminho: '/super/clientes',
+    },
+    agora,
+  );
+  return c!;
+}
+
+const LIMITA = ['inadimplente', 'suspensa', 'cancelada'];
+
+/** E-mails da mudança de situação (síndico e, no cancelamento, superadmins). */
+export async function avisarMudancaSituacao(
+  tx: Transacao,
+  config: Config,
+  c: { id: string; nome: string },
+  de: string,
+  para: string,
+  agora: Date,
+): Promise<void> {
+  if (de === para) return;
+  const montar =
+    para === 'suspensa'
+      ? emailsSindico.suspenso
+      : para === 'inadimplente'
+        ? emailsSindico.acessoLimitado
+        : para === 'cancelada'
+          ? emailsSindico.assinaturaCancelada
+          : LIMITA.includes(de)
+            ? emailsSindico.restabelecido
+            : null;
+  if (montar)
+    await avisarSindicos(
+      tx,
+      config,
+      {
+        condominioId: c.id,
+        condominio: c.nome,
+        tipo: `situacao_${para}`,
+        chave: `situacao:${c.id}:${para}:${agora.getTime()}`,
+        montar,
+      },
+      agora,
+    );
+  if (para === 'cancelada' || para === 'inadimplente')
+    await alertarSuperadmins(
+      tx,
+      config,
+      {
+        categoria: para === 'cancelada' ? 'cancelamento' : 'inadimplencia',
+        chave: c.id,
+        titulo: para === 'cancelada' ? 'Assinatura cancelada' : 'Cliente inadimplente',
+        texto: `${c.nome}: a assinatura passou para "${para}".`,
+        caminho: `/super/clientes/${c.id}`,
       },
       agora,
     );

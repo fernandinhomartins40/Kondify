@@ -159,13 +159,20 @@ describe('condomínios', () => {
     expect((await situar('ativa')).statusCode).toBe(409);
 
     // Falhou de vez: continua travado, aparece no dead-letter e pode ser reprocessado.
-    await db((tx) => tx.update(jobs).set({ status: 'morto', ultimoErro: 'Asaas 500' }));
+    await db((tx) =>
+      tx
+        .update(jobs)
+        .set({ status: 'morto', ultimoErro: 'Asaas 500' })
+        .where(eq(jobs.tipo, 'saas.cancelar')),
+    );
     expect((await situar('ativa')).statusCode).toBe(409);
     const mortos = (await chamar('superJobs')).json().itens;
     expect(mortos).toMatchObject([{ tipo: 'saas.cancelar', ultimoErro: 'Asaas 500' }]);
     const r = await chamar('superJobReprocessar', { params: { id: j!.id } });
     expect(r.json().status).toBe('pendente');
-    await db((tx) => tx.update(jobs).set({ status: 'concluido' }));
+    await db((tx) =>
+      tx.update(jobs).set({ status: 'concluido' }).where(eq(jobs.tipo, 'saas.cancelar')),
+    );
     expect((await situar('ativa')).statusCode).toBe(200);
   });
 });

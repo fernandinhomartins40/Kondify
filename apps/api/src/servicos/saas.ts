@@ -7,6 +7,12 @@ import { schema, type Transacao } from '@kondify/db';
 import type { SaidaHandler } from '../http/registrar.js';
 import type { Config } from '../config.js';
 import { falha } from '../http/erros.js';
+import {
+  aplicarPrecoCliente,
+  lerComoPlataforma,
+  lerPlanoVigente,
+  precoClienteVigente,
+} from './plataforma.js';
 
 const { assinaturasSaas, condominios, jobs, unidades } = schema;
 
@@ -112,8 +118,14 @@ export async function montarPlano(
   tx: Transacao,
   config: Config,
   condominioId: string,
+  agora: Date,
 ): Promise<{ plano: Plano; vinculada: boolean; pedido: { parado: boolean } | null }> {
-  const { precoBaseCentavos: base, precoPorUnidadeCentavos: porUnidade } = config;
+  // A14: a configuração do banco vale assim que existir; antes, o ambiente. Sem preço, ninguém contrata.
+  const { vigente, precoCliente } = await lerComoPlataforma(tx, async () => ({
+    vigente: await lerPlanoVigente(tx, config, agora),
+    precoCliente: await precoClienteVigente(tx, condominioId, agora),
+  }));
+  const { precoBaseCentavos: base, precoPorUnidadeCentavos: porUnidade } = vigente;
   if (base === null || porUnidade === null)
     throw falha(
       'estado_invalido',
@@ -134,7 +146,7 @@ export async function montarPlano(
   const vinculada = !!c.assinatura?.asaasAssinaturaId;
   const pedido = await pedidoAberto(tx, condominioId);
   const dados = pedido?.dados;
-  const calculado = base + porUnidade * c.unidades;
+  const calculado = aplicarPrecoCliente(base + porUnidade * c.unidades, precoCliente);
   return {
     vinculada,
     pedido,
