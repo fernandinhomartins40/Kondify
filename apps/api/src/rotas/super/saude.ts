@@ -16,6 +16,14 @@ type Situacao = Item['situacao'];
 const MB = 1024 * 1024;
 const HORA = 60 * 60_000;
 
+const DATA_HORA = new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'America/Sao_Paulo',
+});
+const quando = (d: Date | string | null | undefined) =>
+  d ? DATA_HORA.format(new Date(d)) : 'nenhum';
+
 const linhas = <T>(r: unknown): T[] => ((r as { rows?: T[] }).rows ?? (r as T[])) as T[];
 
 export async function itensSaude(ctx: Contexto<'superSaude'>): Promise<Item[]> {
@@ -93,7 +101,7 @@ export async function itensSaude(ctx: Contexto<'superSaude'>): Promise<Item[]> {
     const parado = agora.getTime() - worker.atualizadoEm.getTime() > WORKER_PARADO_MS;
     return {
       situacao: parado ? 'falha' : 'ok',
-      detalhe: `Último sinal: ${worker.atualizadoEm.toISOString()}. Versão ${w.versao ?? '?'}, memória ${w.memoriaMb ?? '?'} MB.`,
+      detalhe: `Último sinal: ${quando(worker.atualizadoEm)}. Versão ${w.versao ?? '?'}, memória ${w.memoriaMb ?? '?'} MB.`,
       acao: parado
         ? 'O worker parou: a fila, os e-mails e o Asaas não andam. Este aviso não sai por e-mail, porque é o worker que envia.'
         : null,
@@ -189,7 +197,7 @@ export async function itensSaude(ctx: Contexto<'superSaude'>): Promise<Item[]> {
       };
     return {
       situacao: ev!.n > 0 ? 'atencao' : 'ok',
-      detalhe: `Último contato com sucesso: ${contato ?? 'nenhum'}. Eventos parados há mais de 1 h: ${ev!.n}.`,
+      detalhe: `Último contato com sucesso: ${quando(contato)}. Eventos parados há mais de 1 h: ${ev!.n}.`,
       acao: ev!.n ? 'Veja as pendências em Assinaturas.' : null,
     };
   });
@@ -223,7 +231,7 @@ export async function itensSaude(ctx: Contexto<'superSaude'>): Promise<Item[]> {
           : 'ok';
     return {
       situacao: problema,
-      detalhe: `Último: ${b.ultimoBackup ?? 'nenhum'}. Cifrado: ${b.cifrado === null ? 'sem informação' : b.cifrado ? 'sim' : 'NÃO'}. Tamanho: ${b.tamanhoBytes === null ? 'sem informação' : `${Math.round(b.tamanhoBytes / MB)} MB`}.`,
+      detalhe: `Último: ${quando(b.ultimoBackup)}. Cifrado: ${b.cifrado === null ? 'sem informação' : b.cifrado ? 'sim' : 'NÃO'}. Tamanho: ${b.tamanhoBytes === null ? 'sem informação' : `${Math.round(b.tamanhoBytes / MB)} MB`}.`,
       acao: b.backupAtrasado
         ? 'Não há backup das últimas 26 h: confira o worker e a pasta de backups.'
         : b.cifrado === false

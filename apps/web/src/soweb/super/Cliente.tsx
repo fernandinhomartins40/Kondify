@@ -9,7 +9,6 @@ import {
   AcaoCritica,
   Cabecalho,
   OPCOES_SITUACAO,
-  ROTULO_SITUACAO,
   Selo,
   SituacaoOperacao,
   dia,
@@ -278,7 +277,11 @@ function Assinatura({
       ) : null}
       <dl className={s.dados}>
         <dt>Vínculo</dt>
-        <dd>{a.vinculada ? `Sim (${a.ambiente ?? 'ambiente não registrado'})` : 'Não'}</dd>
+        <dd>
+          {a.vinculada
+            ? `Sim, ${a.ambiente === 'producao' ? 'produção' : a.ambiente === 'sandbox' ? 'sandbox (testes)' : 'ambiente não registrado'}`
+            : 'Não'}
+        </dd>
         <dt>Forma</dt>
         <dd>
           {a.formaPagamento === 'pix' ? 'Pix' : a.formaPagamento === 'boleto' ? 'Boleto' : '—'}
@@ -594,7 +597,11 @@ function Historico({ d }: { d: Detalhe }) {
         vazio="Sem registros."
         colunas={[
           { chave: 'em', titulo: 'Quando', render: (h) => formatarDataHora(h.em) },
-          { chave: 'acao', titulo: 'Ação', render: (h) => ROTULO_SITUACAO[h.acao] ?? h.acao },
+          {
+            chave: 'acao',
+            titulo: 'Ação',
+            render: (h) => h.acao.replace(/^(super|saas|suporte)\./, '').replace(/_/g, ' '),
+          },
           { chave: 'quem', titulo: 'Quem', render: (h) => h.usuarioNome ?? 'Sistema' },
           { chave: 'motivo', titulo: 'Motivo', render: (h) => h.motivo ?? '' },
         ]}

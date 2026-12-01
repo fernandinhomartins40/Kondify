@@ -24,16 +24,14 @@
   gap: var(--esp-3);
   padding: var(--esp-3) var(--esp-4);
   padding-top: calc(var(--esp-3) + env(safe-area-inset-top, 0px));
-  background: var(--cor-primaria);
-  color: var(--cor-texto-invertido);
+  background: var(--cor-superficie);
   border-bottom: 3px solid var(--cor-destaque);
-}
-.topo a {
-  color: var(--cor-texto-invertido);
 }
 .titulo {
   font-weight: 700;
-  letter-spacing: 0.02em;
+  color: var(--cor-primaria);
+  padding-left: var(--esp-3);
+  border-left: 1px solid var(--cor-borda);
 }
 .usuario {
   margin-left: auto;
@@ -112,7 +110,8 @@
   .botaoMenu {
     display: inline-flex;
   }
-  .nome {
+  .nome,
+  .titulo {
     display: none;
   }
   .menu {
