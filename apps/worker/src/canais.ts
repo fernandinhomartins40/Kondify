@@ -9,6 +9,7 @@ import { criarEnviadorEmail, handlerEmail, type EnviadorEmail } from './email.js
 import type { HandlersFila } from './fila.js';
 import type { Log } from './log.js';
 import { criarHandlersNotificacoes } from './notificacoes.js';
+import { handlerComunicado } from './plataforma.js';
 import { handlerEmailPlataforma } from './plataformaEmail.js';
 import { criarEnviadorPushDoAmbiente, type EnviadorPush } from './push.js';
 import { criarHandlersSaas } from './saas.js';
@@ -48,6 +49,7 @@ export function criarHandlers(db: BancoDados, canais: Canais): HandlersFila {
     ...(canais.bancos && criarHandlersBancos({ db, ...canais.bancos })),
     ...(canais.asaas && criarHandlersSaas({ db, asaas: canais.asaas, appUrl: canais.appUrl })),
     ...(canais.email && { 'plataforma.email': handlerEmailPlataforma(db, canais.email) }),
+    'plataforma.comunicado': handlerComunicado(db, canais.appUrl),
   };
 }
 

@@ -11,16 +11,29 @@
  */
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { and, between, eq, gt, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, between, eq, gt, gte, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { comPlataforma, schema, type BancoDados } from '@kondify/db';
 import { diaEmSaoPaulo, somarDias } from '@kondify/shared';
-import { emailsSindico } from '@kondify/shared/emails';
+import { emailComunicadoPlataforma, emailsSindico } from '@kondify/shared/emails';
+import { ErroJob, type HandlerJob } from './fila.js';
 import type { Canais } from './canais.js';
 import type { Log } from './log.js';
-import { alertarSuperadmins, avisarSindicos } from './plataformaEmail.js';
+import {
+  alertarSuperadmins,
+  avisarSindicos,
+  enfileirarEmailPlataforma,
+} from './plataformaEmail.js';
 
-const { acessosSuporte, assinaturasSaas, condominios, estadoPlataforma, faturasSaas, jobs } =
-  schema;
+const {
+  acessosSuporte,
+  assinaturasSaas,
+  comunicadosPlataforma,
+  condominios,
+  estadoPlataforma,
+  faturasSaas,
+  jobs,
+  usuarios,
+} = schema;
 const MINUTO = 60_000;
 const DIAS_AVISO = 3;
 const LIMITE_BACKUP_MS = 26 * 60 * MINUTO;
@@ -252,4 +265,45 @@ export async function verificarBackup(
     ),
   );
   return false;
+}
+
+const LOTE = 100;
+
+/**
+ * Comunicado do dono aos síndicos (A14): grava os e-mails em lotes, um por pessoa (chave
+ * `comunicado:<id>:<usuario>`). Repetir depois de uma queda não duplica nada.
+ */
+export function handlerComunicado(db: BancoDados, appUrl: string): HandlerJob {
+  return async (job) => {
+    const id = String(job.payload.comunicadoId ?? '');
+    const [c] = await comPlataforma(db, (tx) =>
+      tx.select().from(comunicadosPlataforma).where(eq(comunicadosPlataforma.id, id)),
+    );
+    if (!c) throw new ErroJob('comunicado não encontrado', { definitivo: true });
+    const ids = ((c.filtro as { usuarioIds?: unknown }).usuarioIds ?? []) as string[];
+    for (let i = 0; i < ids.length; i += LOTE)
+      await comPlataforma(db, async (tx) => {
+        const pessoas = await tx
+          .select({ id: usuarios.id, nome: usuarios.nome, email: usuarios.email })
+          .from(usuarios)
+          .where(and(inArray(usuarios.id, ids.slice(i, i + LOTE)), isNull(usuarios.anonimizadoEm)));
+        for (const p of pessoas)
+          await enfileirarEmailPlataforma(
+            tx,
+            {
+              tipo: 'comunicado',
+              para: p.email,
+              usuarioId: p.id,
+              chave: `comunicado:${c.id}:${p.id}`,
+              email: emailComunicadoPlataforma({
+                appUrl,
+                nome: p.nome,
+                titulo: c.titulo,
+                texto: c.texto,
+              }),
+            },
+            new Date(),
+          );
+      });
+  };
 }

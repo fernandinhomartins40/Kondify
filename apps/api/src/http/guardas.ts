@@ -21,7 +21,8 @@ import {
 import type { ContextoCondominio, Deps, UsuarioSessao } from '../contexto.js';
 import { auditar, origemDe } from '../servicos/auditoria.js';
 import { iguaisSeguro } from '../servicos/cripto.js';
-import { acessoDe, lerTolerancia } from '../servicos/plataforma.js';
+import { emailsSindico } from '@kondify/shared/emails';
+import { acessoDe, avisarSindicos, lerTolerancia } from '../servicos/plataforma.js';
 import { reautenticacaoValida } from '../servicos/sessao.js';
 import { falha } from './erros.js';
 
@@ -107,8 +108,8 @@ async function guardaSuporte(
   if (def.metodo !== 'GET' || def.resposta === 'sse' || !def.guarda.papeis.includes(PAPEL_SUPORTE))
     throw falha('proibido', 'O acesso de suporte é só de leitura.');
   if (def.guarda.reautenticacao) exigirReautenticacao(u, agora);
-  await comPlataforma(deps.db, (tx) =>
-    auditar(
+  await comPlataforma(deps.db, async (tx) => {
+    await auditar(
       tx,
       {
         condominioId,
@@ -120,8 +121,25 @@ async function guardaSuporte(
         origem: origemDe(req),
       },
       agora,
-    ),
-  );
+    );
+    // A14: o síndico sabe quando o suporte começou a usar o acesso (uma vez por acesso).
+    const [c] = await tx
+      .select({ nome: schema.condominios.nomeFantasia })
+      .from(schema.condominios)
+      .where(eq(schema.condominios.id, condominioId));
+    await avisarSindicos(
+      tx,
+      deps.config,
+      {
+        condominioId,
+        condominio: c?.nome ?? '',
+        tipo: 'suporte_usado',
+        chave: `suporte_usado:${acesso.id}`,
+        montar: emailsSindico.suporteUsado,
+      },
+      agora,
+    );
+  });
   return { id: condominioId, papeis: [PAPEL_SUPORTE], unidadeIds: [] };
 }
 

@@ -6,7 +6,7 @@ import { idFixo } from '@kondify/db/seed';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
 import { diaEmSaoPaulo, somarDias } from '@kondify/shared';
 import { processarFila } from '../src/fila.js';
-import { avisosDoDia, sinalDeVida, zerarSinal } from '../src/plataforma.js';
+import { avisosDoDia, handlerComunicado, sinalDeVida, zerarSinal } from '../src/plataforma.js';
 import { handlerEmailPlataforma } from '../src/plataformaEmail.js';
 import { atualizarAssinaturas, criarHandlersSaas, referenciaDe } from '../src/saas.js';
 import { criarClienteAsaas } from '../src/saasAsaas.js';
@@ -319,5 +319,38 @@ describe('vigilância da plataforma', () => {
       .from(estadoPlataforma)
       .where(eq(estadoPlataforma.chave, 'worker:vida'));
     expect(s!.valor).toMatchObject({ versao: 'v1', email: null });
+  });
+});
+
+describe('comunicado aos síndicos', () => {
+  it('grava um e-mail por pessoa e repetir não duplica', async () => {
+    const CARLOS = idFixo('usuario:carlos');
+    const [c] = await b.db
+      .insert(schema.comunicadosPlataforma)
+      .values({
+        titulo: 'Oi',
+        texto: '<b>texto</b>',
+        filtro: { usuarioIds: [CARLOS] },
+        destinatarios: 1,
+        chaveIdempotencia: 'k1',
+        criadoPor: CARLOS,
+      })
+      .returning();
+    const h = handlerComunicado(b.db, 'https://app.test');
+    for (const _ of [1, 2])
+      await inserirJob(b.db, { tipo: 'plataforma.comunicado', payload: { comunicadoId: c!.id } });
+    await processarFila({
+      db: b.db,
+      log,
+      handlers: { 'plataforma.comunicado': h },
+      agora: () => AGORA,
+    });
+    const e = await b.db
+      .select()
+      .from(emailsPlataforma)
+      .where(eq(emailsPlataforma.tipo, 'comunicado'));
+    expect(e).toHaveLength(1);
+    const [j] = await b.db.select().from(jobs).where(eq(jobs.tipo, 'plataforma.email'));
+    expect(String((j!.payload as { html: string }).html)).toContain('&lt;b&gt;texto&lt;/b&gt;');
   });
 });

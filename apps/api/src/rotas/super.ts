@@ -21,7 +21,7 @@ import { schema, type Transacao } from '@kondify/db';
 import { competenciaDoDia, diaEmSaoPaulo, somarDias } from '@kondify/shared';
 import { Dia, Uuid } from '@kondify/shared/api';
 import { falha } from '../http/erros.js';
-import type { Contexto, Handlers, SaidaHandler } from '../http/registrar.js';
+import type { Contexto, Handler, Handlers, SaidaHandler } from '../http/registrar.js';
 import { auditar } from '../servicos/auditoria.js';
 import { criarCursor, lerCursor } from '../servicos/condominio.js';
 import { cancelamentoEmAndamento, enfileirarSaas, temContratacao } from '../servicos/saas.js';
@@ -30,11 +30,12 @@ import { errosPorRota, situacaoBackup } from '../servicos/super.js';
 import { handlersSuperAdmins } from './super/admins.js';
 import { handlersSuperAssinaturas } from './super/assinaturas.js';
 import { handlersSuperClientes } from './super/clientes.js';
+import { handlersSuperComunicacao } from './super/comunicacao.js';
 import { handlersSuperPlanos } from './super/planos.js';
 import { handlersSuperUsuarios } from './super/usuarios.js';
 import { itensSaude } from './super/saude.js';
 import { handlersSuperVisao } from './super/visao.js';
-import { isoSql } from './super/comum.js';
+import { auditarSuper, isoSql, montarCsv } from './super/comum.js';
 import { COLUNAS, filtrosClientes, obterCondominio, resposta } from './super/clientesBase.js';
 
 const {
@@ -389,12 +390,45 @@ const handlersBase: Handlers = {
   },
 };
 
+/** CSV da auditoria da plataforma: as mesmas regras da tela (até 5.000 linhas). */
+handlersBase.superAuditoriaCsv = async (ctx) => {
+  const ler = handlersBase.superAuditoria as Handler<'superAuditoria'>;
+  const itens: SaidaHandler<'superAuditoria'>['itens'] = [];
+  let cursor = ctx.query.cursor;
+  for (let i = 0; i < 50; i++) {
+    const r = await ler({ ...ctx, query: { ...ctx.query, cursor, limite: 100 } } as never);
+    itens.push(...r.itens);
+    if (!r.proximoCursor) break;
+    cursor = r.proximoCursor;
+  }
+  await auditarSuper(ctx, 'auditoria_exportada', 'auditoria', 'csv', {
+    depois: { linhas: itens.length },
+  });
+  return {
+    nome: `auditoria-${diaEmSaoPaulo(ctx.agora)}.csv`,
+    conteudo: montarCsv(
+      ['Quando', 'Quem', 'Ação', 'Entidade', 'Id', 'IP', 'Antes', 'Depois'],
+      itens.map((a) => [
+        a.em,
+        a.usuarioNome ?? '',
+        a.acao,
+        a.entidade,
+        a.entidadeId ?? '',
+        a.ip ?? '',
+        a.antes ? JSON.stringify(a.antes) : '',
+        a.depois ? JSON.stringify(a.depois) : '',
+      ]),
+    ),
+  };
+};
+
 /** Painel /super completo (A14): cada parte num arquivo de rotas/super/. */
 export const handlersSuper: Handlers = {
   ...handlersBase,
   ...handlersSuperAdmins,
   ...handlersSuperAssinaturas,
   ...handlersSuperClientes,
+  ...handlersSuperComunicacao,
   ...handlersSuperPlanos,
   ...handlersSuperUsuarios,
   ...handlersSuperVisao,
