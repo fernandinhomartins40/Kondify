@@ -406,6 +406,8 @@ export const handlersSuperAssinaturas: Handlers = {
     const aberta = ABERTA.includes(f.status);
     if (e.acao === 'reenviar_email') {
       if (!aberta) throw falha('estado_invalido', 'Só uma fatura em aberto pode ser reenviada.');
+      if (!(await sindicosDe(ctx.tx, f.condominioId)).length)
+        throw falha('estado_invalido', 'O condomínio não tem síndico com conta para receber a fatura.');
       await avisarSindicos(
         ctx.tx,
         ctx.deps.config,

@@ -16,9 +16,10 @@ export function Asaas() {
     void executar(async () => setOpId((await chamar(nome)).id));
   const terminou = !!op.data && ['concluido', 'morto'].includes(op.data.status);
   // Quando o worker termina, a página relê o estado que ele gravou.
+  const { refetch } = a;
   useEffect(() => {
-    if (terminou) void a.refetch();
-  }, [terminou]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (terminou) void refetch();
+  }, [terminou, refetch]);
   return (
     <div className={s.pilha}>
       <Cabecalho titulo="Asaas">

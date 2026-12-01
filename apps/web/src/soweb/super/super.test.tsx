@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { definirCondominioAtivo, reiniciarEstado } from '../../api/estado';
 import { COND_A, criarMe, fetchFalso, renderizar } from '../../test/utilitarios';
 
+// O painel é carregado sob demanda: com a suíte inteira rodando, o primeiro import é lento.
+const LAZY = { timeout: 5000 };
 const admin = { corpo: criarMe({ papelPlataforma: 'superadmin', membros: [] }) };
 const CLIENTE = {
   id: COND_A,
@@ -62,7 +64,7 @@ describe('/super', () => {
       'GET /api/super/metricas': { corpo: METRICAS },
     });
     renderizar('/super');
-    expect(await screen.findByText('O worker parou.')).toBeInTheDocument();
+    expect(await screen.findByText('O worker parou.', {}, LAZY)).toBeInTheDocument();
     expect(screen.getAllByText('R$ 349,00').length).toBeGreaterThanOrEqual(2);
     const menu = screen.getByRole('navigation', { name: /Menu do painel/ });
     for (const r of ['Visão geral', 'Clientes', 'Pagamentos', 'Asaas', 'Saúde', 'Administradores'])
@@ -81,7 +83,9 @@ describe('/super', () => {
       'GET /api/super/condominios': { corpo: { itens: [CLIENTE], proximoCursor: null } },
     });
     renderizar('/super/clientes?status=ativa');
-    expect(await screen.findByRole('link', { name: 'Residencial Jardim' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: 'Residencial Jardim' }, LAZY),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Acesso'), { target: { value: 'bloqueado' } });
     await waitFor(() => expect(screen.getByTestId('local')).toHaveTextContent('acesso=bloqueado'));
     await waitFor(() =>
@@ -111,7 +115,7 @@ describe('/super', () => {
       'GET /api/super/alertas': { corpo: { categorias: [] } },
     });
     renderizar('/super/administradores');
-    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar superadmin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Adicionar superadmin' }, LAZY));
     const dialogo = await screen.findByRole('dialog');
     const confirmar = within(dialogo).getByRole('button', { name: 'Confirmar' });
     fireEvent.change(within(dialogo).getByLabelText('E-mail da conta'), {
@@ -149,7 +153,7 @@ describe('/super', () => {
     };
     fetchFalso({ 'GET /api/me': admin, [`GET /api/super/faturas/${COND_A}`]: { corpo: FATURA } });
     renderizar(`/super/pagamentos/${COND_A}`);
-    expect(await screen.findByText('Em processamento')).toBeInTheDocument();
+    expect(await screen.findByText('Em processamento', {}, LAZY)).toBeInTheDocument();
     expect(screen.queryByText(/Concluído/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Cancelar cobrança' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Estornar' })).toBeNull();
@@ -164,7 +168,7 @@ describe('/super', () => {
       },
     });
     renderizar('/super/saude');
-    expect(await screen.findByText('Algo deu errado do nosso lado.')).toBeInTheDocument();
+    expect(await screen.findByText('Algo deu errado do nosso lado.', {}, LAZY)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeInTheDocument();
   });
 });
