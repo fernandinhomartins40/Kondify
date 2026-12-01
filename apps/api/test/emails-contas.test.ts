@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comPlataforma, schema } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
+import { emailCadastroExistente } from '@kondify/shared/emails';
 import { diaEmSaoPaulo, somarDias } from '@kondify/shared';
 import {
   ID,
@@ -20,6 +21,7 @@ import {
   sessaoDe,
   type Ambiente,
 } from './ajuda.js';
+import { enfileirarEmail } from '../src/servicos/authEmail.js';
 
 const A101 = idFixo('unidade:jardim:0:101');
 const FRACA = '1234567890';
@@ -258,6 +260,24 @@ describe('convites', () => {
     expect((await amb.chamar('pCotacoes', { cookie: cookieDe(ok) })).json().itens).toHaveLength(1);
     expect((await cadastrar(token)).statusCode).toBe(400);
     expect((await entrar(para, NOVA)).statusCode).toBe(200);
+  });
+});
+
+describe('entrega junto com a ação', () => {
+  it('se a transação da ação for desfeita, o e-mail também é', async () => {
+    const para = 'desfeito@kondify.test';
+    await expect(
+      comPlataforma(amb.banco.db, async (tx) => {
+        await enfileirarEmail(
+          tx,
+          para,
+          emailCadastroExistente({ appUrl: amb.config.appUrl }),
+          amb.relogio.agora(),
+        );
+        throw new Error('falhou depois');
+      }),
+    ).rejects.toThrow('falhou depois');
+    expect(await amb.emails(para)).toEqual([]);
   });
 });
 
