@@ -305,6 +305,9 @@ export const handlersSuperClientes: Handlers = {
   async superClienteCriar(ctx) {
     const { sindico, motivo, chave, diaVencimento, ...dados } = ctx.corpo;
     const marca = `cliente-criado:${chave}`;
+    // O FOR UPDATE abaixo não trava uma linha que ainda não existe: sem esta trava, dois pedidos
+    // simultâneos com a mesma chave seguiriam juntos, e o segundo cairia no CNPJ único (409).
+    await ctx.tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${marca}, 0))`);
     const [ja] = await ctx.tx
       .select()
       .from(estadoPlataforma)
