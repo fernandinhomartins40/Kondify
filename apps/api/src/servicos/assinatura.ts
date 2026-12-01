@@ -12,7 +12,7 @@ import { and, asc, desc, eq, isNull } from 'drizzle-orm';
 import { PDFDocument } from 'pdf-lib';
 import { schema, uuidv7, type Transacao } from '@kondify/db';
 import type { Config } from '../config.js';
-import type { MensagemEmail, UsuarioSessao } from '../contexto.js';
+import type { UsuarioSessao } from '../contexto.js';
 import { falha } from '../http/erros.js';
 import { caminhoAbsoluto, sha256 } from './arquivos.js';
 import {
@@ -27,7 +27,6 @@ import {
 import { formatarDataHora } from './assembleiasDocumentos.js';
 import { auditar, type Origem } from './auditoria.js';
 import { cpfMascarado } from './auth.js';
-import { escHtml } from './authEmail.js';
 import { hashToken, iguaisSeguro } from './cripto.js';
 import { criarDocumentoPdf, gerarPdf, type LinhaPdf } from './financeiroPdf.js';
 import { enfileirarNotificacao } from './notificar.js';
@@ -222,28 +221,6 @@ export async function criarCodigo(
 export function mascararEmail(email: string): string {
   const [nome = '', dominio = ''] = email.split('@');
   return `${nome.slice(0, 2)}***@${dominio}`;
-}
-
-export function emailCodigo(d: {
-  para: string;
-  nome: string;
-  titulo: string;
-  codigo: string;
-}): MensagemEmail {
-  const assunto = 'Kondify: seu código de assinatura';
-  const aviso =
-    'Ele vale por 10 minutos e só pode ser usado uma vez. Não passe este código para ninguém.';
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${assunto}</title></head>
-<body style="font-family:system-ui,sans-serif;background:#f4f7f6;margin:0;padding:24px;color:#263b3b">
-<div style="max-width:520px;margin:0 auto;background:#fff;border-radius:8px;padding:24px">
-<p style="font-weight:700;font-size:20px;margin:0 0 16px">Kondify</p>
-<p>Olá, ${escHtml(d.nome)}.</p>
-<p>Este é o código para assinar o documento "${escHtml(d.titulo)}":</p>
-<p style="font-size:28px;font-weight:700;letter-spacing:6px">${d.codigo}</p>
-<p>${aviso} Se não foi você que pediu, troque sua senha.</p>
-</div></body></html>`;
-  const texto = `Olá, ${d.nome}.\n\nCódigo para assinar o documento "${d.titulo}": ${d.codigo}\n\n${aviso} Se não foi você que pediu, troque sua senha.`;
-  return { para: d.para, assunto, html, texto };
 }
 
 /* ------------------------------------------------------------- assinatura */
@@ -478,6 +455,7 @@ async function concluir(tx: Transacao, { assembleia, ehAta, procuracao }: Alvo, 
           categoria: 'assembleia',
           titulo: 'Você recebeu uma procuração',
           corpo: 'Uma unidade deu a você uma procuração para a assembleia. Veja no Kondify.',
+          caminho: '/m/assembleias',
         },
       ],
       agora,

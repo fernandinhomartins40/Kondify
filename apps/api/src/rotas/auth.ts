@@ -17,7 +17,8 @@ import {
   conferirCodigoTotp,
   usarCodigoRecuperacao,
 } from '../servicos/auth.js';
-import { emailRecuperacao, emailSenhaAlterada } from '../servicos/authEmail.js';
+import { emailRecuperacao, emailSenhaAlterada } from '@kondify/shared/emails';
+import { enfileirarEmail } from '../servicos/authEmail.js';
 import { EMAIL_CONFIRMADO_ATE, cadastrar } from '../servicos/cadastro.js';
 import { cifrar, gerarToken, hashCpf, hashToken } from '../servicos/cripto.js';
 import { bloqueioAtivo, minutosAte, registrarFalha, zerarFalhas } from '../servicos/ratelimit.js';
@@ -187,9 +188,9 @@ export const handlersAuth: Handlers = {
   async authRecuperar(ctx) {
     const { config } = ctx.deps;
     const token = gerarToken(32);
-    const u = await ctx.plataforma(async (tx) => {
+    await ctx.plataforma(async (tx) => {
       const u = await buscarUsuarioPorEmail(tx, ctx.corpo.email);
-      if (!u) return null;
+      if (!u) return;
       // Um pedido novo invalida os links anteriores ainda não usados.
       await tx
         .update(tokensSenha)
@@ -201,17 +202,17 @@ export const handlersAuth: Handlers = {
         expiraEm: new Date(ctx.agora.getTime() + VALIDADE_TOKEN_SENHA_MS),
         criadoEm: ctx.agora,
       });
-      return u;
-    });
-    if (u) {
-      ctx.deps.enviarEmail(
+      await enfileirarEmail(
+        tx,
+        u.email,
         emailRecuperacao({
-          para: u.email,
+          appUrl: config.appUrl,
           nome: u.nome,
           link: `${config.appUrl}/recuperar/${token}`,
         }),
+        ctx.agora,
       );
-    }
+    });
     // Sempre a mesma resposta (R1-08).
     return { ok: true as const };
   },
@@ -255,6 +256,14 @@ export const handlersAuth: Handlers = {
       if (usado.length !== 1) return false;
       await tx.update(usuarios).set({ senhaHash: hash }).where(eq(usuarios.id, alvo.usuario.id));
       await revogarSessoesDoUsuario(tx, alvo.usuario.id, ctx.agora);
+      // Na primeira senha (cadastro ou convite) não há mudança para avisar.
+      if (alvo.usuario.senhaHash)
+        await enfileirarEmail(
+          tx,
+          alvo.usuario.email,
+          emailSenhaAlterada({ appUrl: config.appUrl, nome: alvo.usuario.nome, quando: ctx.agora }),
+          ctx.agora,
+        );
       await auditar(
         tx,
         {
@@ -270,11 +279,6 @@ export const handlersAuth: Handlers = {
     });
     if (!ok) throw falha('token_invalido');
     await ctx.plataforma((tx) => zerarFalhas(tx, chaveLoginConta(config, alvo.usuario.email)));
-    // Na primeira senha não há mudança para avisar.
-    if (alvo.usuario.senhaHash)
-      ctx.deps.enviarEmail(
-        emailSenhaAlterada({ para: alvo.usuario.email, nome: alvo.usuario.nome }),
-      );
     return { ok: true as const };
   },
 

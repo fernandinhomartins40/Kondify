@@ -4,7 +4,7 @@
  */
 import { and, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { schema, uuidv7, type Transacao } from '@kondify/db';
-import { diaEmSaoPaulo } from '@kondify/shared';
+import { GESTAO, diaEmSaoPaulo } from '@kondify/shared';
 import { Uuid } from '@kondify/shared/api';
 import type { Usuario } from '../contexto.js';
 import { comErroDoBanco, falha } from '../http/erros.js';
@@ -12,6 +12,7 @@ import type { Contexto, Handlers, SaidaHandler } from '../http/registrar.js';
 import { auditar } from '../servicos/auditoria.js';
 import { LIMITE_LOGIN_CONTA, buscarUsuarioPorEmail, chaveLoginConta } from '../servicos/auth.js';
 import { refsDeArquivos } from '../servicos/comunidadeArquivos.js';
+import { avisar, comPapel } from '../servicos/comunidadeAvisos.js';
 import { criarCursor, lerCursor } from '../servicos/condominio.js';
 import { exigirAberta, textoDoPedido, travarCotacao, type Cotacao } from '../servicos/cotacoes.js';
 import { hashToken } from '../servicos/cripto.js';
@@ -20,8 +21,16 @@ import { conferirSenha, gerarHashSenha, problemaNaSenha } from '../servicos/senh
 import { revogarSessao } from '../servicos/sessao.js';
 import { iniciarSessao, resumoUsuario } from './auth.js';
 
-const { condominios, contratos, cotacaoConvites, cotacoes, prestadores, propostas, usuarios } =
-  schema;
+const {
+  condominios,
+  contratos,
+  cotacaoConvites,
+  cotacoes,
+  membros,
+  prestadores,
+  propostas,
+  usuarios,
+} = schema;
 
 type Resposta = SaidaHandler<'pCotacao'>;
 
@@ -286,6 +295,19 @@ export const handlersPrestador: Handlers = {
       .update(cotacaoConvites)
       .set({ status: 'respondido' })
       .where(eq(cotacaoConvites.id, convidado.id));
+    // Transação da plataforma: o filtro do condomínio é explícito (aqui o RLS não filtra).
+    await avisar(
+      { tx, condominio: { id: c.condominioId }, usuario: ctx.usuario, agora },
+      `proposta:${p!.id}`,
+      and(eq(membros.condominioId, c.condominioId), comPapel(GESTAO)),
+      {
+        categoria: 'aprovacao',
+        titulo: 'Nova proposta em cotação',
+        corpo: 'Uma cotação do condomínio recebeu uma proposta.',
+        corpoEmail: `A cotação "${c.titulo}" recebeu uma proposta. Compare as propostas no Kondify.`,
+        caminho: '/gestao/cotacoes',
+      },
+    );
     await auditar(
       tx,
       {

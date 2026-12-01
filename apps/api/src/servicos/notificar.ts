@@ -5,6 +5,7 @@
  */
 import { schema, type Transacao } from '@kondify/db';
 import type { CANAIS_NOTIFICACAO, CATEGORIAS_NOTIFICACAO, Dia } from '@kondify/shared';
+import type { CaminhoAviso } from '@kondify/shared/emails';
 
 /** Conteúdo do aviso, igual para todos os destinatários. */
 export interface Aviso {
@@ -17,6 +18,10 @@ export interface Aviso {
   canais?: (typeof CANAIS_NOTIFICACAO)[number][];
   urgente?: boolean;
   validoAteDia?: Dia;
+  /** Tela fixa do botão do e-mail (e do clique no push), escolhida pelo servidor. */
+  caminho?: CaminhoAviso;
+  /** O e-mail vai mesmo com a preferência desligada (ex.: convocação de assembleia). */
+  obrigatorio?: boolean;
 }
 
 export interface AvisoParaEnviar extends Aviso {

@@ -134,7 +134,7 @@ const avisarSolicitante = (
   motivo?: string,
 ) => {
   const corpo = `${titulo}: ${formatarDia(diaEmSaoPaulo(r.inicio))}.`;
-  const aviso: Aviso = { categoria: 'reserva', titulo, corpo };
+  const aviso: Aviso = { categoria: 'reserva', titulo, corpo, caminho: '/m/reservas' };
   if (motivo) aviso.corpoEmail = `${corpo}\n\nMotivo: ${motivo}`;
   return avisar(ctx, `${chave}:${r.id}`, eq(membros.usuarioId, r.usuarioId), aviso);
 };
@@ -346,6 +346,7 @@ export const handlersReservas: Handlers = {
         categoria: 'reserva',
         titulo: 'Reserva esperando aprovação',
         corpo: 'Abra o Kondify para aprovar ou recusar.',
+        caminho: '/gestao/reservas',
       });
     const depois = await obter(ctx, r!.id);
     await registrar(ctx, 'reserva.criada', 'reserva', r!.id, null, depois);

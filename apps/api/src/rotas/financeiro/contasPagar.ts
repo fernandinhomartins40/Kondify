@@ -8,6 +8,7 @@ import { schema, type Transacao } from '@kondify/db';
 import { CONSELHO, GESTAO, competenciaDoDia } from '@kondify/shared';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
+import { avisarContaDecidida, avisarContaParaAprovar } from '../../servicos/avisosFinanceiro.js';
 import { hashCpf } from '../../servicos/cripto.js';
 import {
   exigirArquivo,
@@ -171,6 +172,7 @@ async function decidir(
         ? 'aprovada'
         : c.status;
   await ctx.tx.update(contasAPagar).set({ status }).where(eq(contasAPagar.id, id));
+  if (status !== c.status) await avisarContaDecidida(ctx, id, c.criadoPor, status);
   await registrar(
     ctx,
     `conta_pagar.${decisao}`,
@@ -219,6 +221,7 @@ export const handlersContasPagar: Handlers = {
       .returning({ id: contasAPagar.id });
     const { linhaDigitavel: _, ...paraAuditoria } = ctx.corpo;
     await registrar(ctx, 'conta_pagar.criada', 'conta_pagar', c!.id, null, paraAuditoria);
+    if (enviarParaAprovacao) await avisarContaParaAprovar(ctx, c!.id);
     return obter(ctx.tx, c!.id);
   },
 
@@ -234,6 +237,7 @@ export const handlersContasPagar: Handlers = {
     await registrar(ctx, 'conta_pagar.enviada', 'conta_pagar', c.id, null, {
       aprovacoesNecessarias,
     });
+    await avisarContaParaAprovar(ctx, c.id);
     return obter(ctx.tx, c.id);
   },
 

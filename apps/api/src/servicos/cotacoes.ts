@@ -13,11 +13,12 @@ import {
   type Dia,
 } from '@kondify/shared';
 import type { Config } from '../config.js';
-import type { Deps, MensagemEmail } from '../contexto.js';
+import type { Deps } from '../contexto.js';
 import { falha } from '../http/erros.js';
 import type { SaidaHandler } from '../http/registrar.js';
 import { textoParaPdf } from './assembleiasDocumentos.js';
-import { escHtml, layoutEmail } from './authEmail.js';
+import { emailConviteCotacao } from '@kondify/shared/emails';
+import { enfileirarEmail } from './authEmail.js';
 import { refsDeArquivos } from './comunidadeArquivos.js';
 import { tem, type Quem as QuemBase } from './condominio.js';
 import { gerarToken, hashCpf, hashToken } from './cripto.js';
@@ -33,7 +34,6 @@ const {
   cotacoes,
   documentoSignatarios,
   fornecedores,
-  jobs,
   membros,
   planoContas,
   prestadores,
@@ -134,27 +134,6 @@ export function exigirAberta(c: Cotacao, agora: Date): void {
 /** Fim do último dia do prazo, em São Paulo (sem horário de verão desde 2019). */
 const fimDoDia = (dia: Dia) => new Date(`${somarDias(dia, 1)}T00:00:00-03:00`);
 
-function emailCotacao(d: {
-  para: string;
-  condominio: string;
-  titulo: string;
-  prazo: Dia;
-  link: string;
-}): MensagemEmail {
-  const assunto = 'Kondify: pedido de cotação';
-  const frase = `O condomínio ${d.condominio} convidou você para responder à cotação "${d.titulo}" até ${formatarDia(d.prazo)}.`;
-  return {
-    para: d.para,
-    assunto,
-    html: layoutEmail(
-      assunto,
-      `<p>${escHtml(frase)}</p>
-<p><a href="${escHtml(d.link)}" style="display:inline-block;background:#173f46;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none">Ver e responder</a></p>`,
-    ),
-    texto: `${frase}\n${d.link}`,
-  };
-}
-
 /**
  * Cria ou refaz o convite e pede o e-mail na mesma transação. Só quem ainda não tem conta recebe
  * um token; quem já tem entra com a própria senha, e o link não serve para mais nada.
@@ -193,20 +172,20 @@ export async function convidar(
     .select({ nome: condominios.nomeFantasia })
     .from(condominios)
     .where(eq(condominios.id, c.condominioId));
-  await tx.insert(jobs).values({
-    tipo: 'email.enviar',
-    condominioId: c.condominioId,
-    executarEm: agora,
-    payload: {
-      ...emailCotacao({
-        para: p.email,
-        condominio: cond!.nome,
-        titulo: c.titulo,
-        prazo: c.prazoResposta,
-        link: p.usuarioId ? `${config.appUrl}/p` : `${config.appUrl}/prestador/convite/${token}`,
-      }),
-    },
-  });
+  await enfileirarEmail(
+    tx,
+    p.email,
+    emailConviteCotacao({
+      appUrl: config.appUrl,
+      condominio: cond!.nome,
+      titulo: c.titulo,
+      prazo: c.prazoResposta,
+      link: p.usuarioId ? `${config.appUrl}/p` : `${config.appUrl}/prestador/convite/${token}`,
+      temConta: !!p.usuarioId,
+    }),
+    agora,
+    { condominioId: c.condominioId },
+  );
 }
 
 /* ----------------------------------------------------------------- aprovação */

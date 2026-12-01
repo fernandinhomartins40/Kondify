@@ -40,6 +40,7 @@ import {
   valorDevido,
 } from '../../servicos/financeiroCobrancas.js';
 import { criarDocumentoPdf, gerarPdf } from '../../servicos/financeiroPdf.js';
+import { avisarAcordo } from '../../servicos/avisosFinanceiro.js';
 import { rotuloUnidade } from '../../servicos/unidades.js';
 import { depoisDe, paginar, registrar, type Quem } from './comum.js';
 import { obterLancamento } from './lancamentos.js';
@@ -354,6 +355,13 @@ export const handlersInadimplencia: Handlers = {
       (await conexaoAtiva(ctx.tx, condominioId)) ??
       (simulado ? { id: simulado.conexaoId, provedor: 'simulado' } : null);
     await registrarNoBanco(ctx.tx, novas, conexao, ctx.agora, ambiente);
+    await avisarAcordo(ctx, {
+      id: acordoId,
+      unidadeId: ctx.corpo.unidadeId,
+      totalCentavos: simulacao.totalAtualizadoCentavos,
+      parcelas: simulacao.parcelas.length,
+      entrada: simulacao.entradaCentavos > 0,
+    });
     await registrar(ctx, 'acordo.criado', 'acordo', acordoId, null, {
       ...ctx.corpo,
       totalCentavos: simulacao.totalAtualizadoCentavos,

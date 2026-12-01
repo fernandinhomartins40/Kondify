@@ -409,7 +409,7 @@ describe('sair', () => {
 
 describe('recuperação de senha (R1-08)', () => {
   it('resposta igual para e-mail existente e inexistente; token de uso único com hash', async () => {
-    const antes = amb.mailer.enviados.length;
+    const antes = (await amb.emails()).length;
     const a = await amb.chamar('authRecuperar', {
       corpo: { email: 'julia@kondify.test' },
       ip: ipNovo(),
@@ -420,9 +420,8 @@ describe('recuperação de senha (R1-08)', () => {
     });
     expect(a.statusCode).toBe(200);
     expect(a.json()).toEqual(b.json());
-    await amb.app.deps.aguardarTarefas();
-    expect(amb.mailer.enviados.length).toBe(antes + 1);
-    const email = amb.mailer.enviados.at(-1)!;
+    expect((await amb.emails()).length).toBe(antes + 1);
+    const email = (await amb.emails()).at(-1)!;
     expect(email.para).toBe('julia@kondify.test');
     const token = /\/recuperar\/([A-Za-z0-9_-]+)/.exec(email.texto)![1]!;
     const [t] = await comPlataforma(amb.banco.db, (tx) =>

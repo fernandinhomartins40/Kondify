@@ -1,6 +1,7 @@
 /** Código, assinatura e verificação pública (PRD §9.5). As regras ficam em servicos/assinatura.ts. */
 import { and, eq } from 'drizzle-orm';
 import { comCondominio, schema, type Transacao } from '@kondify/db';
+import { emailCodigoAssinatura } from '@kondify/shared/emails';
 import type { Deps, UsuarioSessao } from '../../contexto.js';
 import { falha } from '../../http/erros.js';
 import { exigir2fa } from '../../http/guardas.js';
@@ -8,12 +9,12 @@ import type { Handlers } from '../../http/registrar.js';
 import {
   assinarDocumento,
   criarCodigo,
-  emailCodigo,
   lerVerificacao,
   mascararEmail,
   responderVerificacao,
 } from '../../servicos/assinatura.js';
 import { doisFatoresObrigatorio } from '../../servicos/auth.js';
+import { enfileirarEmail } from '../../servicos/authEmail.js';
 
 const { documentoSignatarios } = schema;
 
@@ -56,17 +57,25 @@ export const handlersAssinatura: Handlers = {
         'estado_invalido',
         'O código por WhatsApp ainda não está disponível. Use o e-mail.',
       );
-    const c = await comCondominio(deps.db, { condominioId, usuarioId: usuario.id }, (tx) =>
-      criarCodigo(tx, deps.config, ctx.params.id, usuario.id, () => deps.relogio.agora()),
-    );
-    deps.enviarEmail(
-      emailCodigo({
-        para: usuario.email,
-        nome: usuario.nome,
-        titulo: c.titulo,
-        codigo: c.codigo,
-      }),
-    );
+    // O e-mail entra na mesma transação do código: sem um, não existe o outro.
+    const c = await comCondominio(deps.db, { condominioId, usuarioId: usuario.id }, async (tx) => {
+      const c = await criarCodigo(tx, deps.config, ctx.params.id, usuario.id, () =>
+        deps.relogio.agora(),
+      );
+      await enfileirarEmail(
+        tx,
+        usuario.email,
+        emailCodigoAssinatura({
+          appUrl: deps.config.appUrl,
+          nome: usuario.nome,
+          documento: c.titulo,
+          codigo: c.codigo,
+        }),
+        deps.relogio.agora(),
+        { condominioId },
+      );
+      return c;
+    });
     return { enviadoPara: mascararEmail(usuario.email), expiraEm: c.expiraEm.toISOString() };
   },
 

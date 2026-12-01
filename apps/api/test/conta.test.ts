@@ -10,7 +10,6 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comPlataforma, schema } from '@kondify/db';
 import { configTeste, criarApp, opcoesLogger } from '../src/app.js';
-import { criarMailerMemoria } from '../src/servicos/authEmail.js';
 import { auditar } from '../src/servicos/auditoria.js';
 import {
   ID,
@@ -287,7 +286,6 @@ describe('arquivos', () => {
       db: amb.banco.db,
       config: { ...amb.config, ambiente: 'production' },
       relogio: amb.relogio,
-      mailer: criarMailerMemoria(),
     });
     const r = await prod.inject({
       method: 'GET',
@@ -333,7 +331,6 @@ describe('registrador', () => {
       db: amb.banco.db,
       config: amb.config,
       relogio: amb.relogio,
-      mailer: criarMailerMemoria(),
       handlers: { blocosListar: undefined },
     });
     const r = await app.inject({
@@ -355,7 +352,6 @@ describe('registrador', () => {
       db: amb.banco.db,
       config: amb.config,
       relogio: amb.relogio,
-      mailer: criarMailerMemoria(),
       handlers: {
         async pushVapid() {
           return { chavePublica: 'pub', segredoPrivado: 'nunca' } as never;
@@ -399,7 +395,6 @@ describe('logs sem segredos (PRD §14.10)', () => {
       db: amb.banco.db,
       config: { ...amb.config, ambiente: 'development' },
       relogio: amb.relogio,
-      mailer: criarMailerMemoria(),
       logger: { ...(opcoesLogger('trace') as object), stream: destino },
     });
     const entrar = await app.inject({

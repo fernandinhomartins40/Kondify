@@ -221,6 +221,7 @@ export const handlersProcuracoes: Handlers = {
         corpo: valida
           ? 'Uma procuração sua para a assembleia foi aceita.'
           : 'Uma procuração sua para a assembleia foi recusada. Fale com a gestão do condomínio.',
+        caminho: '/m/assembleias' as const,
       })),
       ctx.agora,
     );

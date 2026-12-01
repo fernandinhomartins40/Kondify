@@ -285,6 +285,8 @@ export const handlersEdital: Handlers = {
         ]
           .join('\n')
           .slice(0, 4900),
+        // O e-mail da convocação chega aos proprietários mesmo com o aviso desligado.
+        paraConvocar: true,
       },
       ctx.agora,
     );

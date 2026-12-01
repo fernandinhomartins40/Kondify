@@ -7,6 +7,7 @@
 import { and, desc, eq, gte, inArray, lt, lte, sql, type SQL } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import { PORTARIA, somarDias } from '@kondify/shared';
+import { dataHoraEmail } from '@kondify/shared/emails';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { exigirMinhasFotos } from '../../servicos/comunidadeArquivos.js';
@@ -16,8 +17,16 @@ import { gerarToken, hashToken } from '../../servicos/cripto.js';
 import { exigirUnidade, rotuloUnidade } from '../../servicos/unidades.js';
 import { depoisDe, paginar, registrar, tem, type Quem } from '../financeiro/comum.js';
 
-const { blocos, convitesVisitante, encomendas, livroPortaria, unidades, usuarios, visitantes } =
-  schema;
+const {
+  blocos,
+  convitesVisitante,
+  encomendas,
+  livroPortaria,
+  membros,
+  unidades,
+  usuarios,
+  visitantes,
+} = schema;
 
 type Encomenda = SaidaHandler<'encomendaCriar'>;
 type Visitante = SaidaHandler<'visitanteEntrada'>;
@@ -134,6 +143,14 @@ async function registrarEntrada(ctx: Quem, id: string, comConvite: boolean): Pro
     .set({ usadoEm: ctx.agora })
     .where(eq(convitesVisitante.visitanteId, id));
   await registrar(ctx, 'visitante.entrada', 'visitante', id, null, { comConvite });
+  // Só quem autorizou fica sabendo; o nome do visitante vai só no e-mail dessa pessoa.
+  await avisar(ctx, `visitante-entrada:${id}`, eq(membros.usuarioId, v.autorizadoPor), {
+    categoria: 'visitante',
+    titulo: 'Seu visitante chegou',
+    corpo: 'A portaria registrou a entrada de um visitante seu.',
+    corpoEmail: `A portaria registrou a entrada de ${v.nome} em ${dataHoraEmail(ctx.agora)}.`,
+    caminho: '/m/visitantes',
+  });
   return obterVisitante(ctx, id);
 }
 
@@ -187,6 +204,8 @@ export const handlersPortaria: Handlers = {
       categoria: 'encomenda',
       titulo: 'Chegou uma encomenda',
       corpo: 'Há uma encomenda da sua unidade na portaria.',
+      corpoEmail: 'Há uma encomenda da sua unidade na portaria. Retire com um documento.',
+      caminho: '/m/encomendas',
     });
     await registrar(ctx, 'encomenda.registrada', 'encomenda', e!.id, null, { unidadeId });
     return (await buscarEncomendas(ctx.tx, eq(encomendas.id, e!.id), 1))[0]!;

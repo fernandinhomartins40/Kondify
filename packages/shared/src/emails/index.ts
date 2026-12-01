@@ -166,6 +166,21 @@ function botaoHtml(rotulo: string, url: string): string {
 
 const MOTIVO_PADRAO = 'Você recebeu este e-mail porque ele é necessário para usar o Kondify.';
 
+const formatoMomento = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** "01/12/2026 às 14:30", no horário de Brasília. */
+export function dataHoraEmail(d: Date): string {
+  return formatoMomento.format(d).replace(', ', ' às ');
+}
+
 export function montarEmail(c: ConteudoEmail): EmailMontado {
   const site = new URL(urlSegura(c.appUrl)).origin;
   const assunto = umaLinha(c.assunto);
@@ -217,5 +232,11 @@ ${c.nota ? paragrafo(c.nota, `font-size:14px;color:${COR.textoSuave};`) : ''}
     .filter(Boolean)
     .join('\n\n');
 
-  return { assunto, html, texto };
+  // "R$" nunca fica numa linha e o valor na outra.
+  return { assunto, html: html.replace(/R\$ (?=\d)/g, () => 'R$&nbsp;'), texto };
 }
+
+export * from './contas.js';
+export * from './condominio.js';
+export * from './assembleia.js';
+export * from './exemplos.js';

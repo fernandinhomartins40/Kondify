@@ -56,11 +56,12 @@ async function emAssinatura(signatarios: string[], conteudo = '# Ata\nTexto da a
 }
 
 async function pedirCodigo(quem: Pessoa, documentoId: string) {
-  t.amb.mailer.enviados.length = 0;
+  const antes = (await t.amb.emails()).length;
   const r = await t.ok('assinarCodigo', quem, { params: { id: documentoId }, corpo: {} });
-  await t.amb.app.deps.aguardarTarefas();
-  const [email] = t.amb.mailer.enviados;
-  return { ...r, email: email!, codigo: /: (\d{6})\n/.exec(email!.texto)![1]! };
+  const emails = await t.amb.emails();
+  expect(emails).toHaveLength(antes + 1);
+  const email = emails.at(-1)!;
+  return { ...r, email, codigo: /\n(\d{6})\n/.exec(email.texto)![1]! };
 }
 
 const assinar = (quem: Pessoa, documentoId: string, codigo: string, hashSha256: string) =>

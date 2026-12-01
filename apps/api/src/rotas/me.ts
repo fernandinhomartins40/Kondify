@@ -17,7 +17,14 @@ import {
   montarMe,
   usuarioPublico,
 } from '../servicos/auth.js';
-import { emailSenhaAlterada } from '../servicos/authEmail.js';
+import {
+  email2faAtivado,
+  email2faDesativado,
+  emailCodigosNovos,
+  emailContaExcluida,
+  emailSenhaAlterada,
+} from '@kondify/shared/emails';
+import { enfileirarEmail } from '../servicos/authEmail.js';
 import { conferirSenha, gerarHashSenha, problemaNaSenha } from '../servicos/senhas.js';
 import { marcarDoisFatores, revogarSessoesDoUsuario } from '../servicos/sessao.js';
 import { cifrarSegredoTotp, gerarSegredoTotp, uriTotp } from '../servicos/totp.js';
@@ -78,11 +85,22 @@ export const handlersMe: Handlers = {
           ctx.agora,
         );
       }
-      if (senhaHash) await revogarSessoesDoUsuario(tx, u.id, ctx.agora, u.sessaoId);
+      if (senhaHash) {
+        await revogarSessoesDoUsuario(tx, u.id, ctx.agora, u.sessaoId);
+        await enfileirarEmail(
+          tx,
+          u.email,
+          emailSenhaAlterada({
+            appUrl: ctx.deps.config.appUrl,
+            nome: e.nome ?? u.nome,
+            quando: ctx.agora,
+          }),
+          ctx.agora,
+        );
+      }
       const [atual] = await tx.select().from(usuarios).where(eq(usuarios.id, u.id));
       return montarMe(tx, ctx.deps.config, { ...u, ...atual! });
     });
-    if (senhaHash) ctx.deps.enviarEmail(emailSenhaAlterada({ para: u.email, nome: resposta.nome }));
     return resposta;
   },
 
@@ -196,6 +214,13 @@ export const handlersMe: Handlers = {
           'Você é síndico de um condomínio. Transfira a função antes de excluir a conta.',
         );
       const pessoais = [u.nome, u.email, u.telefone].filter((t): t is string => !!t);
+      // Último e-mail para o endereço; o worker apaga o payload depois de enviar.
+      await enfileirarEmail(
+        tx,
+        u.email,
+        emailContaExcluida({ appUrl: ctx.deps.config.appUrl, nome: u.nome, quando: ctx.agora }),
+        ctx.agora,
+      );
       await tx
         .update(usuarios)
         .set({
@@ -279,6 +304,12 @@ export const handlersMe: Handlers = {
         .where(eq(usuarios.id, u.id));
       await marcarDoisFatores(tx, u.sessaoId, ctx.agora);
       const codigos = await gerarCodigosRecuperacao(tx, ctx.deps.config, u.id, ctx.agora);
+      await enfileirarEmail(
+        tx,
+        u.email,
+        email2faAtivado({ appUrl: ctx.deps.config.appUrl, nome: u.nome, quando: ctx.agora }),
+        ctx.agora,
+      );
       await auditar(
         tx,
         {
@@ -315,6 +346,12 @@ export const handlersMe: Handlers = {
         .set({ totpAtivo: false, totpAtivadoEm: null, totpSegredoCifrado: null })
         .where(eq(usuarios.id, u.id));
       await apagar(tx, codigosRecuperacao).where(eq(codigosRecuperacao.usuarioId, u.id));
+      await enfileirarEmail(
+        tx,
+        u.email,
+        email2faDesativado({ appUrl: ctx.deps.config.appUrl, nome: u.nome, quando: ctx.agora }),
+        ctx.agora,
+      );
       await auditar(
         tx,
         {
@@ -343,6 +380,12 @@ export const handlersMe: Handlers = {
       throw falha('estado_invalido', 'A verificação em duas etapas não está ativa.');
     const codigos = await ctx.plataforma(async (tx) => {
       const c = await gerarCodigosRecuperacao(tx, ctx.deps.config, u.id, ctx.agora);
+      await enfileirarEmail(
+        tx,
+        u.email,
+        emailCodigosNovos({ appUrl: ctx.deps.config.appUrl, nome: u.nome, quando: ctx.agora }),
+        ctx.agora,
+      );
       await auditar(
         tx,
         {
