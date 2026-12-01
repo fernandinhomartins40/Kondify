@@ -45,9 +45,10 @@ export function mascararEmail(email: string): string {
  * As tabelas da plataforma não abrem para o papel `kondify_aplicacao`. A assinatura do síndico
  * (rota de condomínio) precisa só do preço e do prazo vigentes: esta leitura curta troca para o
  * papel da plataforma na mesma transação e volta ao papel anterior, com o RLS do condomínio
- * ainda configurado. Use só para LER configuração e preço; nunca chame código do usuário dentro.
+ * ainda configurado. Só para código da plataforma (preço, prazo e e-mails da assinatura); nunca
+ * chame código que dependa de entrada do usuário além de ids já conferidos.
  */
-export async function lerComoPlataforma<T>(tx: Transacao, fn: () => Promise<T>): Promise<T> {
+export async function comoPlataforma<T>(tx: Transacao, fn: () => Promise<T>): Promise<T> {
   const r = await tx.execute<{ papel: string }>(sql`select current_user as papel`);
   const papel = ((r as unknown as { rows?: { papel: string }[] }).rows ??
     (r as unknown as { papel: string }[]))[0]?.papel;

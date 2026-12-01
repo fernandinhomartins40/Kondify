@@ -28,6 +28,7 @@ import { cancelamentoEmAndamento, enfileirarSaas, temContratacao } from '../serv
 import { avisarMudancaSituacao, lerTolerancia } from '../servicos/plataforma.js';
 import { errosPorRota, situacaoBackup } from '../servicos/super.js';
 import { handlersSuperAdmins } from './super/admins.js';
+import { handlersSuperAssinaturas } from './super/assinaturas.js';
 import { handlersSuperClientes } from './super/clientes.js';
 import { handlersSuperPlanos } from './super/planos.js';
 import { handlersSuperVisao } from './super/visao.js';
@@ -383,6 +384,7 @@ const handlersBase: Handlers = {
 export const handlersSuper: Handlers = {
   ...handlersBase,
   ...handlersSuperAdmins,
+  ...handlersSuperAssinaturas,
   ...handlersSuperClientes,
   ...handlersSuperPlanos,
   ...handlersSuperVisao,

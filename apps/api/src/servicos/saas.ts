@@ -9,7 +9,7 @@ import type { Config } from '../config.js';
 import { falha } from '../http/erros.js';
 import {
   aplicarPrecoCliente,
-  lerComoPlataforma,
+  comoPlataforma,
   lerPlanoVigente,
   precoClienteVigente,
 } from './plataforma.js';
@@ -114,6 +114,49 @@ export async function cancelamentoEmAndamento(tx: Transacao, condominioId: strin
   return !!j;
 }
 
+/**
+ * Pede a criação da assinatura (síndico em /assinatura ou superadmin no painel). Um pedido por
+ * vez: trava o condomínio, e o job tem chave única. Devolve `pedido` nulo se já havia um andando.
+ */
+export async function pedirContratacao(
+  tx: Transacao,
+  config: Config,
+  condominioId: string,
+  forma: Forma,
+  usuarioId: string,
+  agora: Date,
+) {
+  await tx
+    .select({ id: condominios.id })
+    .from(condominios)
+    .where(eq(condominios.id, condominioId))
+    .for('no key update');
+  const { plano, vinculada, pedido: aberto } = await montarPlano(tx, config, condominioId, agora);
+  if (!config.asaasConfigurado)
+    throw falha(
+      'estado_invalido',
+      'O pagamento da assinatura ainda não foi configurado. Fale com o suporte do Kondify.',
+    );
+  if (await cancelamentoEmAndamento(tx, condominioId))
+    throw falha('conflito', 'Há um cancelamento em andamento. Tente de novo mais tarde.');
+  if (vinculada)
+    throw falha('conflito', 'A assinatura já foi contratada. Para regularizar, pague a fatura.');
+  // O Asaas pode ter criado a assinatura: pedir outra poderia cobrar em dobro.
+  if (aberto?.parado)
+    throw falha(
+      'conflito',
+      'O Asaas não confirmou o pedido anterior. Fale com o suporte do Kondify antes de tentar de novo.',
+    );
+  if (aberto) return { plano, pedido: null };
+  if (!plano.unidadesAtivas)
+    throw falha('estado_invalido', 'Cadastre as unidades antes de contratar a assinatura.');
+  if (plano.valorMensalCentavos <= 0)
+    throw falha('estado_invalido', 'O preço da assinatura está zerado. Fale com o suporte.');
+  const pedido = { forma, valorCentavos: plano.valorMensalCentavos, usuarioId };
+  await enfileirarSaas(tx, 'saas.contratar', condominioId, pedido, agora);
+  return { plano, pedido };
+}
+
 export async function montarPlano(
   tx: Transacao,
   config: Config,
@@ -121,7 +164,7 @@ export async function montarPlano(
   agora: Date,
 ): Promise<{ plano: Plano; vinculada: boolean; pedido: { parado: boolean } | null }> {
   // A14: a configuração do banco vale assim que existir; antes, o ambiente. Sem preço, ninguém contrata.
-  const { vigente, precoCliente } = await lerComoPlataforma(tx, async () => ({
+  const { vigente, precoCliente } = await comoPlataforma(tx, async () => ({
     vigente: await lerPlanoVigente(tx, config, agora),
     precoCliente: await precoClienteVigente(tx, condominioId, agora),
   }));
