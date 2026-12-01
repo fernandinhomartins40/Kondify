@@ -176,9 +176,9 @@ const formatoMomento = new Intl.DateTimeFormat('pt-BR', {
   hourCycle: 'h23',
 });
 
-/** "01/12/2026 às 14:30 (horário de Brasília)". */
+/** "01/12/2026 às 14:30", no horário de Brasília. */
 export function dataHoraEmail(d: Date): string {
-  return `${formatoMomento.format(d).replace(', ', ' às ')} (horário de Brasília)`;
+  return formatoMomento.format(d).replace(', ', ' às ');
 }
 
 export function montarEmail(c: ConteudoEmail): EmailMontado {
@@ -232,7 +232,8 @@ ${c.nota ? paragrafo(c.nota, `font-size:14px;color:${COR.textoSuave};`) : ''}
     .filter(Boolean)
     .join('\n\n');
 
-  return { assunto, html, texto };
+  // "R$" nunca fica numa linha e o valor na outra.
+  return { assunto, html: html.replace(/R\$ (?=\d)/g, () => 'R$&nbsp;'), texto };
 }
 
 export * from './contas.js';

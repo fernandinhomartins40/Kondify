@@ -31,7 +31,8 @@ describe('montarEmail', () => {
     expect(m.html).toContain(`src="${APP}${CAMINHO_LOGO_EMAIL}"`);
     expect(m.html).toContain('alt="Kondify"');
     expect(m.html.split(`href="${APP}/recuperar/abc?x=1&amp;y=2"`)).toHaveLength(3);
-    for (const t of ['Olá, Ana.', 'Segunda linha.', 'Dois', 'R$ 10,00', '123456', 'Atenção.']) {
+    expect(m.html).toContain('R$&nbsp;10,00');
+    for (const t of ['Olá, Ana.', 'Segunda linha.', 'Dois', '10,00', '123456', 'Atenção.']) {
       expect(m.html).toContain(t);
       expect(m.texto).toContain(t);
     }

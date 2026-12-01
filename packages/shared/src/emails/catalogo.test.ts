@@ -13,6 +13,7 @@ import {
 const APP = 'https://www.kondify.com.br';
 const desescapar = (t: string) =>
   t
+    .replace(/&nbsp;/g, ' ')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&lt;/g, '<')
@@ -43,6 +44,12 @@ describe('catálogo de e-mails', () => {
       }
     });
   }
+
+  it('o valor em reais não quebra a linha entre "R$" e o número', () => {
+    const m = EXEMPLOS_EMAIL.cobranca.montar();
+    expect(m.html).toContain('R$&nbsp;650,00');
+    expect(m.texto).toContain('R$ 650,00');
+  });
 
   it('escapa HTML malicioso em nome, título, texto e condomínio', () => {
     const mal = '<script>alert(1)</script><img src=x onerror=alert(1)>';

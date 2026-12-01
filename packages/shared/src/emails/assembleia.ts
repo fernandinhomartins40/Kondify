@@ -14,8 +14,7 @@ export function emailCodigoAssinatura(d: {
     titulo: 'Código de assinatura',
     nome: d.nome,
     blocos: [
-      { tipo: 'texto', texto: 'Use este código para assinar o documento:' },
-      { tipo: 'dados', itens: [['Documento', d.documento]] },
+      { tipo: 'texto', texto: `Use este código para assinar o documento "${d.documento}":` },
       { tipo: 'codigo', codigo: d.codigo },
       {
         tipo: 'aviso',

@@ -27,7 +27,7 @@ function avisoSeguranca(
     nome: d.nome,
     blocos: [
       { tipo: 'texto', texto: t.texto },
-      { tipo: 'dados', itens: [['Quando', dataHoraEmail(d.quando)]] },
+      { tipo: 'texto', texto: `Quando: ${dataHoraEmail(d.quando)} (horário de Brasília).` },
       { tipo: 'aviso', tom: 'alerta', texto: NAO_FOI_VOCE },
     ],
     botao: { rotulo: 'Proteger minha conta', url: `${d.appUrl}/recuperar` },
@@ -154,7 +154,7 @@ export function emailContaExcluida(d: Pessoa & { quando: Date }): EmailMontado {
         texto:
           'Como você pediu, sua conta no Kondify foi excluída. Seu nome, e-mail, telefone e CPF foram removidos, e você saiu de todos os condomínios.\nOs registros financeiros e de assembleias continuam com o condomínio, que é obrigado por lei a guardá-los.',
       },
-      { tipo: 'dados', itens: [['Quando', dataHoraEmail(d.quando)]] },
+      { tipo: 'texto', texto: `Quando: ${dataHoraEmail(d.quando)} (horário de Brasília).` },
       {
         tipo: 'aviso',
         tom: 'alerta',

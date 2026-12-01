@@ -111,6 +111,19 @@ export const EXEMPLOS_EMAIL = {
         temConta: false,
       }),
   },
+  convitePrestadorComConta: {
+    grupo: 'Conta',
+    descricao: 'Convite para cotação (prestador que já tem conta)',
+    montar: () =>
+      emailConviteCotacao({
+        appUrl: APP,
+        condominio: CONDOMINIO,
+        titulo: 'Pintura da fachada',
+        prazo: '2026-12-15',
+        link: `${APP}/p`,
+        temConta: true,
+      }),
+  },
   codigoAssinatura: {
     grupo: 'Assembleia',
     descricao: 'Código de assinatura',
