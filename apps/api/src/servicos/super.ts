@@ -1,5 +1,5 @@
 /** Saúde da plataforma para o /super (PRD §5.6): backup e erros por rota. */
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Deps } from '../contexto.js';
 
@@ -8,11 +8,16 @@ const LIMITE_BACKUP_MS = 26 * 60 * 60_000;
 /** A mesma leitura do alerta do worker: sem arquivo ou com data ruim, conta como atrasado. */
 export async function situacaoBackup(backupDir: string, agora: Date) {
   const texto = await readFile(join(backupDir, 'ULTIMO_BACKUP'), 'utf8').catch(() => '');
-  const ultimo = new Date(texto.trim().split(/\s+/)[0] ?? '');
+  // <data ISO> <dump> arquivos=<...> cifrado=<sim|nao> (infra/backup/backup.sh).
+  const [data = '', caminho = '', ...resto] = texto.trim().split(/\s+/);
+  const ultimo = new Date(data);
   const idade = agora.getTime() - ultimo.getTime();
+  const rel = /(diario|semanal)\/[^/]+$/.exec(caminho)?.[0];
   return {
     ultimoBackup: Number.isNaN(idade) ? null : ultimo.toISOString(),
     backupAtrasado: !(Math.abs(idade) <= LIMITE_BACKUP_MS),
+    cifrado: resto.includes('cifrado=sim') ? true : resto.includes('cifrado=nao') ? false : null,
+    tamanhoBytes: rel ? ((await stat(join(backupDir, rel)).catch(() => null))?.size ?? null) : null,
   };
 }
 

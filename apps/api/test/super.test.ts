@@ -244,6 +244,27 @@ describe('saúde, métricas e auditoria', () => {
       errosPorRota: [{ rota: '/api/me/notificacoes', erros: 1 }],
     });
     expect(r.body).not.toContain('segredo');
+    // A14: cada parte com situação; sem sinal do worker, ele é falha e o e-mail fica sem informação.
+    const itens = Object.fromEntries(
+      r.json().itens.map((i: { chave: string; situacao: string }) => [i.chave, i.situacao]),
+    );
+    expect(itens).toMatchObject({
+      api: expect.stringMatching(/^(ok|atencao)$/),
+      banco: 'ok',
+      worker: 'falha',
+      email: 'sem_informacao',
+      push: 'sem_informacao',
+      backup: 'atencao',
+    });
+    for (const i of r.json().itens) expect(i.lidoEm).toBeTruthy();
+  });
+
+  it('jobs filtrados por situação e tipo, sem payload', async () => {
+    await novoJob({ tipo: 'email.enviar', status: 'falhou', payload: { para: 'x@y.z' } });
+    await novoJob({ tipo: 'saas.sincronizar', status: 'falhou', payload: { a: 1 } });
+    const r = await chamar('superJobs', { query: { status: 'falhou', tipo: 'email.enviar' } });
+    expect(r.json().itens).toHaveLength(1);
+    expect(r.body).not.toContain('x@y.z');
   });
 
   it('as métricas são só contagens', async () => {

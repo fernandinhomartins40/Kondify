@@ -32,6 +32,7 @@ import { handlersSuperAssinaturas } from './super/assinaturas.js';
 import { handlersSuperClientes } from './super/clientes.js';
 import { handlersSuperPlanos } from './super/planos.js';
 import { handlersSuperUsuarios } from './super/usuarios.js';
+import { itensSaude } from './super/saude.js';
 import { handlersSuperVisao } from './super/visao.js';
 import { isoSql } from './super/comum.js';
 import { COLUNAS, filtrosClientes, obterCondominio, resposta } from './super/clientesBase.js';
@@ -198,21 +199,28 @@ const handlersBase: Handlers = {
       .where(eq(conexoesBancarias.status, 'erro'));
     return {
       versao: config.versao,
-      ...(await situacaoBackup(config.backupDir, ctx.agora)),
+      ...(({ ultimoBackup, backupAtrasado }) => ({ ultimoBackup, backupAtrasado }))(
+        await situacaoBackup(config.backupDir, ctx.agora),
+      ),
       fila: Object.fromEntries(fila.map((f) => [f.status, f.n])),
       errosPorRota: errosPorRota(ctx.deps),
       conexoesComErro: conexoes!.n,
-      itens: [],
+      itens: await itensSaude(ctx),
     };
   },
 
   async superJobs(ctx) {
-    const { cursor, limite } = ctx.query;
+    const { cursor, limite, status, tipo } = ctx.query;
     const linhas = await ctx.tx
       .select(COLUNAS_JOB)
       .from(jobs)
       .where(
-        and(eq(jobs.status, 'morto'), cursor ? lt(jobs.id, lerCursor(Uuid, cursor)) : undefined),
+        and(
+          // Sem filtro, os que falharam de vez (dead-letter).
+          eq(jobs.status, status ?? 'morto'),
+          tipo ? eq(jobs.tipo, tipo) : undefined,
+          cursor ? lt(jobs.id, lerCursor(Uuid, cursor)) : undefined,
+        ),
       )
       .orderBy(desc(jobs.id))
       .limit(limite + 1);

@@ -6,6 +6,7 @@ import { idFixo } from '@kondify/db/seed';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
 import { diaEmSaoPaulo, somarDias } from '@kondify/shared';
 import { processarFila } from '../src/fila.js';
+import { avisosDoDia, sinalDeVida, zerarSinal } from '../src/plataforma.js';
 import { handlerEmailPlataforma } from '../src/plataformaEmail.js';
 import { atualizarAssinaturas, criarHandlersSaas, referenciaDe } from '../src/saas.js';
 import { criarClienteAsaas } from '../src/saasAsaas.js';
@@ -291,5 +292,32 @@ describe('regras da A14 no worker', () => {
     expect((await lerJob(b.db, id)).status).toBe('morto');
     const [h] = await b.db.select().from(emailsPlataforma).where(eq(emailsPlataforma.id, r!.id));
     expect(h!.status).toBe('falhou');
+  });
+});
+
+describe('vigilância da plataforma', () => {
+  it('avisos do dia saem uma vez e o sinal de vida fica gravado', async () => {
+    await b.db
+      .update(condominios)
+      .set({
+        statusAssinatura: 'piloto',
+        pilotoAte: somarDias(HOJE, 2),
+        acessoManual: 'liberado',
+        acessoManualAte: somarDias(HOJE, -1),
+        acessoManualEm: AGORA,
+      })
+      .where(eq(condominios.id, JARDIM));
+    await avisosDoDia(b.db, 'https://app.test', AGORA);
+    await avisosDoDia(b.db, 'https://app.test', depois(3_600_000));
+    const tipos = (await b.db.select().from(emailsPlataforma)).map((e) => e.tipo).sort();
+    expect(tipos.filter((t) => t === 'teste_perto_fim')).toHaveLength(1);
+    expect(tipos.filter((t) => t === 'liberacao_encerrada')).toHaveLength(1);
+    zerarSinal();
+    await sinalDeVida(b.db, { email: null, push: null, whatsapp: null, appUrl: 'x' }, AGORA, 'v1');
+    const [s] = await b.db
+      .select()
+      .from(estadoPlataforma)
+      .where(eq(estadoPlataforma.chave, 'worker:vida'));
+    expect(s!.valor).toMatchObject({ versao: 'v1', email: null });
   });
 });
