@@ -222,7 +222,15 @@ export const handlersSuperComunicacao: Handlers = {
       })
       .onConflictDoNothing({ target: comunicadosPlataforma.chaveIdempotencia })
       .returning();
-    if (!c) throw falha('conflito', 'Este comunicado já foi enviado.');
+    if (!c) {
+      // Pedido simultâneo com a mesma chave: o outro já gravou (a inserção esperou o commit dele).
+      const [outro] = await ctx.tx
+        .select({ id: comunicadosPlataforma.id })
+        .from(comunicadosPlataforma)
+        .where(eq(comunicadosPlataforma.chaveIdempotencia, chave));
+      if (!outro) throw falha('conflito', 'Este comunicado já foi enviado.');
+      return (await respostaComunicado(ctx.tx, outro.id))[0]!;
+    }
     await ctx.tx.insert(jobs).values({
       tipo: 'plataforma.comunicado',
       chaveUnica: `plataforma.comunicado:${c.id}`,
