@@ -7,11 +7,11 @@ import { and, asc, desc, eq, inArray, like, or, sql } from 'drizzle-orm';
 import { schema } from '@kondify/db';
 import { diaEmSaoPaulo } from '@kondify/shared';
 import { ConfiguracoesCondominio } from '@kondify/shared/api';
-import { emailsSindico } from '@kondify/shared/emails';
+import { emailConvite, emailsSindico } from '@kondify/shared/emails';
 import { comErroDoBanco, falha } from '../../http/erros.js';
 import type { Contexto, Handlers, SaidaHandler } from '../../http/registrar.js';
 import { gerarToken, hashToken } from '../../servicos/cripto.js';
-import { emailConvite } from '../../servicos/condominioEmail.js';
+import { enfileirarEmail } from '../../servicos/authEmail.js';
 import {
   avisarSindicos,
   criarCondominioBase,
@@ -334,19 +334,19 @@ export const handlersSuperClientes: Handlers = {
       criadoEm: ctx.agora,
     });
     // Na mesma transação: não há convite sem e-mail, nem e-mail sem convite.
-    await ctx.tx.insert(jobs).values({
-      tipo: 'email.enviar',
-      condominioId: c.id,
-      payload: {
-        ...emailConvite({
-          para: sindico.email,
-          nome: sindico.nome,
-          condominio: c.nomeFantasia,
-          link: `${ctx.deps.config.appUrl}/convite/${token}`,
-        }),
-      },
-      executarEm: ctx.agora,
-    });
+    await enfileirarEmail(
+      ctx.tx,
+      sindico.email,
+      emailConvite({
+        appUrl: ctx.deps.config.appUrl,
+        nome: sindico.nome,
+        condominio: c.nomeFantasia,
+        papel: 'sindico',
+        link: `${ctx.deps.config.appUrl}/convite/${token}`,
+      }),
+      ctx.agora,
+      { condominioId: c.id },
+    );
     await ctx.tx.insert(estadoPlataforma).values({ chave: marca, valor: { condominioId: c.id } });
     await auditarSuper(ctx, 'cliente_criado', 'condominio', c.id, {
       condominioId: c.id,

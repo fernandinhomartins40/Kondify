@@ -13,6 +13,7 @@ import { schema, type Transacao } from '@kondify/db';
 import { type PublicoComunicado, Uuid } from '@kondify/shared/api';
 import {
   CATEGORIAS_ALERTA,
+  EXEMPLOS_EMAIL,
   EXEMPLOS_EMAIL_PLATAFORMA,
   emailComunicadoPlataforma,
   type ModeloCatalogo,
@@ -34,11 +35,17 @@ const {
 } = schema;
 type Email = SaidaHandler<'superEmails'>['itens'][number];
 
-/**
- * Catálogo da prévia. Para incluir outros modelos (ex.: os de contas da A13), junte as listas
- * aqui: cada item tem `id`, `nome`, `para` e `exemplo(appUrl)`.
- */
-export const CATALOGO_PREVIA: ModeloCatalogo[] = [...EXEMPLOS_EMAIL_PLATAFORMA];
+/** Catálogo da prévia: modelos da plataforma e de contas e condomínios, todos com dados fictícios. */
+export const CATALOGO_PREVIA: ModeloCatalogo[] = [
+  ...EXEMPLOS_EMAIL_PLATAFORMA,
+  ...Object.entries(EXEMPLOS_EMAIL).map(([id, e]) => ({
+    id: `conta_${id.replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`)}`,
+    nome: e.descricao,
+    para: e.grupo,
+    // shortcut: os exemplos usam sempre o endereço de produção; parametrizar se houver outro ambiente.
+    exemplo: () => e.montar(),
+  })),
+];
 
 function modelo(id: string) {
   const m = CATALOGO_PREVIA.find((x) => x.id === id);

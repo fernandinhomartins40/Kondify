@@ -29,7 +29,8 @@ import { Uuid } from '@kondify/shared/api';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { VALIDADE_TOKEN_SENHA_MS } from '../../servicos/auth.js';
-import { emailRecuperacao } from '../../servicos/authEmail.js';
+import { emailRecuperacao } from '@kondify/shared/emails';
+import { enfileirarEmail } from '../../servicos/authEmail.js';
 import { EMAIL_CONFIRMADO_ATE } from '../../servicos/cadastro.js';
 import { criarCursor, lerCursor } from '../../servicos/condominio.js';
 import { gerarToken, hashToken } from '../../servicos/cripto.js';
@@ -151,17 +152,16 @@ export const handlersSuperUsuarios: Handlers = {
         expiraEm: new Date(ctx.agora.getTime() + VALIDADE_TOKEN_SENHA_MS),
         criadoEm: ctx.agora,
       });
-      await ctx.tx.insert(jobs).values({
-        tipo: 'email.enviar',
-        payload: {
-          ...emailRecuperacao({
-            para: u.email,
-            nome: u.nome,
-            link: `${ctx.deps.config.appUrl}/recuperar/${token}`,
-          }),
-        },
-        executarEm: ctx.agora,
-      });
+      await enfileirarEmail(
+        ctx.tx,
+        u.email,
+        emailRecuperacao({
+          appUrl: ctx.deps.config.appUrl,
+          nome: u.nome,
+          link: `${ctx.deps.config.appUrl}/recuperar/${token}`,
+        }),
+        ctx.agora,
+      );
     } else if (acao === 'encerrar_sessoes') {
       await revogarSessoesDoUsuario(ctx.tx, id, ctx.agora);
     } else if (acao === 'bloquear') {

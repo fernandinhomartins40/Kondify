@@ -257,3 +257,12 @@ Todas as tarefas da Onda 2 (A5 a A12) foram integradas. Ficaram as pendências a
 - **Testes:** aparelhos reais, leitor de tela, E2E dos fluxos do PRD §19 (hoje só há testes básicos), Asaas e Fusai em sandbox. `agenda.test.ts` do worker precisa do Git Bash antes do `bash.exe` do Windows no PATH.
 
 **Próximo:** pendências, Onda 3 (E2E, apps e medição na VPS) e Onda 4 (auditoria).
+
+---
+
+## 14. Atualização: e-mails e painel do dono (A13 e A14, 01/12/2026)
+
+- **E-mails:** 30 modelos de conta e condomínio e 20 da plataforma, com a logo e as cores (D49, D50), gravados na transação da ação e testados do link do e-mail até o fim (cadastro, recuperação, convites, código de assinatura), também no navegador.
+- **Painel /super:** visão geral, clientes, assinaturas, pagamentos, usuários, planos e preços, comunicação, Asaas, saúde, jobs, suporte, auditoria e administradores. Primeiro acesso do dono: DEPLOY.md §1.6.1.
+- **Asaas:** a chave vem da secret `ASAAS_API_KEY` (D48). **Nada foi testado no sandbox ainda.** Mudar o preço de uma assinatura é manual no Asaas (D50).
+- **Sem teste próprio:** avisos de prestação de contas, acordo e proposta de cotação. A baixa por retorno CNAB não avisa o morador. Quem é só da gestão não tem tela de preferências de aviso.
