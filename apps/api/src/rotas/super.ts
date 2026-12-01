@@ -29,6 +29,7 @@ import { avisarMudancaSituacao, lerTolerancia } from '../servicos/plataforma.js'
 import { errosPorRota, situacaoBackup } from '../servicos/super.js';
 import { handlersSuperAdmins } from './super/admins.js';
 import { handlersSuperClientes } from './super/clientes.js';
+import { handlersSuperPlanos } from './super/planos.js';
 import { handlersSuperVisao } from './super/visao.js';
 import { isoSql } from './super/comum.js';
 import { COLUNAS, filtrosClientes, obterCondominio, resposta } from './super/clientesBase.js';
@@ -383,5 +384,6 @@ export const handlersSuper: Handlers = {
   ...handlersBase,
   ...handlersSuperAdmins,
   ...handlersSuperClientes,
+  ...handlersSuperPlanos,
   ...handlersSuperVisao,
 };
