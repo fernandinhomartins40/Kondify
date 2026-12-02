@@ -144,13 +144,11 @@ export const handlersRateios: Handlers = {
       .from(leiturasConsumo)
       .where(
         and(
-          competencia ? eq(leiturasConsumo.competencia, competencia) : undefined,
+          eq(leiturasConsumo.competencia, competencia),
           tipo && eq(leiturasConsumo.tipo, tipo),
         ),
       )
-      .orderBy(desc(leiturasConsumo.competencia), asc(leiturasConsumo.id))
-      // shortcut: o contrato não tem paginação; sem filtro, só as 5.000 mais novas.
-      .limit(5000);
+      .orderBy(asc(leiturasConsumo.tipo), asc(leiturasConsumo.id));
     return { itens: linhas.map(comoLeitura) };
   },
 

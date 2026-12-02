@@ -300,7 +300,7 @@ describe('conciliação OFX', () => {
     const certo = await lancar(990);
     expect((await vincular(p!.id, await lancar(991))).statusCode).toBe(400);
     expect((await vincular(p!.id, idFixo('lanc:aurora:limpeza:2026-11'))).statusCode).toBe(400);
-    expect((await resolver(p!.id, { acao: 'criar_lancamento' })).statusCode).toBe(409);
+    expect((await resolver(p!.id, { acao: 'criar_lancamento' })).statusCode).toBe(400);
     expect((await resolver(p!.id, { acao: 'justificar' })).statusCode).toBe(400);
     const duplo = await Promise.all([vincular(p!.id, certo), vincular(q!.id, certo)]);
     expect(duplo.map((r) => r.statusCode).sort()).toEqual([200, 409]);
@@ -364,6 +364,21 @@ describe('conciliação OFX', () => {
     expect((await importar(pdf)).json().erro).toContain('OFX');
     expect((await importar(await f.arquivo(ID.aurora))).statusCode).toBe(400);
     expect((await importar(await f.arquivo())).statusCode).toBe(404);
+  });
+
+  it('lista as pendências por cursor, sem cortar nem repetir', async () => {
+    const listar = (query: Record<string, unknown>) =>
+      f.ok('conciliacaoListar', 'rafael', { query });
+    const todas = (await listar({ limite: 100 })).itens;
+    expect(todas.length).toBeGreaterThan(1);
+    const vistas: string[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const p = await listar({ limite: 1, ...(cursor && { cursor }) });
+      vistas.push(...p.itens.map((x) => x.id));
+      cursor = p.proximoCursor;
+    } while (cursor);
+    expect(vistas).toEqual(todas.map((x) => x.id));
   });
 });
 

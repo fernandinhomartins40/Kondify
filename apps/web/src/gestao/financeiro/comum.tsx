@@ -92,6 +92,7 @@ type RotaPaginada =
   | 'cobrancasListar'
   | 'lancamentosListar'
   | 'contasPagarListar'
+  | 'conciliacaoListar'
   | 'rateiosListar'
   | 'acordosListar'
   | 'prestacoesListar'

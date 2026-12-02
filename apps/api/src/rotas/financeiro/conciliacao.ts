@@ -14,7 +14,7 @@ import {
   vincularLancamento,
 } from '../../servicos/financeiroConciliacao.js';
 import { MES_DA_PENDENCIA } from './competencias.js';
-import { registrar } from './comum.js';
+import { depoisDe, paginar, registrar } from './comum.js';
 
 const { conciliacaoPendencias, extratosImportados } = schema;
 
@@ -25,7 +25,7 @@ const comoResposta = (p: typeof conciliacaoPendencias.$inferSelect) =>
 
 export const handlersConciliacao: Handlers = {
   async conciliacaoListar(ctx) {
-    const { status, competencia } = ctx.query;
+    const { status, competencia, cursor, limite } = ctx.query;
     const linhas = await ctx.tx
       .select()
       .from(conciliacaoPendencias)
@@ -33,12 +33,12 @@ export const handlersConciliacao: Handlers = {
         and(
           status && eq(conciliacaoPendencias.status, status),
           competencia ? sql`${MES_DA_PENDENCIA} = ${competencia}` : undefined,
+          await depoisDe(ctx.tx, conciliacaoPendencias, conciliacaoPendencias.criadoEm, cursor),
         ),
       )
       .orderBy(desc(conciliacaoPendencias.criadoEm), desc(conciliacaoPendencias.id))
-      // shortcut: o contrato não tem paginação; acima disso, filtre por situação ou mês.
-      .limit(2000);
-    return { itens: linhas.map(comoResposta) };
+      .limit(limite + 1);
+    return paginar(linhas.map(comoResposta), limite);
   },
 
   async conciliacaoOfx(ctx) {
@@ -81,12 +81,6 @@ export const handlersConciliacao: Handlers = {
     const [p] = await ctx.tx.select().from(conciliacaoPendencias).where(daPendencia).for('update');
     if (p!.status !== 'aberta') throw falha('estado_invalido', 'Esta pendência já foi resolvida.');
 
-    if (acao === 'criar_lancamento')
-      // O contrato não traz a conta do plano, e adivinhar classificaria o dinheiro errado.
-      throw falha(
-        'conflito',
-        'Crie o lançamento em Receitas ou Despesas e depois use "Vincular" nesta pendência.',
-      );
     if (acao === 'vincular_lancamento') {
       const [extrato] = p!.extratoId
         ? await ctx.tx

@@ -381,8 +381,9 @@ export const LeituraConsumoResposta = z.object({
   consumo: z.string(),
   valorCentavos: Centavos,
 });
+/** Sempre de um mês: sem ele, a lista não teria limite. */
 export const ConsumoQuery = z.object({
-  competencia: Competencia.optional(),
+  competencia: Competencia,
   tipo: z.enum(TIPOS_CONSUMO).optional(),
 });
 
@@ -401,9 +402,12 @@ export const PendenciaResposta = z.object({
 export const ConciliacaoQuery = z.object({
   status: z.enum(STATUS_PENDENCIA).optional(),
   competencia: Competencia.optional(),
+  cursor: z.string().max(200).optional(),
+  limite: z.coerce.number().int().min(1).max(100).default(50),
 });
+/** Para criar um lançamento, use Receitas ou Despesas e depois vincule. */
 export const ResolverPendenciaEntrada = z.object({
-  acao: z.enum(['vincular_lancamento', 'criar_lancamento', 'justificar']),
+  acao: z.enum(['vincular_lancamento', 'justificar']),
   lancamentoId: Uuid.optional(),
   justificativa: TextoOpcional(1000),
 });
