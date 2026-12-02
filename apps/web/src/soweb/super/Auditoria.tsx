@@ -3,7 +3,7 @@ import { chamar } from '../../api/cliente';
 import type { RespostaDe } from '../../api/tipos';
 import { Lista, usePaginada } from '../../gestao/painel/comum';
 import { Botao, Campo, Tabela } from '../../ui';
-import { Cabecalho, baixarCsv, formatarDataHora, useFiltros } from './comum';
+import { Cabecalho, baixarCsv, formatarDataHora, rotuloAcao, useFiltros } from './comum';
 import s from './Super.module.css';
 
 type Registro = RespostaDe<'superAuditoria'>['itens'][number];
@@ -68,7 +68,7 @@ export function Auditoria() {
             colunas={[
               { chave: 'em', titulo: 'Quando', render: (r) => formatarDataHora(r.em) },
               { chave: 'quem', titulo: 'Quem', render: (r) => r.usuarioNome ?? 'Sistema' },
-              { chave: 'acao', titulo: 'Ação', render: (r) => r.acao },
+              { chave: 'acao', titulo: 'Ação', render: (r) => rotuloAcao(r.acao) },
               { chave: 'ent', titulo: 'Entidade', render: (r) => r.entidade },
               {
                 chave: 'det',

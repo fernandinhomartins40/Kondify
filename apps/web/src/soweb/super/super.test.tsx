@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { definirCondominioAtivo, reiniciarEstado } from '../../api/estado';
 import { COND_A, criarMe, fetchFalso, renderizar } from '../../test/utilitarios';
+import { rotuloAcao, rotuloEmail } from './comum';
 
 // O painel é carregado sob demanda: com a suíte inteira rodando, o primeiro import é lento.
 const LAZY = { timeout: 5000 };
@@ -170,5 +171,20 @@ describe('/super', () => {
     renderizar('/super/saude');
     expect(await screen.findByText('Algo deu errado do nosso lado.', {}, LAZY)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Tentar de novo/ })).toBeInTheDocument();
+  });
+});
+
+describe('rótulos do painel', () => {
+  it('e-mails e ações aparecem em português, sem código cru', () => {
+    expect(rotuloEmail('fatura_disponivel')).toBe('Fatura disponível');
+    expect(rotuloEmail('teste_perto_fim')).toBe('Teste perto do fim');
+    expect(rotuloEmail('teste_fatura_vencida')).toBe('Teste: Fatura vencida');
+    expect(rotuloEmail('situacao_suspensa')).toBe('Assinatura suspensa');
+    expect(rotuloEmail('alerta_job_morto')).toBe('Alerta: job morto');
+    expect(rotuloEmail('algo_novo')).toBe('Algo novo');
+    expect(rotuloAcao('super.acesso_liberar')).toBe('Acesso liberado manualmente');
+    expect(rotuloAcao('saas.situacao')).toBe('Situação da assinatura mudou');
+    expect(rotuloAcao('super.outra_coisa')).toBe('Outra coisa');
+    expect(rotuloAcao('convite.aceito')).toBe('convite.aceito');
   });
 });
