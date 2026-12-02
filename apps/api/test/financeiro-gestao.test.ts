@@ -426,8 +426,11 @@ it('ciclo completo com o simulado, da geração à transparência', async () => 
   expect((await fechar('2026-12')).json().erro).toContain('terminou');
   await f.irPara('2027-01-05');
   expect((await gerar()).json().erro).toContain('Feche o mês');
-  expect((await fechar('2026-12')).json().erro).toContain('sem anexo');
   const ok = { justificativaAnexos: 'Nota a caminho', justificativaPendencias: 'Sem extrato' };
+  // O mês anterior com lançamentos (11/2026 do seed) precisa estar fechado antes.
+  expect((await fechar('2026-12', ok)).json().erro).toBe('Feche antes o mês 11/2026.');
+  expect((await fechar('2026-11', ok)).statusCode).toBe(200);
+  expect((await fechar('2026-12')).json().erro).toContain('sem anexo');
   const duplo = await Promise.all([fechar('2026-12', ok), fechar('2026-12', ok)]);
   expect(duplo.map((r) => r.statusCode).sort()).toEqual([200, 409]);
   expect(duplo.find((r) => r.statusCode === 200)!.json()).toMatchObject({
@@ -526,7 +529,6 @@ it('ciclo completo com o simulado, da geração à transparência', async () => 
       params: { mes },
       corpo: { justificativa: 'Nota nova' },
     });
-  expect((await fechar('2026-11', ok)).statusCode).toBe(200);
   expect((await reabrir('2026-11')).json().erro).toContain('12/2026');
   expect((await reabrir('2026-12')).json()).toMatchObject({ status: 'aberta', fechadaPor: null });
   expect((await reabrir('2026-12')).statusCode).toBe(409);
