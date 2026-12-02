@@ -52,6 +52,7 @@ const {
   cobrancaItens,
   cobrancas,
   condominios,
+  documentos,
   garantidoras,
   lancamentos,
   unidades,
@@ -242,12 +243,29 @@ export const handlersInadimplencia: Handlers = {
       .limit(1);
     const nadaConsta = !dividas.length && !acordo;
     let documentoId: string | null = null;
-    if (nadaConsta) {
+    const titulo = `Declaração de nada consta: ${rotulo}`;
+    // A unidade está travada: consultar de novo no mesmo dia reaproveita a declaração do dia.
+    const [doDia] = nadaConsta
+      ? await ctx.tx
+          .select({ id: documentos.id })
+          .from(documentos)
+          .where(
+            and(
+              eq(documentos.condominioId, ctx.condominio.id),
+              eq(documentos.titulo, titulo),
+              eq(documentos.pasta, 'outros'),
+              sql`(${documentos.criadoEm} at time zone 'America/Sao_Paulo')::date = ${hoje}::date`,
+            ),
+          )
+          .orderBy(desc(documentos.criadoEm))
+          .limit(1)
+      : [];
+    if (doDia) documentoId = doDia.id;
+    else if (nadaConsta) {
       const [c] = await ctx.tx
         .select({ nome: condominios.razaoSocial, cnpj: condominios.cnpj })
         .from(condominios)
         .where(eq(condominios.id, ctx.condominio.id));
-      const titulo = `Declaração de nada consta: ${rotulo}`;
       const pdf = await gerarPdf(titulo, [
         { texto: `${c!.nome}, CNPJ ${c!.cnpj}`, destaque: true },
         { texto: '' },

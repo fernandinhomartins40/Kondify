@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
 import { baixarCobranca, quebrarAcordos } from '../src/servicos/financeiroCobrancas.js';
+import { montarBalancete } from '../src/servicos/financeiroBalancete.js';
 import { ID, avisosNaFila } from './ajuda.js';
 import {
   CONTA,
@@ -71,6 +72,8 @@ describe('inadimplência e nada consta', () => {
     );
     expect(d).toMatchObject({ visibilidade: 'gestao', pasta: 'outros' });
     expect((await pedir(idFixo('unidade:aurora:-:11'))).statusCode).toBe(404);
+    // No mesmo dia, a mesma declaração: nada de um PDF novo a cada consulta.
+    expect((await pedir(unidadeId(0, '101'))).json().documentoId).toBe(limpa.documentoId);
   });
 });
 
@@ -192,6 +195,14 @@ describe('acordos', () => {
       primeiroVencimento: '2027-03-01',
     });
     expect(novo.statusCode, novo.body).toBe(200);
+  });
+
+  it('o balancete de um mês passado conta a original que só entrou em acordo depois', async () => {
+    const balancete = () => f.noJardim((tx) => montarBalancete(tx, ID.jardim, '2026-12'));
+    const antes = (await balancete()).inadimplenciaCentavos;
+    const r = await criar(pedido(6, { entradaCentavos: 0, primeiroVencimento: '2027-02-20' }));
+    expect(r.statusCode, r.body).toBe(200);
+    expect((await balancete()).inadimplenciaCentavos).toBe(antes);
   });
 
   it('acordo quebrado com o saldo todo pago vira quitado', async () => {
