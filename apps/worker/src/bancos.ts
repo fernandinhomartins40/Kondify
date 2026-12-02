@@ -44,7 +44,11 @@ import {
   type Conexao,
 } from '@kondify/financeiro/financeiroBanco';
 import { lerConfiguracoes } from '@kondify/financeiro/financeiroBase';
-import { travarCobranca, type Cobranca } from '@kondify/financeiro/financeiroCobrancas';
+import {
+  encargosDoBoleto,
+  travarCobranca,
+  type Cobranca,
+} from '@kondify/financeiro/financeiroCobrancas';
 import { rotuloUnidade } from '@kondify/financeiro/unidades';
 import { diaEmSaoPaulo } from '@kondify/shared';
 import { Endereco } from '@kondify/shared/api';
@@ -155,15 +159,19 @@ export async function lerPagadores(
   );
 }
 
-/** O boleto não leva desconto: com ele configurado, quem pagasse em dia pagaria a mais. */
+/**
+ * O boleto não leva desconto: com ele na cobrança (gravado na emissão ou, nas antigas, o da
+ * configuração), quem pagasse em dia pagaria a mais.
+ */
 export function motivoSemBoleto(
   p: PagadorOuErro | undefined,
   cfg: { descontoPontualidadePontosBase: number },
-  c: Pick<Cobranca, 'origemAcordoId'>,
+  c: Pick<Cobranca, 'origemAcordoId' | 'descontoPontualidadePontosBase'>,
 ): string | null {
   if (!p) return 'Sem boleto: a unidade desta cobrança não foi encontrada.';
   if ('erro' in p) return p.erro;
-  return cfg.descontoPontualidadePontosBase && !c.origemAcordoId
+  return (c.descontoPontualidadePontosBase ?? cfg.descontoPontualidadePontosBase) &&
+    !c.origemAcordoId
     ? 'Sem boleto: o desconto de pontualidade ainda não pode ir no boleto deste banco, e o valor sairia errado.'
     : null;
 }
@@ -255,11 +263,12 @@ async function registrar(d: DepsBancos, job: JobFila, ctx: ContextoJob): Promise
       return null;
     const podeRegistrar = c.status === 'emitida' && c.vencimento >= diaEmSaoPaulo(agora);
     const { cobranca: cfg } = await lerConfiguracoes(tx, condominioId);
+    const encargos = (await encargosDoBoleto(tx, [c], cfg)).get(c.id)!;
     const recusa = !podeRegistrar
       ? 'Sem boleto: emita a segunda via para gerar um.'
       : motivoSemBoleto(pagador, cfg, c);
     if (c.provedor)
-      return c.conexaoId === conexao.id ? { c, conexao, cfg, retomada: true, recusa } : null;
+      return c.conexaoId === conexao.id ? { c, conexao, encargos, retomada: true, recusa } : null;
 
     if (c.conexaoId || !podeRegistrar || conexao.status !== 'ativa') return null;
     if ((await bloqueadas(tx, [id])).length) return null;
@@ -275,10 +284,10 @@ async function registrar(d: DepsBancos, job: JobFila, ctx: ContextoJob): Promise
         erroRegistro: 'Sem boleto por enquanto: aguardando a confirmação do banco.',
       })
       .where(eq(cobrancas.id, id));
-    return { c, conexao, cfg, retomada: false, recusa };
+    return { c, conexao, encargos, retomada: false, recusa };
   });
   if (!inicio) return;
-  const { c, conexao, cfg } = inicio;
+  const { c, conexao, encargos } = inicio;
 
   /** Muda a cobrança só se ela ainda é a mesma tentativa, sem número. */
   const atualizar = (dados: Partial<typeof cobrancas.$inferInsert>) =>
@@ -362,8 +371,7 @@ async function registrar(d: DepsBancos, job: JobFila, ctx: ContextoJob): Promise
       emissao: diaEmSaoPaulo(agora),
       pagador: pagador.pagador,
       descricao: 'Taxa condominial',
-      multaPontosBase: cfg.multaPontosBase,
-      jurosMensalPontosBase: cfg.jurosMensalPontosBase,
+      ...encargos,
     });
     if (!r.nossoNumero)
       throw new ErroBancario('resposta_invalida', 'O banco não informou o boleto.');

@@ -29,6 +29,13 @@
       "when": 1796181166700,
       "tag": "0003_convite_envio_defesa_anexos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796233968060,
+      "tag": "0004_regras_encargos_cobranca",
+      "breakpoints": true
     }
   ]
 }

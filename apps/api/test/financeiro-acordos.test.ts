@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
-import { quebrarAcordos } from '../src/servicos/financeiroCobrancas.js';
+import { baixarCobranca, quebrarAcordos } from '../src/servicos/financeiroCobrancas.js';
 import { ID, avisosNaFila } from './ajuda.js';
 import {
   CONTA,
@@ -192,6 +192,41 @@ describe('acordos', () => {
       primeiroVencimento: '2027-03-01',
     });
     expect(novo.statusCode, novo.body).toBe(200);
+  });
+
+  it('acordo quebrado com o saldo todo pago vira quitado', async () => {
+    const a = (
+      await criar(pedido(5, { entradaCentavos: 0, parcelas: 1, primeiroVencimento: '2027-02-15' }))
+    ).json();
+    const quebrar = () => f.noJardim((tx) => quebrarAcordos(tx, ID.jardim, f.amb.relogio.agora()));
+    await f.irPara('2027-03-20');
+    expect(await quebrar()).toContain(a.id);
+    const [parcela] = await varias(a.cobrancasAcordo);
+    // 33 dias de atraso: 2% de multa e 1,1% de juros sobre a parcela.
+    const v = parcela!.valorCentavos;
+    const devido = v + Math.round((v * 200) / 10_000) + Math.round((v * 100 * 33) / 300_000);
+    // A assinatura do seed vence antes: a baixa vai direto pelo serviço, como a do banco.
+    const baixa = await f.noJardim((tx) =>
+      baixarCobranca(
+        tx,
+        ID.jardim,
+        {
+          cobrancaId: parcela!.id,
+          pagoEm: '2027-03-20',
+          valorPagoCentavos: devido,
+          contaFinanceiraId: CONTA,
+          origem: 'banco',
+          usuarioId: null,
+        },
+        f.amb.relogio.agora(),
+      ),
+    );
+    expect(baixa).toBe('baixada');
+    const [acordo] = await f.noJardim((tx) =>
+      tx.select().from(schema.acordos).where(eq(schema.acordos.id, a.id)),
+    );
+    expect(acordo!.status).toBe('quitado');
+    await f.irPara('2027-02-10');
   });
 });
 

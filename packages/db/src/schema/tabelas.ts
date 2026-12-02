@@ -633,6 +633,13 @@ export const cobrancas = pgTable(
     /** extra: parcela gerada pelo acordo. */
     origemAcordoId: uuid('origem_acordo_id').references(() => acordos.id),
     cedida: boolean('cedida').notNull().default(false),
+    /**
+     * Regras de atraso gravadas na emissão: mudar a configuração não vale para trás. Nulas nas
+     * cobranças anteriores a estas colunas, que seguem a configuração atual.
+     */
+    multaPontosBase: integer('multa_pontos_base'),
+    jurosMensalPontosBase: integer('juros_mensal_pontos_base'),
+    descontoPontualidadePontosBase: integer('desconto_pontualidade_pontos_base'),
     erroRegistro: text('erro_registro'),
     emitidaEm: ts('emitida_em'),
     registradaEm: ts('registrada_em'),
@@ -645,6 +652,10 @@ export const cobrancas = pgTable(
     // NULL passa no CHECK: cobrança ainda sem provedor.
     noDominio('cobrancas_provedor_ck', 'provedor', PROVEDORES_BANCARIOS),
     check('cobrancas_valor_ck', sql`${t.valorCentavos} >= 0`),
+    check(
+      'cobrancas_regras_ck',
+      sql`${t.multaPontosBase} between 0 and 200 and ${t.jurosMensalPontosBase} >= 0 and ${t.descontoPontualidadePontosBase} between 0 and 10000`,
+    ),
     uniqueIndex('cobrancas_nosso_numero_uq').on(t.condominioId, t.provedor, t.nossoNumero),
     index('cobrancas_condominio_competencia_idx').on(t.condominioId, t.competencia),
     index('cobrancas_condominio_status_vencimento_idx').on(t.condominioId, t.status, t.vencimento),

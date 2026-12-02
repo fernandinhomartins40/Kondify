@@ -36,6 +36,7 @@ import {
   dividasEmAtraso,
   estaAberta,
   limiteEmAtraso,
+  regrasAtraso,
   travarCobrancas,
   valorDevido,
 } from '../../servicos/financeiroCobrancas.js';
@@ -135,7 +136,10 @@ async function prepararAcordo(ctx: Quem, e: z.output<typeof AcordoSimularEntrada
   const cfg = await lerConfiguracoes(ctx.tx, ctx.condominio.id);
   const simulacao = comRegra(() =>
     simularAcordo({
-      cobrancas: detalhes.map(baseDaDivida),
+      cobrancas: detalhes.map((d) => ({
+        ...baseDaDivida(d),
+        ...regrasAtraso(d.cobranca, cfg.cobranca),
+      })),
       dataBase: hoje,
       entradaCentavos: e.entradaCentavos,
       parcelas: e.parcelas,
@@ -288,6 +292,7 @@ export const handlersInadimplencia: Handlers = {
     const condominioId = ctx.condominio.id;
     const { ambiente } = ctx.deps.config;
     const { lista, simulacao } = await prepararAcordo(ctx, ctx.corpo);
+    const { cobranca: cfg } = await lerConfiguracoes(ctx.tx, condominioId);
     for (const c of lista) exigirBancoAlteravel(c, ambiente);
     const [a] = await ctx.tx
       .insert(acordos)
@@ -334,6 +339,10 @@ export const handlersInadimplencia: Handlers = {
           valorCentavos: p.valorCentavos,
           status: 'emitida',
           origemAcordoId: acordoId,
+          // Regras do dia do acordo; a parcela já negociada não tem desconto de pontualidade.
+          multaPontosBase: cfg.multaPontosBase,
+          jurosMensalPontosBase: cfg.jurosMensalPontosBase,
+          descontoPontualidadePontosBase: 0,
           emitidaEm: ctx.agora,
           criadoEm: ctx.agora,
         })),

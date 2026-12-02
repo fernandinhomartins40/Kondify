@@ -31,7 +31,8 @@ export function segundaVia(
 }
 
 export interface EntradaAcordo extends RegrasAtraso {
-  cobrancas: readonly { valorCentavos: Centavos; vencimento: Dia }[];
+  /** Cada cobrança pode trazer as próprias regras (gravadas na emissão); sem elas, valem as gerais. */
+  cobrancas: readonly ({ valorCentavos: Centavos; vencimento: Dia } & Partial<RegrasAtraso>)[];
   /** Data em que o acordo é feito (encargos calculados até ela). */
   dataBase: Dia;
   entradaCentavos: Centavos;
@@ -66,7 +67,16 @@ export function simularAcordo(e: EntradaAcordo): SimulacaoAcordo {
     throw new ErroDinheiro('O primeiro vencimento não pode ser anterior à data do acordo.');
   }
   const total = somarCentavos(
-    e.cobrancas.map((c) => calcularEncargos({ ...c, ...e, pagamento: e.dataBase }).totalCentavos),
+    e.cobrancas.map(
+      (c) =>
+        calcularEncargos({
+          valorCentavos: c.valorCentavos,
+          vencimento: c.vencimento,
+          multaPontosBase: c.multaPontosBase ?? e.multaPontosBase,
+          jurosMensalPontosBase: c.jurosMensalPontosBase ?? e.jurosMensalPontosBase,
+          pagamento: e.dataBase,
+        }).totalCentavos,
+    ),
   );
   centavos(e.entradaCentavos);
   if (e.entradaCentavos < 0 || e.entradaCentavos >= total) {
