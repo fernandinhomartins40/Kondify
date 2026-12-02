@@ -52,13 +52,14 @@ export const handlersCnab: Handlers = {
 
   async remessaCriar(ctx) {
     const { conexaoId } = ctx.corpo;
-    // RLS: a conexão de outro condomínio não aparece aqui.
+    // Filtro do condomínio explícito, além do RLS.
     const [conexao] = await ctx.tx
       .select({ id: conexoesBancarias.id })
       .from(conexoesBancarias)
       .where(
         and(
           eq(conexoesBancarias.id, conexaoId),
+          eq(conexoesBancarias.condominioId, ctx.condominio.id),
           inArray(conexoesBancarias.provedor, ['cnab240', 'cnab400']),
           ne(conexoesBancarias.status, 'desativada'),
         ),
