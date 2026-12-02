@@ -227,6 +227,9 @@ export function valorDevido(
   if (d.original && dia <= proximoDiaUtil(d.cobranca.vencimento))
     return { totalCentavos: d.cobranca.valorCentavos, emAtraso: true };
   const regras = regrasDa(d.cobranca, cfg);
+  const c = d.cobranca;
+  // Boleto que ainda pode ser pago: o ativo e o importado (o encerrado guarda conexão sem provedor).
+  const comBoleto = !!c.nossoNumero && !(c.conexaoId && !c.provedor);
   return comRegra(() =>
     calcularEncargos({
       ...baseDaDivida(d),
@@ -235,9 +238,7 @@ export function valorDevido(
       // Sem desconto na parcela de acordo (já negociada) e com boleto: o boleto vai ao banco pelo
       // valor cheio, e quem o paga em dia não pode virar divergência.
       descontoPontualidadePontosBase:
-        d.cobranca.origemAcordoId || d.cobranca.nossoNumero
-          ? 0
-          : regras.descontoPontualidadePontosBase,
+        c.origemAcordoId || comBoleto ? 0 : regras.descontoPontualidadePontosBase,
     }),
   );
 }
@@ -277,9 +278,7 @@ export async function encargosDoBoleto(
   return new Map(
     lista.map((c) => [
       c.id,
-      comEncargos.has(c.id) || quebrados.has(c.origemAcordoId ?? '')
-        ? zero
-        : regrasAtraso(c, cfg),
+      comEncargos.has(c.id) || quebrados.has(c.origemAcordoId ?? '') ? zero : regrasAtraso(c, cfg),
     ]),
   );
 }
@@ -345,7 +344,8 @@ export async function reabrirCobranca(tx: Transacao, c: Cobranca): Promise<void>
         codigoBarras: null,
         pixCopiaCola: null,
         urlPdf: null,
-        erroRegistro: 'O boleto anterior já foi pago no banco: emita a segunda via para gerar outro.',
+        erroRegistro:
+          'O boleto anterior já foi pago no banco: emita a segunda via para gerar outro.',
       }),
     })
     .where(eq(cobrancas.id, c.id));
@@ -788,7 +788,9 @@ export async function substituirCobranca(
       origemAcordoId: c.origemAcordoId,
       multaPontosBase: c.multaPontosBase,
       jurosMensalPontosBase: c.jurosMensalPontosBase,
-      descontoPontualidadePontosBase: c.descontoPontualidadePontosBase,
+      // Com encargos já está em atraso: desconto de pontualidade não cabe (e travaria o boleto).
+      descontoPontualidadePontosBase:
+        novo.totalCentavos !== base.valorCentavos ? 0 : c.descontoPontualidadePontosBase,
       emitidaEm: agora,
       criadoEm: agora,
     })

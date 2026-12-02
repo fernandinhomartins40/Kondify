@@ -144,7 +144,10 @@ export const handlersRateios: Handlers = {
       .from(leiturasConsumo)
       .where(
         and(
-          eq(leiturasConsumo.competencia, competencia),
+          eq(
+            leiturasConsumo.competencia,
+            competencia ?? competenciaDoDia(diaEmSaoPaulo(ctx.agora)),
+          ),
           tipo && eq(leiturasConsumo.tipo, tipo),
         ),
       )

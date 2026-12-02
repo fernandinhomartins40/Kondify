@@ -381,9 +381,9 @@ export const LeituraConsumoResposta = z.object({
   consumo: z.string(),
   valorCentavos: Centavos,
 });
-/** Sempre de um mês: sem ele, a lista não teria limite. */
+/** Sempre de um mês (sem ele, o atual): a lista não fica sem limite. */
 export const ConsumoQuery = z.object({
-  competencia: Competencia,
+  competencia: Competencia.optional(),
   tipo: z.enum(TIPOS_CONSUMO).optional(),
 });
 
