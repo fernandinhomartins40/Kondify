@@ -659,11 +659,26 @@ describe('retorno CNAB', () => {
     expect(retornos).toHaveLength(1);
   });
 
-  it('gerar a remessa pela API continua em 501', async () => {
-    const r = await jardim('remessaCriar', {
-      corpo: { conexaoId: crypto.randomUUID(), cobrancaIds: [crypto.randomUUID()] },
-    });
-    expect(r.statusCode).toBe(501);
+  it('pedir a remessa põe um só job do worker na fila, só para CNAB deste condomínio', async () => {
+    const pedir = (conexaoId: string, quem = jardim) =>
+      quem('remessaCriar', { corpo: { conexaoId } });
+    expect((await pedir(crypto.randomUUID())).statusCode).toBe(400);
+    const { id } = await criar('cnab400', CNAB, { bancoCnab: 'itau' });
+    // A conexão de outro condomínio não aparece (RLS): mesma resposta de inexistente.
+    expect((await pedir(id, aurora)).statusCode).toBe(400);
+    const rs = await Promise.all([pedir(id), pedir(id)]);
+    expect(rs.map((r) => r.statusCode)).toEqual([200, 200]);
+    expect(rs[0]!.json()).toEqual({ conexaoId: id, agendada: true });
+    const fila = await tudo((tx) =>
+      tx
+        .select()
+        .from(jobs)
+        .where(eq(jobs.chaveUnica, `banco.remessa:${id}`)),
+    );
+    expect(fila).toHaveLength(1);
+    expect(fila[0]).toMatchObject({ condominioId: ID.jardim, payload: { id }, status: 'pendente' });
+    // O arquivo tem CPF: a API não o gera, nem o devolve.
+    expect(rs[0]!.body).not.toMatch(/cpf/i);
   });
 });
 

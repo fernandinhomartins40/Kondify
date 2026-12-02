@@ -1309,9 +1309,11 @@ export const ROTAS = {
     metodo: 'POST',
     caminho: '/cnab/remessas',
     guarda: m(OPERACAO),
-    descricao: 'Gera arquivo de remessa.',
+    descricao:
+      'Pede a remessa agora: o worker gera o arquivo com as cobranças pendentes da conexão, que aparece em remessasListar.',
     corpo: ba.RemessaCriarEntrada,
-    resposta: ba.RemessaResposta,
+    resposta: ba.RemessaPedidaResposta,
+    limite: L_SENSIVEL,
   }),
   remessaBaixar: rota({
     metodo: 'GET',
