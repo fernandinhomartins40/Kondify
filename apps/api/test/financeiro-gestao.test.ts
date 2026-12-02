@@ -367,14 +367,14 @@ describe('conciliação OFX', () => {
   });
 
   it('lista as pendências por cursor, sem cortar nem repetir', async () => {
-    const listar = (query: Record<string, unknown>) =>
+    const listar = (query: Record<string, string>) =>
       f.ok('conciliacaoListar', 'rafael', { query });
-    const todas = (await listar({ limite: 100 })).itens;
+    const todas = (await listar({ limite: '100' })).itens;
     expect(todas.length).toBeGreaterThan(1);
     const vistas: string[] = [];
     let cursor: string | null | undefined;
     do {
-      const p = await listar({ limite: 1, ...(cursor && { cursor }) });
+      const p = await listar({ limite: '1', ...(cursor && { cursor }) });
       vistas.push(...p.itens.map((x) => x.id));
       cursor = p.proximoCursor;
     } while (cursor);
