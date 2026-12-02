@@ -189,6 +189,9 @@ if (( APEX_OK )); then
 fi
 
 log "certbot --nginx para: $lista"
+# A renovação agendada do sistema (de qualquer site da VPS) segura a trava do certbot por
+# alguns minutos, com atraso aleatório: espera até 10 min em vez de derrubar o deploy.
+for _ in $(seq 60); do pgrep -x certbot >/dev/null || pgrep -f '/usr/bin/certbot' >/dev/null || break; sleep 10; done
 # --keep-until-expiring: não reemite à toa (limite do Let's Encrypt);
 # --expand: inclui o apex quando ele passar a resolver;
 # --redirect: HTTP -> HTTPS nos blocos deste site.
