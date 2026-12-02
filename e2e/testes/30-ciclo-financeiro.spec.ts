@@ -107,6 +107,19 @@ test('ciclo financeiro completo com o banco simulado, até a transparência do m
   // Mês terminado: fechar, gerar a prestação e mandar ao conselho.
   await relogio('2027-02-05T10:00:00-03:00');
   carlos = await entrar('carlos@kondify.test', { gestao: true });
+  const justificativas = {
+    justificativaAnexos: 'Recebimentos pelo banco, sem nota',
+    justificativaPendencias: 'Sem extrato importado no teste',
+  };
+  // Os meses fecham em ordem (D63): primeiro os anteriores que ficaram abertos (o do seed).
+  const { itens: meses } = await carlos.ok<{ itens: { mes: string; status: string }[] }>(
+    'GET',
+    '/competencias',
+  );
+  for (const m of meses
+    .filter((x) => x.mes < COMPETENCIA && x.status === 'aberta')
+    .sort((a, b) => a.mes.localeCompare(b.mes)))
+    await carlos.ok('POST', `/competencias/${m.mes}/fechar`, justificativas);
   const fechado = await carlos.ok<{ status: string }>(
     'POST',
     `/competencias/${COMPETENCIA}/fechar`,

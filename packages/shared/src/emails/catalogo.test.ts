@@ -114,5 +114,5 @@ describe('catálogo de e-mails', () => {
     };
     for (const app of ['apps/api/src', 'apps/worker/src', 'packages']) varrer(join(raiz, app));
     expect(achados.filter((a) => !a.startsWith('packages/shared/src/emails/'))).toEqual([]);
-  });
+  }, 30_000); // varre o repositório inteiro: lento com a cobertura ligada
 });
