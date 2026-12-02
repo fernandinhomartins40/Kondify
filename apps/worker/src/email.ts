@@ -138,8 +138,24 @@ export function criarEnviadorSmtp(
   };
 }
 
+/**
+ * Endereços `.test` (RFC 2606, nunca entregáveis) são das contas de demonstração (docs/TESTES.md):
+ * o envio é descartado sem chamar o provedor, para não gerar devoluções na reputação do domínio.
+ */
+export function ignorarDominioTeste(e: EnviadorEmail): EnviadorEmail {
+  return {
+    nome: e.nome,
+    enviar: (m) => (/\.test$/i.test(m.para) ? Promise.resolve() : e.enviar(m)),
+  };
+}
+
 /** Velomail, senão SMTP, senão nada (os e-mails ficam pendentes na fila). */
 export function criarEnviadorEmail(env: NodeJS.ProcessEnv): EnviadorEmail | null {
+  const e = criarEnviadorProvedor(env);
+  return e && ignorarDominioTeste(e);
+}
+
+function criarEnviadorProvedor(env: NodeJS.ProcessEnv): EnviadorEmail | null {
   const remetente = env.SMTP_FROM || 'Kondify <nao-responda@kondify.com.br>';
   if (env.VELOMAIL_API_KEY)
     return criarEnviadorVelomail({ apiKey: env.VELOMAIL_API_KEY, remetente });

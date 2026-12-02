@@ -17,6 +17,7 @@
     "db:generate": "pnpm --filter @kondify/db generate",
     "db:migrate": "pnpm --filter @kondify/db migrate",
     "db:seed": "pnpm --filter @kondify/db seed",
+    "db:demo": "pnpm --filter @kondify/db demo",
     "e2e": "pnpm --filter @kondify/e2e e2e"
   },
   "devDependencies": {

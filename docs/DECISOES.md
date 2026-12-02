@@ -277,3 +277,9 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **Asaas (docs.asaas.com, 01/12/2026):** confirmados PUT de assinatura (forma, vencimento), PUT, DELETE, `receiveInCash` e `refund` de cobrança, além do GET de webhooks e de clientes. **O valor da assinatura não pode ser mudado pela API**: preço novo e recálculo por unidades viram pendência no painel. Sem endpoint para reenviar fatura (o Kondify envia o próprio e-mail). Estorno de boleto não existe na API.
 - **Prévia de e-mail:** a rota `/api/super/emails/modelos/:modelo/previa` tem CSP própria (sandbox, sem script) e só pode ser aberta dentro do site. No nginx, só ela mantém esses cabeçalhos da API.
 - **Limites:** "worker parado" não sai por e-mail (o worker é quem envia); aparece em Saúde. O e-mail de acesso de suporte concedido vem de uma varredura de hora em hora. A Saúde não mostra as migrações aplicadas, porque o papel da plataforma não lê `drizzle.__drizzle_migrations`.
+
+## D51. Ambiente de demonstração em produção (01/12/2026)
+- **Onde:** o usuário pediu dados de teste realistas e públicos no repositório. Como só existe o ambiente de produção, a demonstração mora nele, em dois condomínios marcados "(DEMO)", criados por `cli/demo.js` (docs/TESTES.md).
+- **Senha pública:** as contas `@kondify.test` usam `Kondify@Demo2026`, guardada no código só como hash argon2id. Nenhuma delas é superadmin. Rodar o gerador de novo restaura a senha e desliga o 2FA.
+- **E-mail:** `.test` é reservado (RFC 2606). O worker descarta esses envios antes do provedor (`ignorarDominioTeste`), para não gerar devoluções que prejudiquem a reputação do domínio no Velomail.
+- **Risco aceito:** qualquer pessoa com a senha entra nos condomínios de demonstração e pode, por exemplo, convidar endereços reais ou usar a IA dentro do limite do plano. O botão de bloqueio no painel do dono corta tudo.

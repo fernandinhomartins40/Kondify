@@ -450,3 +450,4 @@ export async function semear(db: BancoDados, opcoes: OpcoesSeed = {}): Promise<R
     cobrancas: totalCobrancas,
   };
 }
+export { semearDemo, HASH_SENHA_DEMO } from './demo.js';

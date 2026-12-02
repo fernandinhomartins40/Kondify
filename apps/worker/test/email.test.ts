@@ -273,3 +273,15 @@ describe('retenção do dead-letter', () => {
     for (const id of mantidos) expect((await lerJob(b.db, id)).payload).toEqual(mensagem);
   });
 });
+
+describe('contas de demonstração', () => {
+  it('descarta e-mails para endereços .test sem chamar o provedor', async () => {
+    const { ignorarDominioTeste } = await import('../src/email.js');
+    const enviar = vi.fn(async () => {});
+    const e = ignorarDominioTeste({ nome: 'velomail', enviar });
+    await e.enviar({ ...mensagem, para: 'demo.a101@kondify.test' });
+    expect(enviar).not.toHaveBeenCalled();
+    await e.enviar({ ...mensagem, para: 'alguem@exemplo.com.br' });
+    expect(enviar).toHaveBeenCalledOnce();
+  });
+});

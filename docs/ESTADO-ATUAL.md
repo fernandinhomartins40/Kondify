@@ -266,3 +266,7 @@ Todas as tarefas da Onda 2 (A5 a A12) foram integradas. Ficaram as pendências a
 - **Painel /super:** visão geral, clientes, assinaturas, pagamentos, usuários, planos e preços, comunicação, Asaas, saúde, jobs, suporte, auditoria e administradores. Primeiro acesso do dono: DEPLOY.md §1.6.1.
 - **Asaas:** a chave vem da secret `ASAAS_API_KEY` (D48). **Nada foi testado no sandbox ainda.** Mudar o preço de uma assinatura é manual no Asaas (D50).
 - **Sem teste próprio:** avisos de prestação de contas, acordo e proposta de cotação. A baixa por retorno CNAB não avisa o morador. Quem é só da gestão não tem tela de preferências de aviso.
+
+## 15. Atualização: ambiente de demonstração (01/12/2026)
+- Os condomínios Vila Serena (96 unidades, completo) e Solar dos Ipês (20 unidades), ambos "(DEMO)", têm mais de 150 contas de teste e 6 meses de histórico. Contas, senha, cenários e roteiro: **docs/TESTES.md**. Decisão: D51.
+- Comando na VPS: `docker compose --profile ferramentas run --rm migrate node node_modules/@kondify/db/dist/cli/demo.js`.

@@ -37,6 +37,7 @@
     "migrate": "tsx --conditions=@kondify/source src/cli/migrar.ts",
     "migrate:prod": "node dist/cli/migrar.js",
     "seed": "tsx --conditions=@kondify/source src/cli/seed.ts",
+    "demo": "tsx --conditions=@kondify/source src/cli/demo.ts",
     "check": "tsx --conditions=@kondify/source ./node_modules/drizzle-kit/bin.cjs check",
     "test": "vitest run",
     "lint": "eslint .",
