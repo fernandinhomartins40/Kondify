@@ -2,7 +2,7 @@
  * Retorno CNAB (PRD §8.3, §8.4). É local, sem rede: roda inteiro na transação da requisição, e um
  * erro no meio desfaz tudo. O mesmo arquivo é recusado pelo hash, e cada linha só vale uma vez.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { ErroBancario, LAYOUTS, type BancoCnab, type EventoBancario } from '@kondify/bancos';
 import { schema, type Transacao } from '@kondify/db';
 import { criarBanco } from '@kondify/financeiro/bancosConexao';
@@ -10,8 +10,9 @@ import { gravarEventos, processarEvento, travarDoLote } from '@kondify/financeir
 import { ehCnab, type Ambiente } from '@kondify/financeiro/financeiroBanco';
 import { somenteDigitos } from '@kondify/shared';
 import { falha } from '../http/erros.js';
+import { avisarPagamentos } from './avisosFinanceiro.js';
 
-const { arquivos, condominios, conexoesBancarias, retornosCnab } = schema;
+const { arquivos, condominios, conexoesBancarias, eventosBancarios, retornosCnab } = schema;
 
 /** Cada evento custa algumas consultas, e a resposta precisa sair antes do limite do nginx (60 s). */
 const MAXIMO_DE_EVENTOS = 2000;
@@ -88,12 +89,23 @@ export async function processarRetorno(
 
   await travarDoLote(tx, conexao, eventos);
   const novos = await gravarEventos(tx, conexao, eventos, agora);
-  let baixas = 0;
+  const baixados: string[] = [];
   let pendencias = 0;
   for (const e of novos) {
     const r = await processarEvento(tx, conexao, e.id, agora, ambiente);
-    if (r === 'baixada') baixas++;
+    if (r === 'baixada') baixados.push(e.id);
     if (r === 'pendencia') pendencias++;
+  }
+  const baixas = baixados.length;
+  if (baixas) {
+    const pagas = await tx
+      .select({ cobrancaId: eventosBancarios.cobrancaId })
+      .from(eventosBancarios)
+      .where(inArray(eventosBancarios.id, baixados));
+    await avisarPagamentos(
+      { tx, condominio: { id: condominioId }, usuario: { id: usuarioId }, agora },
+      pagas.flatMap((p) => p.cobrancaId ?? []),
+    );
   }
   const [retorno] = await tx
     .insert(retornosCnab)

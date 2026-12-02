@@ -588,6 +588,13 @@ describe('retorno CNAB', () => {
     const cancelada = await boleto('1004', { status: 'registrada' });
     const deOutraConexao = await criarCobranca({ provedor: 'cnab400', nossoNumero: '1001' });
 
+    // Quem recebe o aviso de pagamento: o responsável financeiro da unidade.
+    await tudo((tx) =>
+      tx
+        .update(schema.unidades)
+        .set({ responsavelFinanceiroId: ID.julia })
+        .where(eq(schema.unidades.id, unidadeId(0, '101'))),
+    );
     const texto = fixture('cnab240/retorno-sicoob.ret');
     const arquivo = await gravar(texto, 'RETORNO.RET.csv');
     const [x, y] = await Promise.all([enviar(id, arquivo.id), enviar(id, arquivo.id)]);
@@ -600,6 +607,12 @@ describe('retorno CNAB', () => {
       pendencias: 1,
     });
     expect(await lerCobranca(paga.id)).toMatchObject({ status: 'paga', pagoEm: '2026-12-08' });
+    // O morador é avisado da baixa (mesma chave da baixa manual e da do worker).
+    const avisos = await tudo((tx) =>
+      tx.select().from(jobs).where(like(jobs.chaveUnica, 'cobranca-paga:%')),
+    );
+    expect(avisos.map((j) => j.chaveUnica)).toEqual([`cobranca-paga:${paga.id}:${ID.julia}`]);
+    expect(JSON.stringify(avisos[0]!.payload)).toContain('R$ 357,77');
     expect(await lerCobranca(confirmada.id)).toMatchObject({
       status: 'registrada',
       erroRegistro: null,
