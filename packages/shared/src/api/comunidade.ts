@@ -163,6 +163,7 @@ export const MultaResposta = z.object({
   status: z.enum(STATUS_MULTA),
   prazoDefesa: z.string(),
   defesa: z.string().nullable(),
+  defesaAnexos: z.array(ArquivoRef),
   decisao: z.string().nullable(),
   cobrancaId: Uuid.nullable(),
   criadoEm: DataHora,

@@ -95,6 +95,7 @@ const multa: RespostaDe<'multaCriar'> = {
   status: 'em_defesa',
   prazoDefesa: '2099-12-01',
   defesa: 'Não fui eu',
+  defesaAnexos: [],
   decisao: null,
   cobrancaId: null,
   criadoEm: EM,

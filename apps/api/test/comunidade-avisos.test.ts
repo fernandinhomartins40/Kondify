@@ -355,8 +355,14 @@ describe('multas e advertências', () => {
     expect(await decidir(b.id, true)).toBe(409);
     const defesa = (id: string, extra = {}) =>
       c.status('multaDefesa', 'julia', { params: { id }, corpo: { texto: 'Defesa', ...extra } });
-    expect(await defesa(a.id, { anexoIds: [await c.arquivo('julia')] })).toBe(400);
-    expect(await defesa(a.id)).toBe(200);
+    // Arquivo de outra pessoa não entra; o próprio fica guardado na multa.
+    expect(await defesa(a.id, { anexoIds: [await c.arquivo('carlos')] })).toBe(400);
+    const anexo = await c.arquivo('julia');
+    const comAnexo = await c.ok('multaDefesa', 'julia', {
+      params: { id: a.id },
+      corpo: { texto: 'Defesa', anexoIds: [anexo] },
+    });
+    expect(comAnexo.defesaAnexos.map((x) => x.id)).toEqual([anexo]);
     expect(await defesa(a.id)).toBe(409);
     await c.irPara('2026-12-02T00:01:00-03:00');
     expect(await defesa(b.id)).toBe(409);

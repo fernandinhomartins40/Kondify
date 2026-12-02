@@ -4,7 +4,7 @@ import { GESTAO, formatarDia, lerReais } from '@kondify/shared';
 import { chamar } from '../../api/cliente';
 import type { RespostaDe } from '../../api/tipos';
 import { Campo, Modal, Seletor, Tabela, ValorEmReais } from '../../ui';
-import { Acao, Acoes, gravar, hoje, usePode, useUnidades } from '../financeiro/comum';
+import { Acao, Acoes, Baixar, gravar, hoje, usePode, useUnidades } from '../financeiro/comum';
 import { Lista } from '../painel/comum';
 import { SeletorUnidade } from '../unidades/SeletorUnidade';
 import {
@@ -150,6 +150,22 @@ function NovaNotificacao({ fechar }: { fechar: () => void }) {
   );
 }
 
+/** Anexos da defesa, para baixar. */
+export function AnexosDefesa({ multa }: { multa: Multa }) {
+  if (!multa.defesaAnexos.length) return null;
+  return (
+    <ul>
+      {multa.defesaAnexos.map((a) => (
+        <li key={a.id}>
+          <Baixar rota="arquivoBaixar" params={{ id: a.id }} nome={a.nome}>
+            {a.nome}
+          </Baixar>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Detalhe({ multa: m, fechar }: { multa: Multa; fechar: () => void }) {
   return (
     <Modal aberto titulo={`${TIPO[m.tipo]}: ${m.artigoRegimento}`} onFechar={fechar}>
@@ -157,6 +173,7 @@ function Detalhe({ multa: m, fechar }: { multa: Multa; fechar: () => void }) {
       <Texto>{m.descricao}</Texto>
       <h3>Defesa</h3>
       {m.defesa ? <Texto>{m.defesa}</Texto> : <p>Nenhuma defesa enviada.</p>}
+      <AnexosDefesa multa={m} />
       <h3>Decisão</h3>
       {m.decisao ? <Texto>{m.decisao}</Texto> : <p>Ainda sem decisão.</p>}
     </Modal>

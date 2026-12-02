@@ -3,10 +3,11 @@
  * `mantida` e sem `cobranca_id` entra na próxima geração de cobranças, que a marca como `lancada`.
  */
 import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
-import { schema } from '@kondify/db';
+import { schema, type Transacao } from '@kondify/db';
 import { diaEmSaoPaulo, formatarDia, somarDias } from '@kondify/shared';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
+import { exigirMeusArquivos, refsDeArquivos } from '../../servicos/comunidadeArquivos.js';
 import { avisar, moradoresDe } from '../../servicos/comunidadeAvisos.js';
 import { exigirUnidade } from '../../servicos/unidades.js';
 import { depoisDe, paginar, registrar, tem, type Quem } from '../financeiro/comum.js';
@@ -16,12 +17,20 @@ const { multas } = schema;
 type Multa = typeof multas.$inferSelect;
 type Resposta = SaidaHandler<'multaCriar'>;
 
-const comoResposta = (m: Multa): Resposta => ({
-  ...m,
-  tipo: m.tipo as Resposta['tipo'],
-  status: m.status as Resposta['status'],
-  criadoEm: m.criadoEm.toISOString(),
-});
+async function comoRespostas(tx: Transacao, lista: Multa[]): Promise<Resposta[]> {
+  const refs = await refsDeArquivos(
+    tx,
+    lista.flatMap((m) => m.defesaAnexos as string[]),
+  );
+  return lista.map((m) => ({
+    ...m,
+    tipo: m.tipo as Resposta['tipo'],
+    status: m.status as Resposta['status'],
+    defesaAnexos: refs(m.defesaAnexos),
+    criadoEm: m.criadoEm.toISOString(),
+  }));
+}
+const comoResposta = async (tx: Transacao, m: Multa) => (await comoRespostas(tx, [m]))[0]!;
 
 async function travar(ctx: Quem, filtro: SQL | undefined): Promise<Multa> {
   const [m] = await ctx.tx.select().from(multas).where(filtro).for('update');
@@ -35,7 +44,7 @@ async function mudar(ctx: Quem, id: string, dados: Partial<Multa>): Promise<Resp
     .set({ ...dados, atualizadoEm: ctx.agora })
     .where(eq(multas.id, id))
     .returning();
-  return comoResposta(m!);
+  return comoResposta(ctx.tx, m!);
 }
 
 export const handlersMultas: Handlers = {
@@ -53,7 +62,7 @@ export const handlersMultas: Handlers = {
       )
       .orderBy(desc(multas.id))
       .limit(limite + 1);
-    return paginar(linhas.map(comoResposta), limite);
+    return paginar(await comoRespostas(ctx.tx, linhas), limite);
   },
 
   async multaCriar(ctx) {
@@ -93,7 +102,7 @@ export const handlersMultas: Handlers = {
       prazoDefesa,
       modelo,
     });
-    return comoResposta(m!);
+    return comoResposta(ctx.tx, m!);
   },
 
   async multaDefesa(ctx) {
@@ -106,12 +115,13 @@ export const handlersMultas: Handlers = {
       throw falha('estado_invalido', 'Esta notificação já teve defesa ou decisão.');
     if (diaEmSaoPaulo(ctx.agora) > m.prazoDefesa)
       throw falha('estado_invalido', 'O prazo de defesa terminou.');
-    // A tabela ainda não tem onde guardar os anexos: recusar é melhor do que perdê-los.
-    if (ctx.corpo.anexoIds.length)
-      throw falha('validacao', 'A defesa ainda não aceita anexos. Envie só o texto.', {
-        anexoIds: 'Anexos ainda não são aceitos.',
-      });
-    const depois = await mudar(ctx, m.id, { status: 'em_defesa', defesa: ctx.corpo.texto });
+    // Só arquivos enviados pela própria pessoa (anexar o de outro abriria o acesso a ele).
+    await exigirMeusArquivos(ctx, ctx.corpo.anexoIds, 'anexoIds');
+    const depois = await mudar(ctx, m.id, {
+      status: 'em_defesa',
+      defesa: ctx.corpo.texto,
+      defesaAnexos: [...new Set(ctx.corpo.anexoIds)],
+    });
     await avisar(ctx, `multa-defesa:${m.id}`, eq(schema.membros.usuarioId, m.criadoPor), {
       categoria: 'ocorrencia',
       titulo: 'Defesa recebida',
