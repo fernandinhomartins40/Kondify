@@ -183,6 +183,35 @@ describe('contas a pagar', () => {
     }
   });
 
+  it('nunca exige mais aprovações que os conselheiros ativos; sem nenhum, recusa o envio', async () => {
+    await f.configurar({ aprovacao: { aprovacoesNecessarias: 5 } });
+    expect((await criar()).aprovacoesNecessarias).toBe(2);
+    const ativo = (valor: boolean) =>
+      f.noJardim((tx) =>
+        tx
+          .update(schema.membros)
+          .set({ ativo: valor })
+          .where(eq(schema.membros.papel, 'conselheiro'))
+          .returning({ id: schema.membros.id }),
+      );
+    const desativados = await ativo(false);
+    try {
+      const r = await f.chamar('contaPagarCriar', 'carlos', { corpo: conta() });
+      expect([r.statusCode, r.json().erro]).toEqual([
+        409,
+        expect.stringContaining('não tem conselheiro ativo'),
+      ]);
+      const rascunho = await criar({ enviarParaAprovacao: false });
+      expect(rascunho.status).toBe('rascunho');
+      const envio = await f.chamar('contaPagarEnviar', 'carlos', { params: { id: rascunho.id } });
+      expect(envio.statusCode).toBe(409);
+    } finally {
+      await ativo(true);
+      await f.configurar({});
+    }
+    expect(desativados.length).toBeGreaterThan(0);
+  });
+
   it('bloqueia o conselheiro que é o fornecedor, por CPF ou por CNPJ de prestador', async () => {
     const ana = await f.ok('fornecedorCriar', 'carlos', {
       corpo: { nome: 'Pessoa física', documento: CPF },
