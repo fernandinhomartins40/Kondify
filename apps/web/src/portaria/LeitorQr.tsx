@@ -15,17 +15,56 @@ declare global {
 const INTERVALO_MS = 250;
 
 /**
- * Lê o QR com o leitor do próprio navegador (hoje, Chrome no Android e no Mac). Nos outros, e no
- * app nativo (que não declara o uso da câmera), sobra o código digitado ou a lista de esperados.
+ * Lê o QR do convite. No app nativo, pelo leitor do sistema (plugin @capacitor/barcode-scanner,
+ * D52); no navegador, pelo BarcodeDetector (hoje, Chrome no Android e no Mac).
+ * shortcut: Safari, Firefox e Chrome no Windows não têm BarcodeDetector e ficam com o código
+ * digitado ou a lista de esperados; trocar por um leitor JS se a portaria usar esses navegadores.
  */
 export function LeitorQr({ aoLer }: { aoLer: (codigo: string) => void }) {
+  return EH_APP ? <LeitorNativo aoLer={aoLer} /> : <LeitorNavegador aoLer={aoLer} />;
+}
+
+function ErroCamera() {
+  return (
+    <Aviso tipo="alerta">
+      <p>Não foi possível usar a câmera. Confira a permissão ou digite o código.</p>
+    </Aviso>
+  );
+}
+
+function LeitorNativo({ aoLer }: { aoLer: (codigo: string) => void }) {
+  const [lendo, setLendo] = useState(false);
+  const [erro, setErro] = useState(false);
+  const ler = async () => {
+    setErro(false);
+    setLendo(true);
+    try {
+      const lido = await (await import('../nativo/nativo')).lerQrNativo();
+      if (lido) aoLer(lido);
+    } catch {
+      setErro(true);
+    } finally {
+      setLendo(false);
+    }
+  };
+  return (
+    <>
+      {erro ? <ErroCamera /> : null}
+      <Botao onClick={() => void ler()} carregando={lendo}>
+        Ler QR com a câmera
+      </Botao>
+    </>
+  );
+}
+
+function LeitorNavegador({ aoLer }: { aoLer: (codigo: string) => void }) {
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const ouvinte = useRef(aoLer);
   ouvinte.current = aoLer;
   const Leitor = window.BarcodeDetector;
-  const disponivel = !EH_APP && !!Leitor && !!navigator.mediaDevices?.getUserMedia;
+  const disponivel = !!Leitor && !!navigator.mediaDevices?.getUserMedia;
 
   useEffect(() => {
     if (!lendo || !Leitor) return;
@@ -72,11 +111,7 @@ export function LeitorQr({ aoLer }: { aoLer: (codigo: string) => void }) {
     );
   return (
     <>
-      {erro ? (
-        <Aviso tipo="alerta">
-          <p>Não foi possível usar a câmera. Confira a permissão ou digite o código.</p>
-        </Aviso>
-      ) : null}
+      {erro ? <ErroCamera /> : null}
       {lendo ? (
         <>
           <p role="status">Aponte a câmera para o QR do convite.</p>
