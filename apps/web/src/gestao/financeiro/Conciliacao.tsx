@@ -9,10 +9,10 @@ import {
   Consultar,
   Filtros,
   Pagina,
+  Paginada,
   gravar,
   hoje,
   useContas,
-  useDados,
   usePode,
   useTodos,
 } from './comum';
@@ -98,7 +98,7 @@ export function Conciliacao() {
   const podeResolver = usePode()(OPERACAO);
   const contas = useContas();
   const [status, setStatus] = useState<string>('aberta');
-  const consulta = useDados('conciliacaoListar', { query: { status: status || undefined } });
+
   return (
     <Pagina
       titulo="Conciliação"
@@ -129,8 +129,11 @@ export function Conciliacao() {
           opcoes={Object.entries(STATUS).map(([valor, rotulo]) => ({ valor, rotulo }))}
         />
       </Filtros>
-      <Consultar consulta={consulta}>
-        {({ itens }) => (
+      <Paginada
+        rota="conciliacaoListar"
+        query={{ status: (status || undefined) as Pendencia['status'] | undefined }}
+      >
+        {(itens) => (
           <Tabela
             legenda="Pendências"
             linhas={itens}
@@ -178,7 +181,7 @@ export function Conciliacao() {
             ]}
           />
         )}
-      </Consultar>
+      </Paginada>
     </Pagina>
   );
 }

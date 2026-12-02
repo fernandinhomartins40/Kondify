@@ -20,7 +20,7 @@ import {
   type Conexao,
 } from '@kondify/financeiro/financeiroBanco';
 import { lerConfiguracoes } from '@kondify/financeiro/financeiroBase';
-import type { Cobranca } from '@kondify/financeiro/financeiroCobrancas';
+import { encargosDoBoleto, type Cobranca } from '@kondify/financeiro/financeiroCobrancas';
 import { diaEmSaoPaulo, somenteDigitos } from '@kondify/shared';
 import { lerPagadores, motivoSemBoleto, type DepsBancos } from './bancos.js';
 import { ErroJob } from './fila.js';
@@ -136,6 +136,7 @@ export async function gerarRemessa(
       const campos = lerCampos(d.chaves, conexao);
       const { cobranca: cfg } = await lerConfiguracoes(tx, condominioId);
       const { novas, baixas } = await selecionar(tx, conexao, agora);
+      const encargos = await encargosDoBoleto(tx, novas, cfg);
 
       const itens: ItemRemessa[] = [];
       const comum = (c: Cobranca) => ({
@@ -162,8 +163,7 @@ export async function gerarRemessa(
           ...comum(c),
           nossoNumero,
           pagador: p.pagador,
-          multaPontosBase: cfg.multaPontosBase,
-          jurosMensalPontosBase: cfg.jurosMensalPontosBase,
+          ...encargos.get(c.id)!,
         });
       }
       const marcas: string[] = [];

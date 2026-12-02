@@ -31,6 +31,7 @@ import {
   type Centavos,
   type Competencia,
   type Dia,
+  type RegrasAtraso,
 } from '@kondify/shared';
 import type { ConfiguracoesCondominio } from '@kondify/shared/api';
 import { falha } from './erros.js';
@@ -195,6 +196,27 @@ export const baseDaDivida = (d: Detalhe) => ({
   vencimento: vencimentoOriginal(d),
 });
 
+type Regras = Pick<
+  Cobranca,
+  'multaPontosBase' | 'jurosMensalPontosBase' | 'descontoPontualidadePontosBase'
+>;
+
+/** Regras de atraso que valem para a cobrança: as gravadas na emissão ou, sem elas, as atuais. */
+export function regrasDa(c: Regras, cfg: ConfigCobranca) {
+  return {
+    multaPontosBase: c.multaPontosBase ?? cfg.multaPontosBase,
+    jurosMensalPontosBase: c.jurosMensalPontosBase ?? cfg.jurosMensalPontosBase,
+    descontoPontualidadePontosBase:
+      c.descontoPontualidadePontosBase ?? cfg.descontoPontualidadePontosBase,
+  };
+}
+
+/** Só multa e juros: o que entra nos encargos de uma dívida já vencida. */
+export function regrasAtraso(c: Regras, cfg: ConfigCobranca): RegrasAtraso {
+  const { multaPontosBase, jurosMensalPontosBase } = regrasDa(c, cfg);
+  return { multaPontosBase, jurosMensalPontosBase };
+}
+
 /** Valor devido no dia do pagamento. */
 export function valorDevido(
   d: Detalhe,
@@ -204,17 +226,60 @@ export function valorDevido(
   // Dentro do prazo, a segunda via vale o que foi emitido (já com os encargos).
   if (d.original && dia <= proximoDiaUtil(d.cobranca.vencimento))
     return { totalCentavos: d.cobranca.valorCentavos, emAtraso: true };
+  const regras = regrasDa(d.cobranca, cfg);
+  const c = d.cobranca;
+  // Boleto que ainda pode ser pago: o ativo e o importado (o encerrado guarda conexão sem provedor).
+  const comBoleto = !!c.nossoNumero && !(c.conexaoId && !c.provedor);
   return comRegra(() =>
     calcularEncargos({
       ...baseDaDivida(d),
+      ...regras,
       pagamento: dia,
-      multaPontosBase: cfg.multaPontosBase,
-      jurosMensalPontosBase: cfg.jurosMensalPontosBase,
-      // A parcela de acordo já foi negociada: sem desconto de pontualidade.
-      descontoPontualidadePontosBase: d.cobranca.origemAcordoId
-        ? 0
-        : cfg.descontoPontualidadePontosBase,
+      // Sem desconto na parcela de acordo (já negociada) e com boleto: o boleto vai ao banco pelo
+      // valor cheio, e quem o paga em dia não pode virar divergência.
+      descontoPontualidadePontosBase:
+        c.origemAcordoId || comBoleto ? 0 : regras.descontoPontualidadePontosBase,
     }),
+  );
+}
+
+/**
+ * Multa e juros que vão ao banco com o boleto. A segunda via com encargos e o saldo de um acordo
+ * quebrado já trazem a dívida atualizada: o banco não cobra de novo (nunca multa sobre multa).
+ */
+export async function encargosDoBoleto(
+  tx: Transacao,
+  lista: Cobranca[],
+  cfg: ConfigCobranca,
+): Promise<Map<string, RegrasAtraso>> {
+  const ids = lista.map((c) => c.id);
+  const acordosIds = [...new Set(lista.flatMap((c) => c.origemAcordoId ?? []))];
+  const comEncargos = new Set(
+    (
+      await emLotes(ids, (lote) =>
+        tx
+          .select({ id: cobrancaItens.cobrancaId })
+          .from(cobrancaItens)
+          .where(and(inArray(cobrancaItens.cobrancaId, lote), eq(cobrancaItens.tipo, 'encargos'))),
+      )
+    ).map((i) => i.id),
+  );
+  const quebrados = new Set(
+    (
+      await emLotes(acordosIds, (lote) =>
+        tx
+          .select({ id: acordos.id })
+          .from(acordos)
+          .where(and(inArray(acordos.id, lote), eq(acordos.status, 'quebrado'))),
+      )
+    ).map((a) => a.id),
+  );
+  const zero = { multaPontosBase: 0, jurosMensalPontosBase: 0 };
+  return new Map(
+    lista.map((c) => [
+      c.id,
+      comEncargos.has(c.id) || quebrados.has(c.origemAcordoId ?? '') ? zero : regrasAtraso(c, cfg),
+    ]),
   );
 }
 
@@ -264,12 +329,24 @@ export async function travarCobranca(tx: Transacao, id: string): Promise<Cobranc
 /** Desfaz a baixa (os lançamentos são estornados por quem chama). Só mexe nesta cobrança. */
 export async function reabrirCobranca(tx: Transacao, c: Cobranca): Promise<void> {
   if (c.status !== 'paga' && c.status !== 'paga_em_atraso') return;
+  // Boleto de banco real já liquidado não volta a ser pagável: fica encerrado (sem linha, número
+  // guardado) e o motivo pede a segunda via. O simulado aceita pagar de novo.
+  const liquidado = !!c.provedor && c.provedor !== 'simulado' && !!c.nossoNumero;
   await tx
     .update(cobrancas)
     .set({
-      status: c.nossoNumero ? 'registrada' : 'emitida',
+      status: c.nossoNumero && !liquidado ? 'registrada' : 'emitida',
       pagoEm: null,
       valorPagoCentavos: null,
+      ...(liquidado && {
+        provedor: null,
+        linhaDigitavel: null,
+        codigoBarras: null,
+        pixCopiaCola: null,
+        urlPdf: null,
+        erroRegistro:
+          'O boleto anterior já foi pago no banco: emita a segunda via para gerar outro.',
+      }),
     })
     .where(eq(cobrancas.id, c.id));
   if (c.origemAcordoId)
@@ -426,6 +503,38 @@ export async function gerarCompetencia(
         referenciaId: l.id,
       });
 
+  // Rateio e consumo de uma cobrança emitida e depois cancelada, sem outra cobrança da unidade que
+  // os cobre (segunda via, por exemplo), voltam aqui. Rascunho cancelado não: o mês é refeito.
+  const devolvidos = await tx
+    .selectDistinctOn([cobrancas.unidadeId, cobrancaItens.tipo, cobrancaItens.referenciaId], {
+      unidadeId: cobrancas.unidadeId,
+      tipo: cobrancaItens.tipo,
+      descricao: cobrancaItens.descricao,
+      valorCentavos: cobrancaItens.valorCentavos,
+      referenciaId: cobrancaItens.referenciaId,
+    })
+    .from(cobrancaItens)
+    .innerJoin(cobrancas, eq(cobrancas.id, cobrancaItens.cobrancaId))
+    .where(
+      and(
+        eq(cobrancas.condominioId, condominioId),
+        eq(cobrancas.status, 'cancelada'),
+        sql`${cobrancas.emitidaEm} is not null`,
+        inArray(cobrancaItens.tipo, ['rateio_extra', 'consumo_agua', 'consumo_gas']),
+        sql`${cobrancaItens.referenciaId} is not null`,
+        sql`not exists (
+          select 1 from ${cobrancaItens} i2 join ${cobrancas} c2 on c2.id = i2.cobranca_id
+           where c2.unidade_id = ${cobrancas.unidadeId} and c2.status <> 'cancelada'
+             and i2.tipo = ${cobrancaItens.tipo} and i2.referencia_id = ${cobrancaItens.referenciaId})`,
+      ),
+    )
+    .orderBy(cobrancas.unidadeId, cobrancaItens.tipo, cobrancaItens.referenciaId);
+  // O mês refeito já redistribui as parcelas e leituras dele.
+  const nesteMes = new Set([...parcelas.map(({ p }) => p.id), ...leituras.map((l) => l.id)]);
+  for (const { unidadeId, referenciaId, ...item } of devolvidos)
+    if (!nesteMes.has(referenciaId!))
+      itens.get(unidadeId)?.push({ ...item, referenciaId: referenciaId! });
+
   const taxas = await tx
     .select()
     .from(reservas)
@@ -572,6 +681,21 @@ export async function emitirCobrancas(
       'conflito',
       'Há cobranças com vencimento no passado. Altere o vencimento antes de aprovar.',
     );
+  // As regras de atraso do dia da emissão passam a ser as da cobrança.
+  const { cobranca: cfg } = await lerConfiguracoes(tx, condominioId);
+  await emLotes(
+    emitidas.map((c) => c.id),
+    (lote) =>
+      tx
+        .update(cobrancas)
+        .set({
+          multaPontosBase: cfg.multaPontosBase,
+          jurosMensalPontosBase: cfg.jurosMensalPontosBase,
+          descontoPontualidadePontosBase: cfg.descontoPontualidadePontosBase,
+        })
+        .where(and(inArray(cobrancas.id, lote), isNull(cobrancas.multaPontosBase)))
+        .returning({ id: cobrancas.id }),
+  );
   await registrarNoBanco(
     tx,
     emitidas.filter((c) => c.status === 'emitida'),
@@ -662,6 +786,11 @@ export async function substituirCobranca(
       valorCentavos: novo.totalCentavos,
       status: 'emitida',
       origemAcordoId: c.origemAcordoId,
+      multaPontosBase: c.multaPontosBase,
+      jurosMensalPontosBase: c.jurosMensalPontosBase,
+      // Com encargos já está em atraso: desconto de pontualidade não cabe (e travaria o boleto).
+      descontoPontualidadePontosBase:
+        novo.totalCentavos !== base.valorCentavos ? 0 : c.descontoPontualidadePontosBase,
       emitidaEm: agora,
       criadoEm: agora,
     })
@@ -713,13 +842,15 @@ export async function emitirSegundaVia(
     throw falha('validacao', 'A nova data não pode estar no passado.', {
       novoVencimento: 'Informe uma data a partir de hoje.',
     });
-  // O boleto atual ainda vale na data pedida, pelo mesmo valor.
-  if (novoVencimento <= proximoDiaUtil(c.vencimento)) return c.id;
+  // O boleto atual ainda vale na data pedida, pelo mesmo valor. Com o boleto encerrado no banco
+  // (cancelado ou já liquidado), sempre sai outro.
+  const encerrado = !!c.nossoNumero && !c.provedor && !!c.conexaoId;
+  if (novoVencimento <= proximoDiaUtil(c.vencimento) && !encerrado) return c.id;
 
   const [d] = await detalhar(tx, [c]);
   const { cobranca: cfg } = await lerConfiguracoes(tx, condominioId);
   const base = baseDaDivida(d!);
-  const { totalCentavos } = comRegra(() => segundaVia(base, novoVencimento, cfg));
+  const { totalCentavos } = comRegra(() => segundaVia(base, novoVencimento, regrasAtraso(c, cfg)));
   return substituirCobranca(tx, d!, { vencimento: novoVencimento, totalCentavos }, agora, ambiente);
 }
 
@@ -918,7 +1049,8 @@ async function quitarSeCompleto(tx: Transacao, acordoId: string): Promise<void> 
     await tx
       .update(acordos)
       .set({ status: 'quitado' })
-      .where(and(eq(acordos.id, acordoId), eq(acordos.status, 'vigente')));
+      // O saldo de um acordo quebrado também pode ser pago até o fim.
+      .where(and(eq(acordos.id, acordoId), inArray(acordos.status, ['vigente', 'quebrado'])));
 }
 
 /**

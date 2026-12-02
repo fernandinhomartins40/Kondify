@@ -98,6 +98,7 @@ export function apurar(
       quorumAtingido = sim * 10_000n >= pesoTotal * BigInt(pontosBase);
       break;
   }
-  const aprovado = tipo === 'maioria_simples' ? quorumAtingido && sim > nao : quorumAtingido;
+  // Nas maiorias sobre o total, sim > não já decorre do quórum; no personalizado baixo, não.
+  const aprovado = quorumAtingido && sim > nao;
   return { pesoPorOpcao, votos: votos.length, abstencoes, quorumAtingido, aprovado };
 }

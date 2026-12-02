@@ -48,6 +48,18 @@ describe('acordos (PRD §7.7)', () => {
     expect(sem.parcelas[0]!.vencimento).toBe('2026-03-31');
   });
 
+  it('cada cobrança usa as regras gravadas nela, se houver', () => {
+    const [jan, fev] = base.cobrancas;
+    const s = simularAcordo({
+      ...base,
+      cobrancas: [{ ...jan!, multaPontosBase: 0, jurosMensalPontosBase: 0 }, fev!],
+      entradaCentavos: 0,
+      parcelas: 1,
+    });
+    // jan sem encargos (50.000); fev com as gerais: 50.000 + 1000 + 500.
+    expect(s.totalAtualizadoCentavos).toBe(101_500);
+  });
+
   it('valida parcelas, entrada e datas', () => {
     expect(() => simularAcordo({ ...base, entradaCentavos: 0, parcelas: 13 })).toThrow('1 a 12');
     expect(() => simularAcordo({ ...base, entradaCentavos: 0, parcelas: 0 })).toThrow('1 a 12');

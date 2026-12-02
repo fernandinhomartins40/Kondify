@@ -17,8 +17,15 @@ import {
 import type { SaidaHandler } from '../http/registrar.js';
 import { limiteEmAtraso, detalhar, baseDaDivida, STATUS_ABERTOS } from './financeiroCobrancas.js';
 
-const { cobrancas, contasFinanceiras, lancamentos, orcamentoItens, orcamentos, planoContas } =
-  schema;
+const {
+  acordos,
+  cobrancas,
+  contasFinanceiras,
+  lancamentos,
+  orcamentoItens,
+  orcamentos,
+  planoContas,
+} = schema;
 
 export type Balancete = SaidaHandler<'prestacaoObter'>['balancete'];
 
@@ -132,7 +139,10 @@ export async function orcadoRealizado(tx: Transacao, condominioId: string, mes: 
   return (await resumoDoMes(tx, condominioId, mes)).orcadoRealizado;
 }
 
-/** Principal vencido e não pago no fim do dia, mesmo que tenha sido pago depois. */
+/**
+ * Principal vencido e não pago no fim do dia, mesmo que tenha sido pago depois. A original que
+ * entrou num acordo feito depois do dia ainda estava em aberto nele.
+ */
 async function inadimplenciaEm(tx: Transacao, condominioId: string, dia: Dia): Promise<Centavos> {
   const linhas = await tx
     .select()
@@ -140,8 +150,12 @@ async function inadimplenciaEm(tx: Transacao, condominioId: string, dia: Dia): P
     .where(
       and(
         eq(cobrancas.condominioId, condominioId),
-        inArray(cobrancas.status, [...STATUS_ABERTOS, 'paga', 'paga_em_atraso']),
+        inArray(cobrancas.status, [...STATUS_ABERTOS, 'paga', 'paga_em_atraso', 'em_acordo']),
         sql`(${cobrancas.pagoEm} is null or ${cobrancas.pagoEm} > ${dia})`,
+        sql`(${cobrancas.status} <> 'em_acordo' or exists (
+          select 1 from ${acordos} a
+           where a.id = ${cobrancas.acordoId}
+             and (a.criado_em at time zone 'America/Sao_Paulo')::date > ${dia}::date))`,
       ),
     );
   const limite = limiteEmAtraso(somarDias(dia, 1));

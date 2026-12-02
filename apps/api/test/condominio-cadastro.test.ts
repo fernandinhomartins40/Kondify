@@ -103,6 +103,10 @@ describe('configurações', () => {
     expect(multa.statusCode).toBe(400);
     expect(multa.json().campos).toHaveProperty(['configuracoes.cobranca.multaPontosBase']);
     expect((await salvar({ cobranca: null })).statusCode).toBe(400);
+    // Sem índice de correção, ligar a opção é recusado.
+    const correcao = await salvar({ cobranca: { correcaoMonetaria: true } });
+    expect(correcao.statusCode).toBe(400);
+    expect(correcao.json().erro).toContain('correção monetária');
     const atual = (await jardim('condominioObter', carlos)).json().configuracoes;
     expect(atual).toMatchObject({ cobranca: { multaPontosBase: 100 }, whatsapp: false });
     // Morador: sem a configuração financeira real, mas sabe se a IA está ligada.

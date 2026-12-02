@@ -254,14 +254,13 @@ export const handlersCobrancas: Handlers = {
       .set({ status: 'cancelada', canceladaEm: ctx.agora })
       .where(eq(cobrancas.id, c.id));
     await cancelarNoBanco(ctx.tx, [c], [], ctx.agora);
-    if (c.status === 'rascunho') {
-      // Rascunho descartado nunca foi cobrado: as taxas e multas voltam para a próxima geração.
-      await ctx.tx.update(reservas).set({ cobrancaId: null }).where(eq(reservas.cobrancaId, c.id));
-      await ctx.tx
-        .update(multas)
-        .set({ cobrancaId: null, status: 'mantida' })
-        .where(and(eq(multas.cobrancaId, c.id), eq(multas.status, 'lancada')));
-    }
+    // O que estava nela volta para a próxima geração: taxas de reserva e multas aqui; rateio e
+    // consumo de cobrança emitida, pela própria geração (`gerarCompetencia`).
+    await ctx.tx.update(reservas).set({ cobrancaId: null }).where(eq(reservas.cobrancaId, c.id));
+    await ctx.tx
+      .update(multas)
+      .set({ cobrancaId: null, status: 'mantida' })
+      .where(and(eq(multas.cobrancaId, c.id), eq(multas.status, 'lancada')));
     await registrar(
       ctx,
       'cobranca.cancelada',

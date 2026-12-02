@@ -1169,7 +1169,7 @@ export const ROTAS = {
     guarda: m(LEITURA_FINANCEIRA),
     descricao: 'Pendências de conciliação.',
     query: fi.ConciliacaoQuery,
-    resposta: lista(fi.PendenciaResposta),
+    resposta: paginada(fi.PendenciaResposta),
   }),
   conciliacaoResolver: rota({
     metodo: 'POST',

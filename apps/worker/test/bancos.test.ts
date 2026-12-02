@@ -226,6 +226,34 @@ describe('registro no banco', () => {
     for (const segredo of [SEGREDO, CPF, '0339']) expect(visivel.includes(segredo)).toBe(false);
   });
 
+  it('multa e juros do boleto: os gravados na cobrança; zero na segunda via com encargos', async () => {
+    await pjbank();
+    responder = () => ({ corpo: REGISTRO });
+    const corpoDe = async (id: string) => {
+      chamadas = [];
+      await rodar('banco.registrar', id);
+      return JSON.parse(chamadas.find((c) => c.metodo === 'POST')!.corpo!);
+    };
+    // A configuração é 2% e 1% a.m.; a cobrança foi emitida com 1% e 0,5% a.m.
+    const gravada = await criarCobranca({ multaPontosBase: 100, jurosMensalPontosBase: 50 });
+    expect(await corpoDe(gravada.id)).toMatchObject({ multa: '1.00', juros: '0.50' });
+    responder = () => ({ corpo: { ...REGISTRO, nossonumero: '555009' } });
+    const segunda = await criarCobranca({ valorCentavos: 36_000 });
+    await b.db.insert(cobrancaItens).values({
+      condominioId: JARDIM,
+      cobrancaId: segunda.id,
+      tipo: 'encargos',
+      descricao: 'Encargos de atraso',
+      valorCentavos: 925,
+      referenciaId: gravada.id,
+    });
+    expect(await corpoDe(segunda.id)).toMatchObject({
+      valor: '360.00',
+      multa: '0.00',
+      juros: '0.00',
+    });
+  });
+
   it('resposta perdida: consulta antes e só registra de novo se o boleto não existir', async () => {
     await pjbank();
     const c = await criarCobranca();

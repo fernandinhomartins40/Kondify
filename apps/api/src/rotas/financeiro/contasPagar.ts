@@ -81,16 +81,37 @@ async function travar(tx: Transacao, id: string): Promise<Conta> {
   return c;
 }
 
-/** Quantos conselheiros precisam aprovar (0 = basta o síndico). */
-async function aprovacoesExigidas(ctx: Quem, valorCentavos: number): Promise<number> {
+/**
+ * Quantos conselheiros precisam aprovar (0 = basta o síndico). Nunca mais que os conselheiros
+ * ativos, senão a conta ficaria presa; sem nenhum, o envio é recusado (o rascunho pode existir).
+ */
+async function aprovacoesExigidas(
+  ctx: Quem,
+  valorCentavos: number,
+  enviando: boolean,
+): Promise<number> {
   const { aprovacao } = await lerConfiguracoes(ctx.tx, ctx.condominio.id);
   if (valorCentavos <= aprovacao.valorLimiteCentavos) return 0;
-  if (!aprovacao.maioriaDoConselho) return aprovacao.aprovacoesNecessarias;
-  const conselheiros = await ctx.tx
+  const { length: ativos } = await ctx.tx
     .selectDistinct({ id: membros.usuarioId })
     .from(membros)
-    .where(and(eq(membros.papel, 'conselheiro'), eq(membros.ativo, true)));
-  return Math.floor(conselheiros.length / 2) + 1;
+    .where(
+      and(
+        eq(membros.condominioId, ctx.condominio.id),
+        eq(membros.papel, 'conselheiro'),
+        eq(membros.ativo, true),
+      ),
+    );
+  if (!ativos) {
+    if (!enviando) return aprovacao.aprovacoesNecessarias;
+    throw falha(
+      'conflito',
+      'Esta despesa passa do limite e precisa do conselho, mas o condomínio não tem conselheiro ativo. Cadastre um conselheiro ou ajuste o limite nas configurações.',
+    );
+  }
+  return aprovacao.maioriaDoConselho
+    ? Math.floor(ativos / 2) + 1
+    : Math.min(aprovacao.aprovacoesNecessarias, ativos);
 }
 
 /** Conselheiro não decide sobre despesa em que ele é o fornecedor (PRD §7.6). */
@@ -214,7 +235,11 @@ export const handlersContasPagar: Handlers = {
         condominioId: ctx.condominio.id,
         anexoId: anexoArquivoId ?? null,
         status: enviarParaAprovacao ? 'aguardando_aprovacao' : 'rascunho',
-        aprovacoesNecessarias: await aprovacoesExigidas(ctx, dados.valorCentavos),
+        aprovacoesNecessarias: await aprovacoesExigidas(
+          ctx,
+          dados.valorCentavos,
+          enviarParaAprovacao,
+        ),
         criadoPor: ctx.usuario.id,
         criadoEm: ctx.agora,
       })
@@ -229,7 +254,7 @@ export const handlersContasPagar: Handlers = {
     const c = await travar(ctx.tx, ctx.params.id);
     if (c.status !== 'rascunho')
       throw falha('estado_invalido', 'Só um rascunho pode ser enviado para aprovação.');
-    const aprovacoesNecessarias = await aprovacoesExigidas(ctx, c.valorCentavos);
+    const aprovacoesNecessarias = await aprovacoesExigidas(ctx, c.valorCentavos, true);
     await ctx.tx
       .update(contasAPagar)
       .set({ status: 'aguardando_aprovacao', aprovacoesNecessarias })

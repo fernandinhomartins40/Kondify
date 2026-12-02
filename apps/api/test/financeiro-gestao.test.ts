@@ -183,6 +183,35 @@ describe('contas a pagar', () => {
     }
   });
 
+  it('nunca exige mais aprovações que os conselheiros ativos; sem nenhum, recusa o envio', async () => {
+    await f.configurar({ aprovacao: { aprovacoesNecessarias: 5 } });
+    expect((await criar()).aprovacoesNecessarias).toBe(2);
+    const ativo = (valor: boolean) =>
+      f.noJardim((tx) =>
+        tx
+          .update(schema.membros)
+          .set({ ativo: valor })
+          .where(eq(schema.membros.papel, 'conselheiro'))
+          .returning({ id: schema.membros.id }),
+      );
+    const desativados = await ativo(false);
+    try {
+      const r = await f.chamar('contaPagarCriar', 'carlos', { corpo: conta() });
+      expect([r.statusCode, r.json().erro]).toEqual([
+        409,
+        expect.stringContaining('não tem conselheiro ativo'),
+      ]);
+      const rascunho = await criar({ enviarParaAprovacao: false });
+      expect(rascunho.status).toBe('rascunho');
+      const envio = await f.chamar('contaPagarEnviar', 'carlos', { params: { id: rascunho.id } });
+      expect(envio.statusCode).toBe(409);
+    } finally {
+      await ativo(true);
+      await f.configurar({});
+    }
+    expect(desativados.length).toBeGreaterThan(0);
+  });
+
   it('bloqueia o conselheiro que é o fornecedor, por CPF ou por CNPJ de prestador', async () => {
     const ana = await f.ok('fornecedorCriar', 'carlos', {
       corpo: { nome: 'Pessoa física', documento: CPF },
@@ -271,7 +300,7 @@ describe('conciliação OFX', () => {
     const certo = await lancar(990);
     expect((await vincular(p!.id, await lancar(991))).statusCode).toBe(400);
     expect((await vincular(p!.id, idFixo('lanc:aurora:limpeza:2026-11'))).statusCode).toBe(400);
-    expect((await resolver(p!.id, { acao: 'criar_lancamento' })).statusCode).toBe(409);
+    expect((await resolver(p!.id, { acao: 'criar_lancamento' })).statusCode).toBe(400);
     expect((await resolver(p!.id, { acao: 'justificar' })).statusCode).toBe(400);
     const duplo = await Promise.all([vincular(p!.id, certo), vincular(q!.id, certo)]);
     expect(duplo.map((r) => r.statusCode).sort()).toEqual([200, 409]);
@@ -335,6 +364,21 @@ describe('conciliação OFX', () => {
     expect((await importar(pdf)).json().erro).toContain('OFX');
     expect((await importar(await f.arquivo(ID.aurora))).statusCode).toBe(400);
     expect((await importar(await f.arquivo())).statusCode).toBe(404);
+  });
+
+  it('lista as pendências por cursor, sem cortar nem repetir', async () => {
+    const listar = (query: Record<string, string>) =>
+      f.ok('conciliacaoListar', 'rafael', { query });
+    const todas = (await listar({ limite: '100' })).itens;
+    expect(todas.length).toBeGreaterThan(1);
+    const vistas: string[] = [];
+    let cursor: string | null | undefined;
+    do {
+      const p = await listar({ limite: '1', ...(cursor && { cursor }) });
+      vistas.push(...p.itens.map((x) => x.id));
+      cursor = p.proximoCursor;
+    } while (cursor);
+    expect(vistas).toEqual(todas.map((x) => x.id));
   });
 });
 
@@ -426,8 +470,11 @@ it('ciclo completo com o simulado, da geração à transparência', async () => 
   expect((await fechar('2026-12')).json().erro).toContain('terminou');
   await f.irPara('2027-01-05');
   expect((await gerar()).json().erro).toContain('Feche o mês');
-  expect((await fechar('2026-12')).json().erro).toContain('sem anexo');
   const ok = { justificativaAnexos: 'Nota a caminho', justificativaPendencias: 'Sem extrato' };
+  // O mês anterior com lançamentos (11/2026 do seed) precisa estar fechado antes.
+  expect((await fechar('2026-12', ok)).json().erro).toBe('Feche antes o mês 11/2026.');
+  expect((await fechar('2026-11', ok)).statusCode).toBe(200);
+  expect((await fechar('2026-12')).json().erro).toContain('sem anexo');
   const duplo = await Promise.all([fechar('2026-12', ok), fechar('2026-12', ok)]);
   expect(duplo.map((r) => r.statusCode).sort()).toEqual([200, 409]);
   expect(duplo.find((r) => r.statusCode === 200)!.json()).toMatchObject({
@@ -526,7 +573,6 @@ it('ciclo completo com o simulado, da geração à transparência', async () => 
       params: { mes },
       corpo: { justificativa: 'Nota nova' },
     });
-  expect((await fechar('2026-11', ok)).statusCode).toBe(200);
   expect((await reabrir('2026-11')).json().erro).toContain('12/2026');
   expect((await reabrir('2026-12')).json()).toMatchObject({ status: 'aberta', fechadaPor: null });
   expect((await reabrir('2026-12')).statusCode).toBe(409);

@@ -1,5 +1,5 @@
 /** Competências: situação, fechamento e reabertura do mês (PRD §2.4, §7.8). */
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, lt, ne, sql } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import {
   competenciaDoDia,
@@ -82,6 +82,21 @@ export const handlersCompetencias: Handlers = {
     await travarFinanceiro(ctx.tx, ctx.condominio.id, 'exclusiva');
     if (mes >= competenciaDoDia(diaEmSaoPaulo(ctx.agora)))
       throw falha('conflito', 'Só dá para fechar um mês que já terminou.');
+    // Fechar fora de ordem deixaria o anterior preso: `lancar` recusa tudo até o último fechado.
+    const [anterior] = await ctx.tx
+      .select({ mes: competencias.mes })
+      .from(competencias)
+      .where(
+        and(
+          eq(competencias.condominioId, ctx.condominio.id),
+          lt(competencias.mes, mes),
+          ne(competencias.status, 'fechada'),
+        ),
+      )
+      .orderBy(asc(competencias.mes))
+      .limit(1);
+    if (anterior)
+      throw falha('conflito', `Feche antes o mês ${formatarCompetencia(anterior.mes)}.`);
     const s = await situacaoDe(ctx.tx, ctx.agora, mes);
     if (s.status === 'fechada') throw falha('estado_invalido', 'Este mês já está fechado.');
     if (s.pendenciasCriticas && !justificativaPendencias)

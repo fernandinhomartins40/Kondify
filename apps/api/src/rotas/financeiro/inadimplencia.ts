@@ -36,6 +36,7 @@ import {
   dividasEmAtraso,
   estaAberta,
   limiteEmAtraso,
+  regrasAtraso,
   travarCobrancas,
   valorDevido,
 } from '../../servicos/financeiroCobrancas.js';
@@ -51,6 +52,7 @@ const {
   cobrancaItens,
   cobrancas,
   condominios,
+  documentos,
   garantidoras,
   lancamentos,
   unidades,
@@ -135,7 +137,10 @@ async function prepararAcordo(ctx: Quem, e: z.output<typeof AcordoSimularEntrada
   const cfg = await lerConfiguracoes(ctx.tx, ctx.condominio.id);
   const simulacao = comRegra(() =>
     simularAcordo({
-      cobrancas: detalhes.map(baseDaDivida),
+      cobrancas: detalhes.map((d) => ({
+        ...baseDaDivida(d),
+        ...regrasAtraso(d.cobranca, cfg.cobranca),
+      })),
       dataBase: hoje,
       entradaCentavos: e.entradaCentavos,
       parcelas: e.parcelas,
@@ -238,12 +243,29 @@ export const handlersInadimplencia: Handlers = {
       .limit(1);
     const nadaConsta = !dividas.length && !acordo;
     let documentoId: string | null = null;
-    if (nadaConsta) {
+    const titulo = `Declaração de nada consta: ${rotulo}`;
+    // A unidade está travada: consultar de novo no mesmo dia reaproveita a declaração do dia.
+    const [doDia] = nadaConsta
+      ? await ctx.tx
+          .select({ id: documentos.id })
+          .from(documentos)
+          .where(
+            and(
+              eq(documentos.condominioId, ctx.condominio.id),
+              eq(documentos.titulo, titulo),
+              eq(documentos.pasta, 'outros'),
+              sql`(${documentos.criadoEm} at time zone 'America/Sao_Paulo')::date = ${hoje}::date`,
+            ),
+          )
+          .orderBy(desc(documentos.criadoEm))
+          .limit(1)
+      : [];
+    if (doDia) documentoId = doDia.id;
+    else if (nadaConsta) {
       const [c] = await ctx.tx
         .select({ nome: condominios.razaoSocial, cnpj: condominios.cnpj })
         .from(condominios)
         .where(eq(condominios.id, ctx.condominio.id));
-      const titulo = `Declaração de nada consta: ${rotulo}`;
       const pdf = await gerarPdf(titulo, [
         { texto: `${c!.nome}, CNPJ ${c!.cnpj}`, destaque: true },
         { texto: '' },
@@ -288,6 +310,7 @@ export const handlersInadimplencia: Handlers = {
     const condominioId = ctx.condominio.id;
     const { ambiente } = ctx.deps.config;
     const { lista, simulacao } = await prepararAcordo(ctx, ctx.corpo);
+    const { cobranca: cfg } = await lerConfiguracoes(ctx.tx, condominioId);
     for (const c of lista) exigirBancoAlteravel(c, ambiente);
     const [a] = await ctx.tx
       .insert(acordos)
@@ -334,6 +357,10 @@ export const handlersInadimplencia: Handlers = {
           valorCentavos: p.valorCentavos,
           status: 'emitida',
           origemAcordoId: acordoId,
+          // Regras do dia do acordo; a parcela já negociada não tem desconto de pontualidade.
+          multaPontosBase: cfg.multaPontosBase,
+          jurosMensalPontosBase: cfg.jurosMensalPontosBase,
+          descontoPontualidadePontosBase: 0,
           emitidaEm: ctx.agora,
           criadoEm: ctx.agora,
         })),
