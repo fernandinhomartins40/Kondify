@@ -74,6 +74,7 @@ export const MembroResumo = z.object({
   unidadeRotulo: z.string().nullable(),
 });
 
+/** Com a sessão parcial (2FA pendente), só `id`, `totpAtivo` e `sessaoVerificada` valem (D61). */
 export const MeResposta = z.object({
   id: Uuid,
   nome: z.string(),

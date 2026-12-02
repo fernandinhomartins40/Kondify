@@ -330,3 +330,7 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 ## D60. Ativar o 2FA pede a senha de novo (auditoria, 02/12/2026)
 - **Problema:** `me2faIniciar` e `me2faConfirmar` só exigiam login. Quem pegasse uma sessão aberta (cookie, aparelho destravado) de uma conta sem 2FA ativava o próprio autenticador e trancava o dono fora.
 - **Regra:** as duas rotas usam a guarda `loginReauth`, como desativar e gerar códigos novos. Sem 2FA ativo, `authReautenticar` pede só a senha. Na web, o cliente HTTP já abre o modal de reautenticação no 403 `reautenticar` e repete a chamada; o modal deixa de citar o código do app quando a conta ainda não tem 2FA. A reautenticação vale 10 minutos; se vencer entre o QR e o código, o modal aparece de novo.
+
+## D61. `/me` na sessão parcial do 2FA (auditoria, 02/12/2026)
+- **Problema:** com o 2FA ativo e só a senha conferida (`etapa: 'totp'`), `GET /api/me` devolvia e-mail, telefone, CPF mascarado e os condomínios: quem tinha a senha, mas não o celular, lia esses dados.
+- **Regra:** nesse estado, `montarMe` devolve o mesmo formato com os campos vazios (`nome` e `email` em branco, `telefone` e `cpfMascarado` nulos, `membros` vazio, `papelPlataforma: 'usuario'`); só `id`, `totpAtivo: true` e `sessaoVerificada: false` valem. A web só usa esses dois para levar à tela do código (`sessaoParcial`), e o `Entrar` descarta o `/me` em cache ao concluir, então o completo é lido depois do código. Contrato sem mudança de formato.

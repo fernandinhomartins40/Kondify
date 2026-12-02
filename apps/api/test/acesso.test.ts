@@ -230,8 +230,16 @@ describe('2FA', () => {
       params: { id: '3f0c7a8e-2b1d-4c5e-9f00-0123456789ab' },
     });
     expect(membro.json().codigo).toBe('2fa_pendente');
+    // Antes do código, `/me` não entrega e-mail, telefone nem condomínios (D61).
     const me = await amb.chamar('me', { cookie });
-    expect(me.json().sessaoVerificada).toBe(false);
+    expect(me.json()).toMatchObject({
+      email: '',
+      nome: '',
+      telefone: null,
+      membros: [],
+      totpAtivo: true,
+      sessaoVerificada: false,
+    });
 
     const errado = await amb.chamar('auth2fa', { cookie, corpo: { codigo: '000000' } });
     expect(errado.statusCode).toBe(400);
@@ -239,7 +247,10 @@ describe('2FA', () => {
     const ok = await amb.chamar('auth2fa', { cookie, corpo: { codigo } });
     expect(ok.statusCode, ok.body).toBe(200);
     expect(ok.json().etapa).toBe('ok');
-    expect((await amb.chamar('me', { cookie })).json().sessaoVerificada).toBe(true);
+    const completo = (await amb.chamar('me', { cookie })).json();
+    expect(completo.sessaoVerificada).toBe(true);
+    expect(completo.email).toBe('marta@kondify.test');
+    expect(completo.membros.length).toBeGreaterThan(0);
     const liberado = await amb.chamar('arquivoBaixar', {
       cookie,
       condominio: ID.jardim,

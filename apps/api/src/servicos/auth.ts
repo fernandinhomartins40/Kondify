@@ -165,6 +165,20 @@ export async function montarMe(
   config: Config,
   u: UsuarioSessao,
 ): Promise<z.input<typeof MeResposta>> {
+  // Sessão parcial (falta o código do app): só o que leva à tela do código, nenhum dado pessoal (D61).
+  if (u.totpAtivo && !u.sessaoDoisFatoresEm)
+    return {
+      id: u.id,
+      nome: '',
+      email: '',
+      telefone: null,
+      cpfMascarado: null,
+      papelPlataforma: 'usuario',
+      totpAtivo: true,
+      sessaoVerificada: false,
+      ehPrestador: false,
+      membros: [],
+    };
   const [p] = await tx
     .select({ id: prestadores.id })
     .from(prestadores)
