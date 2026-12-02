@@ -16,6 +16,8 @@ import { Transparencia } from '../m/Transparencia';
 import { PorCondominio } from '../m/comum';
 
 export function rotasMorador(area: IdArea): ReactNode {
+  // Quem não é morador também precisa do perfil (preferências de aviso, push e 2FA).
+  if (area === 'gestao' || area === 'portaria') return <Route path="perfil" element={<Perfil />} />;
   if (area !== 'm') return null;
   return (
     <Route element={<PorCondominio />}>

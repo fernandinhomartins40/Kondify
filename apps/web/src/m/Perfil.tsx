@@ -1,12 +1,16 @@
-/** /m/perfil: dados, senha, 2FA, notificações, exportação e exclusão da conta (PRD §5.3, §14.7). */
+/**
+ * /m/perfil, /gestao/perfil e /portaria/perfil: dados, senha, 2FA, notificações, exportação e
+ * exclusão da conta (PRD §5.3, §14.7).
+ */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { CANAIS_NOTIFICACAO, type CATEGORIAS_NOTIFICACAO } from '@kondify/shared';
 import { Hora } from '@kondify/shared/api';
 import { chamar } from '../api/cliente';
 import { CHAVE_ME, useMe, type Me } from '../api/consultas';
 import type { RespostaDe } from '../api/tipos';
+import { PAPEIS_DA_AREA } from '../app/areas';
 import { sair } from '../app/sair';
 import { Abrir, Formulario, Pagina, erroNoCampo } from '../gestao/comunicados/comum';
 import { hoje } from '../gestao/financeiro/comum';
@@ -14,7 +18,7 @@ import { useAcao } from '../gestao/painel/comum';
 import { salvarArquivo } from '../nativo/arquivos';
 import { EH_APP } from '../nativo/plataforma';
 import { estadoPush, ligarPush, removerPush } from '../nativo/push';
-import { Botao, BotaoLink, CaixaMarcacao, Campo, Cartao } from '../ui';
+import { Aviso, Botao, BotaoLink, CaixaMarcacao, Campo, Cartao } from '../ui';
 import { Linha, Ver } from './comum';
 import s from './m.module.css';
 
@@ -150,7 +154,42 @@ function Desativar2fa({ fechar }: { fechar: () => void }) {
   );
 }
 
+function NovosCodigos() {
+  const cliente = useQueryClient();
+  const [codigos, setCodigos] = useState<string[] | null>(null);
+  const { enviando, executar, aviso } = useAcao();
+  const gerar = () =>
+    void executar(async () => {
+      // A API pede a senha de novo (reautenticação) antes de gerar.
+      setCodigos((await chamar('me2faCodigos')).codigosRecuperacao);
+      await cliente.invalidateQueries({ queryKey: [...CHAVE_ME, '2fa'] });
+    });
+  if (codigos)
+    return (
+      <>
+        <Aviso tipo="alerta">
+          Os códigos antigos deixaram de valer. Cada novo código funciona uma única vez e não será
+          mostrado de novo: guarde em um lugar seguro.
+        </Aviso>
+        <ol aria-label="Códigos de recuperação">
+          {codigos.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ol>
+      </>
+    );
+  return (
+    <>
+      {aviso}
+      <Botao variante="secundario" carregando={enviando} onClick={gerar}>
+        Gerar novos códigos de recuperação
+      </Botao>
+    </>
+  );
+}
+
 function DuasEtapas() {
+  const { pathname } = useLocation();
   const consulta = useQuery({
     queryKey: [...CHAVE_ME, '2fa'],
     queryFn: ({ signal }) => chamar('me2faStatus', { signal }),
@@ -158,22 +197,35 @@ function DuasEtapas() {
   return (
     <Cartao titulo="Verificação em duas etapas">
       <Ver consulta={consulta}>
-        {({ ativo, obrigatorio }) =>
+        {({ ativo, obrigatorio, codigosRestantes }) =>
           !ativo ? (
             <>
-              <p>Opcional. Além da senha, pede um código do app autenticador.</p>
-              <BotaoLink to="/2fa/configurar?voltar=/m/perfil" variante="secundario">
+              <p>
+                {obrigatorio
+                  ? 'Obrigatória para o seu papel no condomínio.'
+                  : 'Opcional. Além da senha, pede um código do app autenticador.'}
+              </p>
+              <BotaoLink
+                to={`/2fa/configurar?voltar=${pathname}`}
+                variante="secundario"
+              >
                 Ativar
               </BotaoLink>
             </>
-          ) : obrigatorio ? (
-            <p>Ativa. É obrigatória para o seu papel no condomínio.</p>
           ) : (
             <>
-              <p>Ativa.</p>
-              <Abrir rotulo="Desativar" variante="perigo">
-                {(fechar) => <Desativar2fa fechar={fechar} />}
-              </Abrir>
+              <p>
+                {obrigatorio ? 'Ativa. É obrigatória para o seu papel no condomínio.' : 'Ativa.'}{' '}
+                Códigos de recuperação restantes: {codigosRestantes}.
+              </p>
+              <Linha>
+                <NovosCodigos />
+                {obrigatorio ? null : (
+                  <Abrir rotulo="Desativar" variante="perigo">
+                    {(fechar) => <Desativar2fa fechar={fechar} />}
+                  </Abrir>
+                )}
+              </Linha>
             </>
           )
         }
@@ -189,7 +241,7 @@ type Canal = (typeof CANAIS_NOTIFICACAO)[number];
 type Categoria = (typeof CATEGORIAS_NOTIFICACAO)[number];
 
 /** As do morador. As escolhas das outras categorias são mantidas. */
-const CATEGORIAS: [Categoria, string][] = [
+const CATEGORIAS_MORADOR: [Categoria, string][] = [
   ['cobranca', 'Cobranças'],
   ['comunicado', 'Comunicados'],
   ['assembleia', 'Assembleias'],
@@ -197,6 +249,11 @@ const CATEGORIAS: [Categoria, string][] = [
   ['visitante', 'Visitantes'],
   ['reserva', 'Reservas'],
   ['ocorrencia', 'Ocorrências e multas'],
+];
+/** Quem é da gestão também recebe pedidos de aprovação e avisos de manutenção. */
+const CATEGORIAS_GESTAO: [Categoria, string][] = [
+  ['aprovacao', 'Aprovações'],
+  ['manutencao', 'Manutenção'],
 ];
 const CANAL: Record<Canal, string> = {
   email: 'E-mail',
@@ -206,7 +263,7 @@ const CANAL: Record<Canal, string> = {
 /** O que vale enquanto a pessoa não escolhe (D36). */
 const PADRAO: Canal[] = ['email', 'push'];
 
-function FormPreferencias({ inicial }: { inicial: Preferencias }) {
+function FormPreferencias({ inicial, gestao }: { inicial: Preferencias; gestao: boolean }) {
   const [categorias, setCategorias] = useState(inicial.categorias);
   const [silencio, setSilencio] = useState(inicial.silencio);
   const { enviando, campos, executar, aviso } = useAcao('me');
@@ -228,7 +285,8 @@ function FormPreferencias({ inicial }: { inicial: Preferencias }) {
     <form onSubmit={salvar} noValidate>
       {aviso}
       <p>Se você desligar os avisos de assembleia, pode perder a convocação.</p>
-      {CATEGORIAS.map(([categoria, rotulo]) => (
+      <p>Avisos de segurança da conta chegam sempre por e-mail.</p>
+      {[...CATEGORIAS_MORADOR, ...(gestao ? CATEGORIAS_GESTAO : [])].map(([categoria, rotulo]) => (
         <fieldset key={categoria} className={s.grupo}>
           <legend>{rotulo}</legend>
           {CANAIS_NOTIFICACAO.map((canal) => (
@@ -311,7 +369,7 @@ function PushDoAparelho({ usuarioId }: { usuarioId: string }) {
   );
 }
 
-function Notificacoes({ usuarioId }: { usuarioId: string }) {
+function Notificacoes({ usuarioId, gestao }: { usuarioId: string; gestao: boolean }) {
   const consulta = useQuery({
     queryKey: [...CHAVE_ME, 'notificacoes'],
     queryFn: ({ signal }) => chamar('meNotificacoes', { signal }),
@@ -323,7 +381,7 @@ function Notificacoes({ usuarioId }: { usuarioId: string }) {
       ) : (
         <PushDoAparelho usuarioId={usuarioId} />
       )}
-      <Ver consulta={consulta}>{(p) => <FormPreferencias inicial={p} />}</Ver>
+      <Ver consulta={consulta}>{(p) => <FormPreferencias inicial={p} gestao={gestao} />}</Ver>
     </Cartao>
   );
 }
@@ -405,7 +463,10 @@ export function Perfil() {
             <Dados me={eu} />
             <TrocarSenha />
             <DuasEtapas />
-            <Notificacoes usuarioId={eu.id} />
+            <Notificacoes
+              usuarioId={eu.id}
+              gestao={eu.membros.some((m) => PAPEIS_DA_AREA.gestao.includes(m.papel))}
+            />
             <Conta />
           </>
         )}

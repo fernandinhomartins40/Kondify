@@ -72,6 +72,7 @@ export const AREA_GESTAO: Area = {
     { para: '/gestao/configuracoes', rotulo: 'Configurações' },
     { para: '/gestao/transicao', rotulo: 'Transição' },
     { para: '/gestao/economia', rotulo: 'Economia' },
+    { para: '/gestao/perfil', rotulo: 'Perfil' },
   ],
 };
 
@@ -104,6 +105,7 @@ export const AREA_PORTARIA: Area = {
     { para: '/portaria', rotulo: 'Encomendas' },
     { para: '/portaria/visitantes', rotulo: 'Visitantes' },
     { para: '/portaria/livro', rotulo: 'Livro da portaria' },
+    { para: '/portaria/perfil', rotulo: 'Perfil' },
   ],
 };
 
