@@ -239,6 +239,8 @@ export const handlersMe: Handlers = {
         .where(eq(usuarios.id, u.id));
       await tx.update(membros).set({ ativo: false }).where(eq(membros.usuarioId, u.id));
       await apagar(tx, inscricoesPush).where(eq(inscricoesPush.usuarioId, u.id));
+      // Os avisos guardam título e corpo com dados pessoais (LGPD).
+      await apagar(tx, notificacoes).where(eq(notificacoes.usuarioId, u.id));
       await apagar(tx, tokensSenha).where(eq(tokensSenha.usuarioId, u.id));
       await apagar(tx, codigosRecuperacao).where(eq(codigosRecuperacao.usuarioId, u.id));
       await tx
