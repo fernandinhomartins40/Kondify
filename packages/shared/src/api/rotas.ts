@@ -258,7 +258,7 @@ export const ROTAS = {
     guarda: publica,
     descricao: 'Aceita o convite, cria a senha, registra o aceite dos termos.',
     corpo: au.AceitarConviteEntrada,
-    resposta: au.SessaoResposta,
+    resposta: au.ConviteAceiteResposta,
     limite: L_CONVITE,
   }),
   authReautenticar: rota({
@@ -654,6 +654,8 @@ export const ROTAS = {
     descricao: 'Valida linha a linha (5 MB, 20 mil linhas) sem gravar.',
     corpo: co.ImportacaoPreviewEntrada,
     resposta: co.ImportacaoPreviewResposta,
+    // Ler 5 MB e 20 mil linhas custa CPU: limite por usuário.
+    limite: L_SENSIVEL,
   }),
   importacaoConfirmar: rota({
     metodo: 'POST',
@@ -1307,9 +1309,11 @@ export const ROTAS = {
     metodo: 'POST',
     caminho: '/cnab/remessas',
     guarda: m(OPERACAO),
-    descricao: 'Gera arquivo de remessa.',
+    descricao:
+      'Pede a remessa agora: o worker gera o arquivo com as cobranças pendentes da conexão, que aparece em remessasListar.',
     corpo: ba.RemessaCriarEntrada,
-    resposta: ba.RemessaResposta,
+    resposta: ba.RemessaPedidaResposta,
+    limite: L_SENSIVEL,
   }),
   remessaBaixar: rota({
     metodo: 'GET',

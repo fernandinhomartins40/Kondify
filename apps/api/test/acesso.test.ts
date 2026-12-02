@@ -18,7 +18,9 @@ import {
   cookieDe,
   criarAmbiente,
   definirSenha,
+  emailsNaFila,
   ipNovo,
+  linkDoEmail,
   sessaoDe,
   type Ambiente,
 } from './ajuda.js';
@@ -122,6 +124,19 @@ describe('login (R1-08)', () => {
     expect((await entrar('antonio@kondify.test', SENHA)).statusCode).toBe(429);
     amb.relogio.avancar(15 * 60_000);
     expect((await entrar('antonio@kondify.test', SENHA)).statusCode).toBe(200);
+  });
+
+  it('prévia de importação tem limite por usuário (lê até 5 MB por pedido)', async () => {
+    await ativarTotp(amb, ID.carlos);
+    const cookie = await sessaoDe(amb, ID.carlos, { doisFatores: true });
+    const prever = () =>
+      amb.chamar('importacaoPreview', {
+        cookie,
+        condominio: ID.jardim,
+        corpo: { tipo: 'fornecedores', arquivoId: '00000000-0000-7000-8000-000000000000' },
+      });
+    for (let i = 0; i < 20; i++) expect((await prever()).statusCode).not.toBe(429);
+    expect((await prever()).statusCode).toBe(429);
   });
 
   it('rate limit por IP (10/15 min) persiste após recriar o app', async () => {
@@ -462,7 +477,7 @@ describe('recuperação de senha (R1-08)', () => {
 });
 
 describe('convite', () => {
-  async function criarConvite(email: string | null, papel = 'morador') {
+  async function criarConvite(email: string | null, papel = 'morador', envio = 'email') {
     const token = gerarToken(32);
     await comPlataforma(amb.banco.db, (tx) =>
       tx.insert(schema.convites).values({
@@ -473,6 +488,7 @@ describe('convite', () => {
         subtipo: papel === 'morador' ? 'inquilino' : null,
         unidadeId: papel === 'morador' ? null : null,
         tokenHash: hashToken(amb.config, token),
+        envio,
         expiraEm: new Date(amb.relogio.agora().getTime() + 7 * 24 * 60 * 60_000),
         criadoPor: ID.carlos,
       }),
@@ -516,6 +532,66 @@ describe('convite', () => {
     });
     expect(r2.statusCode, r2.body).toBe(200);
     expect((await amb.chamar('me', { cookie: cookieDe(r2) })).json().cpfMascarado).toBeNull();
+  });
+
+  it('link manual: conta nova só ganha senha pelo e-mail do convite (D52)', async () => {
+    const email = 'manual@kondify.test';
+    const token = await criarConvite(email, 'administrativo', 'manual');
+    const info = await amb.chamar('authConviteInfo', { params: { token }, ip: ipNovo() });
+    expect(info.json().confirmarEmail).toBe(true);
+    const r = await amb.chamar('authConviteAceitar', {
+      corpo: {
+        token,
+        nome: 'Quem tem o link',
+        senha: 'senha de quem tem o link',
+        aceiteTermos: true,
+      },
+      ip: ipNovo(),
+    });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toEqual({ etapa: 'email' });
+    expect(r.headers['set-cookie']).toBeUndefined();
+    const [u] = await comPlataforma(amb.banco.db, (tx) =>
+      tx.select().from(schema.usuarios).where(eq(schema.usuarios.email, email)),
+    );
+    expect(u!.senhaHash).toBeNull();
+    // A senha digitada não abre a conta.
+    expect((await entrar(email, 'senha de quem tem o link')).statusCode).toBe(401);
+    const [e] = await emailsNaFila(amb.banco, email);
+    const link = linkDoEmail(e!, /\/cadastro\//);
+    const ok = await amb.chamar('authRedefinir', {
+      corpo: { token: link.split('/cadastro/')[1]!, senha: 'senha do dono do email 2026' },
+      ip: ipNovo(),
+    });
+    expect(ok.statusCode, ok.body).toBe(200);
+    const sessao = cookieDe(await entrar(email, 'senha do dono do email 2026'));
+    const me = (await amb.chamar('me', { cookie: sessao })).json();
+    expect(me.membros).toEqual([
+      expect.objectContaining({ condominioId: ID.jardim, papel: 'administrativo' }),
+    ]);
+  });
+
+  it('link manual para conta existente exige a senha dela', async () => {
+    const token = await criarConvite('julia@kondify.test', 'conselheiro', 'manual');
+    const corpo = { token, nome: 'Julia', aceiteTermos: true };
+    const sem = await amb.chamar('authConviteAceitar', { corpo, ip: ipNovo() });
+    expect(sem.statusCode).toBe(401);
+    const ok = await amb.chamar('authConviteAceitar', {
+      corpo: { ...corpo, senha: SENHA },
+      ip: ipNovo(),
+    });
+    expect(ok.statusCode, ok.body).toBe(200);
+    expect(ok.json().etapa).toBe('ok');
+  });
+
+  it('convite por e-mail continua exigindo a senha nova', async () => {
+    const token = await criarConvite('semsenha@kondify.test', 'porteiro');
+    const r = await amb.chamar('authConviteAceitar', {
+      corpo: { token, nome: 'Sem Senha', aceiteTermos: true },
+      ip: ipNovo(),
+    });
+    expect(r.statusCode).toBe(400);
+    expect(r.json().campos).toHaveProperty('senha');
   });
 
   it('convite para e-mail de conta existente não troca a senha dela', async () => {

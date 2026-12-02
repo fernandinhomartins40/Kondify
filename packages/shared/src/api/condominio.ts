@@ -282,6 +282,8 @@ export const ConviteInfoResposta = z.object({
   nome: z.string(),
   papel: ZPapelCondominio,
   expiraEm: DataHora,
+  /** Link manual: a conta nova cria a senha pelo e-mail do convite, não nesta tela (D52). */
+  confirmarEmail: z.boolean(),
 });
 
 /* ------------------------------------------------------------- importação */

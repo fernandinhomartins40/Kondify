@@ -9,6 +9,7 @@ import {
   OPCOES_SITUACAO,
   Selo,
   formatarDataHora,
+  rotuloEmail,
   useFiltros,
 } from './comum';
 import s from './Super.module.css';
@@ -96,7 +97,7 @@ function Historico({
             vazio="Nenhum e-mail ainda."
             colunas={[
               { chave: 'quando', titulo: 'Quando', render: (e) => formatarDataHora(e.criadoEm) },
-              { chave: 'tipo', titulo: 'Tipo', render: (e) => e.tipo },
+              { chave: 'tipo', titulo: 'Tipo', render: (e) => rotuloEmail(e.tipo) },
               { chave: 'para', titulo: 'Para', render: (e) => e.destinatario },
               { chave: 'cond', titulo: 'Condomínio', render: (e) => e.condominioNome ?? '—' },
               { chave: 'st', titulo: 'Situação', render: (e) => <Selo valor={e.status} /> },

@@ -22,6 +22,13 @@
       "when": 1796137195361,
       "tag": "0002_plataforma_super",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796181166700,
+      "tag": "0003_convite_envio_defesa_anexos",
+      "breakpoints": true
     }
   ]
 }

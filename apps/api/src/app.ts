@@ -39,7 +39,7 @@ import { handlersPush } from './rotas/push.js';
 import { handlersCondominio } from './rotas/condominio.js';
 import { handlersFinanceiro, verificadorAnexoPublico } from './rotas/financeiro.js';
 import { handlersBancos } from './rotas/bancos.js';
-import { handlersAssembleias } from './rotas/assembleias.js';
+import { handlersAssembleias, verificadorAnexoAssembleia } from './rotas/assembleias.js';
 import { handlersComunidade } from './rotas/comunidade.js';
 import { handlersInicioMorador } from './rotas/morador.js';
 import { handlersCotacoes } from './rotas/cotacoes.js';
@@ -173,6 +173,7 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     rateLimit: opcoes.rateLimit ?? true,
     verificadoresArquivo: [
       verificadorAnexoPublico,
+      verificadorAnexoAssembleia,
       criarVerificadorComunidade(() => deps.relogio.agora()),
       ...(opcoes.verificadoresArquivo ?? []),
     ],

@@ -3,7 +3,7 @@
  * conta a pagar e prestação de contas. Rodam na transação da ação. O texto curto (push e WhatsApp)
  * é neutro; o e-mail mostra valores só da unidade de quem recebe.
  */
-import { and, eq, inArray, isNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import {
   CONSELHO,
@@ -73,6 +73,8 @@ async function porCobranca(
     competencia: string;
     vencimento: string;
     valorCentavos: Centavos;
+    pagoEm: string | null;
+    valorPagoCentavos: Centavos | null;
   }) => { titulo: string; corpo: string; corpoEmail: string },
 ) {
   if (!ids.length) return;
@@ -84,6 +86,8 @@ async function porCobranca(
       competencia: cobrancas.competencia,
       vencimento: cobrancas.vencimento,
       valorCentavos: cobrancas.valorCentavos,
+      pagoEm: cobrancas.pagoEm,
+      valorPagoCentavos: cobrancas.valorPagoCentavos,
     })
     .from(cobrancas)
     .innerJoin(unidades, eq(unidades.id, cobrancas.unidadeId))
@@ -98,7 +102,11 @@ async function porCobranca(
         usuarioId,
         categoria: 'cobranca' as const,
         caminho: '/m/cobrancas' as const,
-        ...texto({ ...c, valorCentavos: Number(c.valorCentavos) }),
+        ...texto({
+          ...c,
+          valorCentavos: Number(c.valorCentavos),
+          valorPagoCentavos: c.valorPagoCentavos === null ? null : Number(c.valorPagoCentavos),
+        }),
       })),
     ),
     ctx.agora,
@@ -139,6 +147,36 @@ export async function avisarPagamento(
     corpo: 'Um pagamento ao condomínio foi confirmado.',
     corpoEmail: `Recebemos o pagamento da cobrança de ${formatarCompetencia(c.competencia)} da unidade ${c.unidade}: ${formatarReais(pago.valorPagoCentavos)}, em ${formatarDia(pago.pagoEm)}.`,
   }));
+}
+
+/**
+ * Baixas em lote (retorno CNAB): o valor e a data vêm da própria cobrança. A chave é a mesma da
+ * baixa manual e da do worker, então ninguém é avisado duas vezes. Cedidas ficam de fora.
+ */
+export async function avisarPagamentos(ctx: Ctx, ids: string[]) {
+  const pagas = ids.length
+    ? await ctx.tx
+        .select({ id: cobrancas.id })
+        .from(cobrancas)
+        .where(
+          and(
+            inArray(cobrancas.id, ids),
+            eq(cobrancas.cedida, false),
+            isNotNull(cobrancas.pagoEm),
+            isNotNull(cobrancas.valorPagoCentavos),
+          ),
+        )
+    : [];
+  await porCobranca(
+    ctx,
+    pagas.map((c) => c.id),
+    'cobranca-paga',
+    (c) => ({
+      titulo: 'Pagamento confirmado',
+      corpo: 'Um pagamento ao condomínio foi confirmado.',
+      corpoEmail: `Recebemos o pagamento da cobrança de ${formatarCompetencia(c.competencia)} da unidade ${c.unidade}: ${formatarReais(c.valorPagoCentavos!)}, em ${formatarDia(c.pagoEm!)}.`,
+    }),
+  );
 }
 
 export async function avisarAcordo(

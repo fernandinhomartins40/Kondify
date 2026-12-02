@@ -151,6 +151,16 @@ describe('LGPD', () => {
         amb.relogio.agora(),
       ),
     );
+    await comPlataforma(amb.banco.db, (tx) =>
+      tx.insert(schema.notificacoes).values({
+        condominioId: ID.jardim,
+        usuarioId: ID.pedro,
+        categoria: 'comunicado',
+        canal: 'push',
+        titulo: 'Aviso',
+        corpo: 'Pedro Inquilino, sua encomenda chegou',
+      }),
+    );
     const senhaErrada = await amb.chamar('meExcluir', {
       cookie,
       corpo: { senha: 'errada errada', confirmacao: 'EXCLUIR' },
@@ -167,6 +177,10 @@ describe('LGPD', () => {
     );
     expect(u).toMatchObject({ nome: 'Usuário removido', senhaHash: null, telefone: null });
     expect(u!.anonimizadoEm).not.toBeNull();
+    const avisos = await comPlataforma(amb.banco.db, (tx) =>
+      tx.select().from(schema.notificacoes).where(eq(schema.notificacoes.usuarioId, ID.pedro)),
+    );
+    expect(avisos).toHaveLength(0);
     const linhas = await comPlataforma(amb.banco.db, (tx) => tx.select().from(schema.auditoria));
     const texto = JSON.stringify(linhas);
     expect(texto).not.toContain('pedro@kondify.test');

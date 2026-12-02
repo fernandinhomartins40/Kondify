@@ -13,6 +13,8 @@ import {
   SituacaoOperacao,
   dia,
   formatarDataHora,
+  rotuloAcao,
+  rotuloEmail,
   useOperacao,
 } from './comum';
 import s from './Super.module.css';
@@ -528,7 +530,7 @@ function Emails({ d }: { d: Detalhe }) {
           {d.emails.map((e) => (
             <li key={e.id} className={s.item}>
               <div>
-                {e.tipo}{' '}
+                {rotuloEmail(e.tipo)}{' '}
                 <span className={s.suave}>
                   para {e.destinatario}, {formatarDataHora(e.criadoEm)}
                 </span>
@@ -600,7 +602,7 @@ function Historico({ d }: { d: Detalhe }) {
           {
             chave: 'acao',
             titulo: 'Ação',
-            render: (h) => h.acao.replace(/^(super|saas|suporte)\./, '').replace(/_/g, ' '),
+            render: (h) => rotuloAcao(h.acao),
           },
           { chave: 'quem', titulo: 'Quem', render: (h) => h.usuarioNome ?? 'Sistema' },
           { chave: 'motivo', titulo: 'Motivo', render: (h) => h.motivo ?? '' },

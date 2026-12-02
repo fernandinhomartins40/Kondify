@@ -55,6 +55,9 @@ function FormConvite({
   const [campos, setCampos] = useState<Record<string, string>>({});
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [emailEnviado, setEmailEnviado] = useState(false);
+  // Link manual (D52): sem conta, a senha é criada pelo e-mail; com conta, é a senha dela.
+  const manual = info.confirmarEmail;
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -62,18 +65,20 @@ function FormConvite({
     const v = validar(AceitarConviteEntrada, {
       token,
       nome,
-      senha,
+      senha: manual && !senha ? undefined : senha,
       cpf: cpf.trim() || undefined,
       telefone: telefone.trim() || undefined,
       aceiteTermos: aceite,
     });
     const c = v.ok ? {} : { ...v.campos };
-    if (senha && confirmacao !== senha) c.confirmacao = 'As senhas não coincidem.';
+    if (!manual && !senha) c.senha = 'Crie uma senha.';
+    if (!manual && senha && confirmacao !== senha) c.confirmacao = 'As senhas não coincidem.';
     setCampos(c);
     if (!v.ok || Object.keys(c).length) return;
     setEnviando(true);
     try {
       const r = await chamar('authConviteAceitar', { corpo: v.dados });
+      if (r.etapa === 'email') return setEmailEnviado(true);
       cliente.removeQueries({ queryKey: CHAVE_ME });
       navegar(r.etapa === 'totp' ? '/entrar?etapa=totp' : '/inicio', { replace: true });
     } catch (err) {
@@ -83,10 +88,25 @@ function FormConvite({
     }
   }
 
+  if (emailEnviado)
+    return (
+      <LayoutConta titulo="Confira seu e-mail">
+        <Aviso tipo="sucesso">
+          Enviamos um link ao e-mail do convite. Abra-o em até 24 horas para criar sua senha e
+          entrar.
+        </Aviso>
+      </LayoutConta>
+    );
+
+  const papel = ROTULO_PAPEL[info.papel].toLowerCase();
   return (
     <LayoutConta
       titulo={`Bem-vindo ao ${info.condominioNome}`}
-      subtitulo={`Você foi convidado como ${ROTULO_PAPEL[info.papel].toLowerCase()}. Crie sua senha para entrar.`}
+      subtitulo={
+        manual
+          ? `Você foi convidado como ${papel}. Se já tem conta no Kondify, informe a senha dela. Se não tem, enviaremos ao e-mail do convite um link para criar a senha.`
+          : `Você foi convidado como ${papel}. Crie sua senha para entrar.`
+      }
     >
       <form onSubmit={enviar} noValidate>
         {erro ? <Aviso tipo="erro">{erro}</Aviso> : null}
@@ -97,23 +117,38 @@ function FormConvite({
           onValor={setNome}
           erro={campos.nome}
         />
-        <Campo
-          rotulo="Senha"
-          senha
-          autoComplete="new-password"
-          valor={senha}
-          onValor={setSenha}
-          erro={campos.senha}
-          ajuda="Pelo menos 10 caracteres. Evite senhas óbvias."
-        />
-        <Campo
-          rotulo="Confirme a senha"
-          senha
-          autoComplete="new-password"
-          valor={confirmacao}
-          onValor={setConfirmacao}
-          erro={campos.confirmacao}
-        />
+        {manual ? (
+          <Campo
+            rotulo="Senha da sua conta Kondify"
+            senha
+            opcional
+            autoComplete="current-password"
+            valor={senha}
+            onValor={setSenha}
+            erro={campos.senha}
+            ajuda="Só se você já tem conta."
+          />
+        ) : (
+          <>
+            <Campo
+              rotulo="Senha"
+              senha
+              autoComplete="new-password"
+              valor={senha}
+              onValor={setSenha}
+              erro={campos.senha}
+              ajuda="Pelo menos 10 caracteres. Evite senhas óbvias."
+            />
+            <Campo
+              rotulo="Confirme a senha"
+              senha
+              autoComplete="new-password"
+              valor={confirmacao}
+              onValor={setConfirmacao}
+              erro={campos.confirmacao}
+            />
+          </>
+        )}
         <Campo
           rotulo="CPF"
           opcional
@@ -145,7 +180,7 @@ function FormConvite({
           .
         </CaixaMarcacao>
         <Botao type="submit" bloco carregando={enviando}>
-          Criar conta e entrar
+          {manual ? 'Aceitar convite' : 'Criar conta e entrar'}
         </Botao>
       </form>
     </LayoutConta>

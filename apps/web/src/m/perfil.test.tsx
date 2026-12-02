@@ -2,7 +2,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfiguracoesCondominio } from '@kondify/shared/api';
-import { COND_A } from '../test/utilitarios';
+import { COND_A, criarMe, membro } from '../test/utilitarios';
 import {
   ACESSIVEL,
   EM,
@@ -126,6 +126,39 @@ describe('perfil', () => {
     });
     expect(await screen.findByText(/É obrigatória/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Desativar' })).not.toBeInTheDocument();
+  });
+
+  it('gera novos códigos de recuperação e mostra uma vez', async () => {
+    const rota = 'POST /api/me/2fa/codigos-recuperacao';
+    const codigos = Array.from({ length: 10 }, (_, i) => `AB${i}C-D${i}EF`);
+    const { corpos } = abrir('/m/perfil', {
+      ...ROTAS,
+      'GET /api/me/2fa': { corpo: { ativo: true, obrigatorio: true, codigosRestantes: 2 } },
+      [rota]: { corpo: { codigosRecuperacao: codigos } },
+    });
+    expect(await screen.findByText(/restantes: 2/)).toBeInTheDocument();
+    await clicar('Gerar novos códigos de recuperação');
+    const lista = await screen.findByRole('list', { name: 'Códigos de recuperação' });
+    expect(within(lista).getAllByRole('listitem').map((li) => li.textContent)).toEqual(codigos);
+    expect(corpos(rota)).toHaveLength(1);
+  });
+
+  it.each([
+    ['sindico', '/gestao/perfil'],
+    ['porteiro', '/portaria/perfil'],
+  ] as const)('%s também tem perfil, preferências e push', async (papel, caminho) => {
+    // A gestão só entra com o 2FA ativo (D7).
+    const me = { corpo: criarMe({ totpAtivo: true, membros: [membro(COND_A, 'Jardim', papel)] }) };
+    abrir(caminho, { ...ROTAS, 'GET /api/me': me }, papel);
+    expect(await screen.findByLabelText('Nome')).toHaveValue('Ana Souza');
+    expect(await screen.findByText(/Este navegador não recebe notificações/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Ativar' })).toHaveAttribute(
+      'href',
+      `/2fa/configurar?voltar=${caminho}`,
+    );
+    const aprovacoes = screen.queryByRole('group', { name: 'Aprovações' });
+    if (papel === 'sindico') expect(aprovacoes).toBeInTheDocument();
+    else expect(aprovacoes).not.toBeInTheDocument();
   });
 
   it('abrir a tela não pede permissão de notificação', async () => {

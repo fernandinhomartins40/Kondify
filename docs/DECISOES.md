@@ -284,7 +284,28 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **E-mail:** `.test` é reservado (RFC 2606). O worker descarta esses envios antes do provedor (`ignorarDominioTeste`), para não gerar devoluções que prejudiquem a reputação do domínio no Velomail.
 - **Risco aceito:** qualquer pessoa com a senha entra nos condomínios de demonstração e pode, por exemplo, convidar endereços reais ou usar a IA dentro do limite do plano. O botão de bloqueio no painel do dono corta tudo.
 
-## D52-mobile. Leitor de QR da portaria e splash do app (Onda 3, 02/12/2026)
+## D52. Link manual de convite e e-mail confirmado (pendências, 02/12/2026)
+- **Problema:** com o link manual (`gerarLink`), quem tinha o link criava a conta com o e-mail do convite, sem provar que era dono dele.
+- **Regra:** `convites.envio` guarda `email` ou `manual` (migração 0003, que marca os pendentes antigos pela auditoria). No aceite pelo link manual, **conta nova nasce sem senha**: o papel é dado, mas a senha só é criada pelo link de cadastro enviado ao e-mail do convite (24 h, uso único), o que confirma o endereço. Nenhuma sessão é aberta, e a resposta é `{ etapa: 'email' }`. Para conta existente, vale a senha dela, com o bloqueio do login. Reenviar o convite manda o token por e-mail e volta a `email`.
+- `authConviteInfo` diz `confirmarEmail` para a tela esconder a criação de senha. Nome, telefone e CPF digitados por quem tem o link ficam na conta; o dono do e-mail pode corrigi-los no perfil.
+
+## D53. Remessa CNAB pedida pela tela (pendências, 02/12/2026)
+- `remessaCriar` não gera o arquivo: só põe na fila o job `banco.remessa` da conexão (o mesmo da remessa automática), porque o CPF do pagador não pode ser lido pelo papel da API (RLS). O worker escolhe as cobranças pendentes, e o arquivo aparece em `remessasListar`.
+- Contrato: a entrada perde `cobrancaIds` (o worker já decide quais entram) e a resposta é `{ conexaoId, agendada: true }`. A conexão é procurada na transação do condomínio (RLS); a de outro condomínio responde como inexistente. Um pedido com job pendente não cria outro.
+
+## D54. `iaLerDocumento` continua em 501 (pendências, 02/12/2026)
+- Ler nota ou boleto exige mandar a imagem ou o PDF ao Fusai. O formato de arquivo do Fusai não foi confirmado na documentação, e dentro de uma imagem não há como ocultar CPF, conta e dados do pagador antes do envio (a máscara de `ocultarDados` só funciona em texto). Extrair o texto do PDF no servidor pediria uma dependência nova só para isso.
+- Fica em 501 até haver formato confirmado e uma extração local de texto que permita aplicar a máscara. Nenhum SaaS de OCR é aceito (CLAUDE.md).
+
+## D55. Anexos, perfil e avisos (pendências, 02/12/2026)
+- **Defesa de multa:** `multas.defesa_anexos` (migração 0003) guarda até 5 arquivos que o próprio morador enviou. A gestão baixa pela regra geral de arquivos.
+- **Edital:** `AssembleiaResposta.anexos` e um verificador de arquivo: quem é da comunidade baixa o anexo de assembleia já convocada; rascunho continua só da gestão.
+- **Perfil:** a mesma tela do morador em `/gestao/perfil` e `/portaria/perfil` (rota registrada pelo módulo do morador, sem mexer nas telas da portaria). A gestão vê também as categorias "Aprovações" e "Manutenção". Na mesma tela, quem tem 2FA gera novos códigos de recuperação (a API pede a senha de novo).
+- **Retorno CNAB:** cada baixa avisa quem recebe a cobrança, com a mesma chave da baixa manual e da do worker.
+- **Prestador:** o cadastro pelo convite exige marcar o aceite dos termos e grava `termos_aceitos_em`.
+- **Painel /super:** tipos de e-mail e ações da auditoria aparecem com nome em português; código desconhecido vira texto legível.
+
+## D56. Leitor de QR da portaria e splash do app (Onda 3, 02/12/2026)
 - **App nativo:** `@capacitor/barcode-scanner` 3.1.5 (plugin oficial do Capacitor, mantido pela Ionic; a 3.1.7 e a 4.x já pedem o Capacitor 9). Abre o leitor do sistema em tela cheia, pede a permissão da câmera e devolve o texto; cancelar não valida nada. Por que não o BarcodeDetector no app: o WKWebView do iOS não o tem, e um único caminho nativo evita depender da câmera dentro do WebView. Custo: o Android sobe o `minSdkVersion` de 24 para 26 (Android 8.0, exigência do plugin) e ganha ML Kit e CameraX no AAB.
 - **Navegador:** continua o `BarcodeDetector` (Chrome no Android e no Mac). Safari, Firefox e Chrome no Windows não o têm: lá vale o código digitado ou a lista de esperados. A digitação do código existe em todas as plataformas.
 - **Web sem dependência nova:** como em `nativo/arquivos.ts`, `nativo/nativo.ts` chama os plugins por `window.Capacitor.Plugins` (o Capacitor injeta um método por plugin nativo, no Android e no iOS) e é carregado atrás de `EH_APP`. O `@kondify/web` não importa nada do Capacitor, e o `html5-qrcode` do plugin (só da versão web dele) não entra em bundle nenhum. Diferente do Fuse Aprova, que importa os plugins.

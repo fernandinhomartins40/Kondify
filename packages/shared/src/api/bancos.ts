@@ -43,10 +43,9 @@ export const TesteConexaoResposta = z.object({
   testadoEm: DataHora,
 });
 
-export const RemessaCriarEntrada = z.object({
-  conexaoId: Uuid,
-  cobrancaIds: z.array(Uuid).min(1).max(5000),
-});
+/** O worker monta a remessa com todas as cobranças pendentes da conexão (D53). */
+export const RemessaCriarEntrada = z.object({ conexaoId: Uuid });
+export const RemessaPedidaResposta = z.object({ conexaoId: Uuid, agendada: z.literal(true) });
 export const RemessaResposta = z.object({
   id: Uuid,
   conexaoId: Uuid,

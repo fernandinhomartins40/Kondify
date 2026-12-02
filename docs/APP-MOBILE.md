@@ -1,6 +1,6 @@
 # App nativo do Kondify (Android e iOS)
 
-Guia do dono para gerar, testar e publicar o app. Mesmo Capacitor 8 e mesmos workflows do Fuse Aprova (de onde este guia foi adaptado). **Nenhuma loja tem o app publicado ainda.** Decisões: [D52-mobile](DECISOES.md) (leitor de QR, splash e permissões).
+Guia do dono para gerar, testar e publicar o app. Mesmo Capacitor 8 e mesmos workflows do Fuse Aprova (de onde este guia foi adaptado). **Nenhuma loja tem o app publicado ainda.** Decisões: [D56](DECISOES.md) (leitor de QR, splash e permissões).
 
 - **Identificador nas duas lojas:** `br.com.kondify.app`.
 - **API:** `https://www.kondify.com.br`, pelo HTTP nativo do Capacitor (sem CORS, cookie de sessão no armazenamento do sistema).

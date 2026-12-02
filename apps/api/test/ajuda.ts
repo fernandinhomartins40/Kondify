@@ -79,6 +79,24 @@ export async function emailsNaFila(banco: BancoTeste, para?: string): Promise<Em
   }));
 }
 
+/** Avisos (`notificacao.enviar`) cuja chave começa por `prefixo`: quem recebe e o texto. */
+export async function avisosNaFila(
+  banco: BancoTeste,
+  prefixo: string,
+): Promise<{ usuarioId: string; titulo: string; corpoEmail?: string; categoria: string }[]> {
+  const { jobs } = schema;
+  const linhas = await comPlataforma(banco.db, (tx) =>
+    tx
+      .select({ payload: jobs.payload })
+      .from(jobs)
+      .where(
+        and(eq(jobs.tipo, 'notificacao.enviar'), sql`starts_with(${jobs.chaveUnica}, ${prefixo})`),
+      )
+      .orderBy(asc(jobs.id)),
+  );
+  return linhas.map((l) => l.payload as never);
+}
+
 /** O link do botão, conferido no HTML e no texto (os dois precisam ter o mesmo). */
 export function linkDoEmail(e: EmailNaFila, caminho: RegExp): string {
   const noTexto = e.texto.match(new RegExp(String.raw`https?://\S*${caminho.source}\S*`))?.[0];

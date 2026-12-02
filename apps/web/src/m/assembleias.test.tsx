@@ -55,6 +55,7 @@ const base: Assembleia = {
   convocadaEm: EM,
   encerraEm: null,
   itens: [item],
+  anexos: [],
   ataDocumentoId: null,
 };
 const voto = (opcao: string, unidadeId = MINHA) => ({
@@ -84,6 +85,14 @@ beforeEach(() => {
 });
 afterEach(() => {
   plataforma.app = false;
+});
+
+describe('edital', () => {
+  it('mostra os anexos do edital para baixar', async () => {
+    abrir({ anexos: [{ id: id(9), nome: 'orcamento.pdf', tipo: 'application/pdf', tamanho: 10 }] });
+    expect(await screen.findByText('Anexos do edital')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'orcamento.pdf' })).toBeInTheDocument();
+  });
 });
 
 describe('voto', () => {

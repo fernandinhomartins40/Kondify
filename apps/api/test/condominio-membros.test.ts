@@ -290,13 +290,14 @@ describe('convites', () => {
     const r = await criar({ email: 'manual@kondify.test', gerarLink: true });
     expect(await amb.emails()).toHaveLength(enviados);
     const antigo = tokenDe(r.json().link);
-    expect((await info(antigo)).statusCode).toBe(200);
+    expect((await info(antigo)).json().confirmarEmail).toBe(true);
 
     const params = { id: r.json().id as string };
     expect((await jardim('conviteReenviar', carlos, { params })).statusCode).toBe(200);
     const novo = tokenDe((await amb.emails()).at(-1)!.texto);
     expect((await info(antigo)).statusCode).toBe(400);
-    expect((await info(novo)).statusCode).toBe(200);
+    // Reenviado, o token chegou pelo e-mail: o aceite volta a criar a senha na tela.
+    expect((await info(novo)).json().confirmarEmail).toBe(false);
 
     const antes = amb.relogio.agora();
     amb.relogio.avancar(7 * 24 * 60 * 60 * 1000);

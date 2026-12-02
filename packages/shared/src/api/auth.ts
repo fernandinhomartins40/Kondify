@@ -22,6 +22,11 @@ export const SessaoResposta = z.object({
   usuario: z.object({ id: Uuid, nome: z.string(), papelPlataforma: ZPapelPlataforma }).optional(),
 });
 
+/** `email`: a conta nasceu sem senha; o link para criá-la foi enviado ao e-mail do convite. */
+export const ConviteAceiteResposta = SessaoResposta.extend({
+  etapa: z.enum(['ok', 'totp', 'email']),
+});
+
 export const DoisFatoresEntrada = z.union([
   z.object({ codigo: CodigoTotp }),
   z.object({
@@ -44,7 +49,11 @@ export const AceitarConviteEntrada = z.object({
   nome: z.string().trim().min(2).max(120),
   /** Obrigatório quando o convite foi gerado sem e-mail (link manual, PRD §6.4). */
   email: Email.optional(),
-  senha: Senha,
+  /**
+   * Obrigatória, menos no convite por link manual para quem ainda não tem conta: aí a senha é
+   * criada pelo link enviado ao e-mail do convite (D52). Para conta existente, é a senha dela.
+   */
+  senha: Senha.optional(),
   cpf: Cpf.optional(),
   telefone: Telefone.optional(),
   aceiteTermos: z.literal(true, { error: 'Aceite os termos para continuar.' }),

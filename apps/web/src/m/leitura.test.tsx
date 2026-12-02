@@ -62,6 +62,7 @@ const multa: RespostaDe<'multaCriar'> = {
   status: 'notificada',
   prazoDefesa: '2099-12-01',
   defesa: null,
+  defesaAnexos: [],
   decisao: null,
   cobrancaId: null,
   criadoEm: EM,
@@ -212,22 +213,27 @@ describe('ocorrências', () => {
 });
 
 describe('multas', () => {
-  it('envia a defesa só em texto, uma vez', async () => {
+  it('envia a defesa com anexo, uma vez', async () => {
     const rota = `POST /api/multas/${multa.id}/defesa`;
+    const arquivo = { id: id(70), nome: 'prova.pdf', tipo: 'application/pdf', tamanho: 3 };
     const { corpos } = abrir('/m/multas', {
       'GET /api/multas': pagina(multa),
+      'POST /api/arquivos': { corpo: { ...arquivo, criadoEm: EM } },
       [rota]: { corpo: { ...multa, status: 'em_defesa', defesa: 'Não fui eu' } },
     });
     expect(await screen.findByText('R$ 123,45')).toBeInTheDocument();
     expect(conferirAcessibilidade()).toEqual(ACESSIVEL);
     await clicar('Enviar defesa');
-    expect(screen.getByRole('dialog').querySelector('input[type=file]')).toBeNull();
     fireEvent.change(noDialogo().getByLabelText('Sua defesa'), {
       target: { value: 'Não fui eu' },
     });
+    fireEvent.change(noDialogo().getByLabelText(/Anexos/), {
+      target: { files: [new File(['pdf'], 'prova.pdf')] },
+    });
     enviarDuasVezes();
     expect(await screen.findByText('Defesa enviada.')).toBeInTheDocument();
-    expect(corpos(rota)).toEqual([{ texto: 'Não fui eu', anexoIds: [] }]);
+    expect(corpos('POST /api/arquivos')).toHaveLength(1);
+    expect(corpos(rota)).toEqual([{ texto: 'Não fui eu', anexoIds: [arquivo.id] }]);
   });
 
   it('sem botão de defesa depois do prazo ou da decisão', async () => {

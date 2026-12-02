@@ -84,6 +84,99 @@ export function Selo({ valor, texto }: { valor: string; texto?: string }) {
   );
 }
 
+/** Nomes dos e-mails da plataforma (`emails_plataforma.tipo`), iguais aos do catálogo. */
+const ROTULO_EMAIL: Record<string, string> = {
+  boas_vindas: 'Boas-vindas e início do teste',
+  teste_perto_fim: 'Teste perto do fim',
+  teste_encerrado: 'Teste encerrado',
+  assinatura_criada: 'Assinatura criada',
+  fatura_disponivel: 'Fatura disponível',
+  fatura_lembrete: 'Lembrete de vencimento',
+  fatura_vencida: 'Fatura vencida',
+  fatura_reenviada: 'Fatura reenviada',
+  pagamento_confirmado: 'Pagamento confirmado',
+  estorno: 'Estorno',
+  acesso_limitado: 'Acesso limitado',
+  suspenso: 'Assinatura suspensa',
+  restabelecido: 'Acesso restabelecido',
+  liberacao_concedida: 'Liberação manual concedida',
+  liberacao_perto_fim: 'Liberação perto do fim',
+  liberacao_encerrada: 'Liberação encerrada',
+  valor_alterado: 'Valor alterado',
+  assinatura_cancelada: 'Assinatura cancelada',
+  suporte_concedido: 'Acesso de suporte concedido',
+  suporte_usado: 'Acesso de suporte usado',
+  suporte_encerrado: 'Acesso de suporte encerrado',
+  comunicado: 'Comunicado da plataforma',
+};
+
+/** Ações do superadmin e da assinatura na auditoria (sem o prefixo `super.`, `saas.`...). */
+const ROTULO_ACAO: Record<string, string> = {
+  acesso_liberar: 'Acesso liberado manualmente',
+  acesso_bloquear: 'Acesso bloqueado manualmente',
+  acesso_regra_normal: 'Acesso volta à regra normal',
+  alertas_preferencias: 'Preferências de alerta alteradas',
+  assinatura_alteracao_pedida: 'Alteração da assinatura pedida',
+  assinatura_pedida: 'Assinatura pedida',
+  auditoria_exportada: 'Auditoria exportada',
+  cadastro_alterado: 'Cadastro alterado',
+  cliente_criado: 'Cliente criado',
+  clientes_exportados: 'Clientes exportados',
+  comunicado_enviado: 'Comunicado enviado',
+  email_teste: 'E-mail de teste enviado',
+  fatura_reenviada: 'Fatura reenviada',
+  fatura_prorrogar_pedida: 'Prorrogação de fatura pedida',
+  fatura_cancelar_pedida: 'Cancelamento de fatura pedido',
+  fatura_receber_dinheiro_pedida: 'Recebimento em dinheiro pedido',
+  fatura_estornar_pedida: 'Estorno de fatura pedido',
+  faturas_exportadas: 'Faturas exportadas',
+  nota_criada: 'Nota criada',
+  plano_criado: 'Plano criado',
+  preco_cliente: 'Preço do cliente definido',
+  preco_cliente_revogado: 'Preço do cliente revogado',
+  superadmin_promovido: 'Superadmin promovido',
+  superadmin_removido: 'Superadmin removido',
+  usuario_reenviar_confirmacao: 'Confirmação de e-mail reenviada',
+  usuario_enviar_recuperacao: 'Recuperação de senha enviada',
+  usuario_encerrar_sessoes: 'Sessões encerradas',
+  usuario_bloquear: 'Usuário bloqueado',
+  usuario_desbloquear: 'Usuário desbloqueado',
+  job_reprocessado: 'Job reprocessado',
+  situacao: 'Situação da assinatura mudou',
+  contratada: 'Assinatura contratada',
+  cancelada_no_asaas: 'Assinatura cancelada no Asaas',
+  leitura: 'Acesso de suporte usado',
+};
+
+const SITUACAO_NO_EMAIL: Record<string, string> = {
+  suspensa: 'Assinatura suspensa',
+  inadimplente: 'Acesso limitado',
+  cancelada: 'Assinatura cancelada',
+};
+
+/** Texto com a primeira letra maiúscula e sem `_`, para códigos ainda sem rótulo. */
+const humanizar = (codigo: string) => {
+  const t = codigo.replace(/_/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+export function rotuloEmail(tipo: string): string {
+  if (ROTULO_EMAIL[tipo]) return ROTULO_EMAIL[tipo];
+  const teste = tipo.match(/^teste_(.+)$/);
+  if (teste) return `Teste: ${rotuloEmail(teste[1]!)}`;
+  const alerta = tipo.match(/^alerta_(.+)$/);
+  if (alerta) return `Alerta: ${humanizar(alerta[1]!).toLowerCase()}`;
+  const situacao = tipo.match(/^situacao_(.+)$/);
+  if (situacao) return SITUACAO_NO_EMAIL[situacao[1]!] ?? 'Acesso restabelecido';
+  return humanizar(tipo);
+}
+
+/** Rótulo da ação; códigos de outros módulos (ex.: `convite.aceito`) ficam como estão. */
+export function rotuloAcao(acao: string): string {
+  const m = acao.match(/^(super|saas|suporte)\.(.+)$/);
+  return (m && ROTULO_ACAO[m[2]!]) ?? (m ? humanizar(m[2]!) : acao);
+}
+
 export const OPCOES_SITUACAO = ['piloto', 'ativa', 'inadimplente', 'suspensa', 'cancelada'].map(
   (valor) => ({ valor, rotulo: ROTULO_SITUACAO[valor]! }),
 );

@@ -17,9 +17,9 @@ import {
   conferirCodigoTotp,
   usarCodigoRecuperacao,
 } from '../servicos/auth.js';
-import { emailRecuperacao, emailSenhaAlterada } from '@kondify/shared/emails';
+import { emailCadastro, emailRecuperacao, emailSenhaAlterada } from '@kondify/shared/emails';
 import { enfileirarEmail } from '../servicos/authEmail.js';
-import { EMAIL_CONFIRMADO_ATE, cadastrar } from '../servicos/cadastro.js';
+import { EMAIL_CONFIRMADO_ATE, VALIDADE_CADASTRO_MS, cadastrar } from '../servicos/cadastro.js';
 import { cifrar, gerarToken, hashCpf, hashToken } from '../servicos/cripto.js';
 import { bloqueioAtivo, minutosAte, registrarFalha, zerarFalhas } from '../servicos/ratelimit.js';
 import { conferirSenha, gerarHashSenha, problemaNaSenha } from '../servicos/senhas.js';
@@ -294,6 +294,7 @@ export const handlersAuth: Handlers = {
           nome: convites.nome,
           papel: convites.papel,
           expiraEm: convites.expiraEm,
+          envio: convites.envio,
         })
         .from(convites)
         .innerJoin(condominios, eq(condominios.id, convites.condominioId))
@@ -313,6 +314,7 @@ export const handlersAuth: Handlers = {
       nome: c.nome,
       papel: c.papel as never,
       expiraEm: c.expiraEm.toISOString(),
+      confirmarEmail: c.envio === 'manual',
     };
   },
 
@@ -343,6 +345,9 @@ export const handlersAuth: Handlers = {
         'estado_invalido',
         'Este convite não tem e-mail cadastrado. Peça ao condomínio um novo convite com e-mail.',
       );
+    // Link manual: quem tem o link não provou ser dono do e-mail. Conta nova nasce sem senha e
+    // só entra pelo link enviado a esse e-mail (D52).
+    const confirmarEmail = c.envio === 'manual' && !existente;
     let novoHash: string | null = null;
     if (existente) {
       // Conta já existe: o convite só acrescenta o papel; a senha informada precisa ser a da
@@ -351,12 +356,13 @@ export const handlersAuth: Handlers = {
       const chave = chaveLoginConta(config, existente.email);
       if (ctx.deps.rateLimit && (await ctx.plataforma((tx) => bloqueioAtivo(tx, chave, ctx.agora))))
         throw falha('conta_bloqueada');
-      if (!(await conferirSenha(existente.senhaHash, e.senha))) {
+      if (!e.senha || !(await conferirSenha(existente.senhaHash, e.senha))) {
         if (ctx.deps.rateLimit)
           await ctx.plataforma((tx) => registrarFalha(tx, chave, LIMITE_LOGIN_CONTA, ctx.agora));
         throw falha('credenciais_invalidas');
       }
-    } else {
+    } else if (!confirmarEmail) {
+      if (!e.senha) throw falha('validacao', 'Crie uma senha.', { senha: 'Crie uma senha.' });
       const problema = problemaNaSenha(e.senha, { email: c.email, nome: e.nome });
       if (problema) throw falha('validacao', problema, { senha: problema });
       novoHash = await gerarHashSenha(e.senha);
@@ -450,11 +456,29 @@ export const handlersAuth: Handlers = {
         },
         ctx.agora,
       );
+      if (confirmarEmail) {
+        const token = gerarToken(32);
+        await tx.insert(tokensSenha).values({
+          usuarioId: u.id,
+          tokenHash: hashToken(config, token),
+          expiraEm: new Date(ctx.agora.getTime() + VALIDADE_CADASTRO_MS),
+          criadoEm: ctx.agora,
+        });
+        const { appUrl } = config;
+        await enfileirarEmail(
+          tx,
+          u.email,
+          emailCadastro({ appUrl, link: `${appUrl}/cadastro/${token}` }),
+          ctx.agora,
+        );
+        return u;
+      }
       if (ctx.req.usuario) await revogarSessao(tx, ctx.req.usuario.sessaoId, ctx.agora);
       await iniciarSessao(ctx, tx, u, ctx.origem);
       return u;
     });
     if (!usuario) throw falha('token_invalido');
+    if (confirmarEmail) return { etapa: 'email' as const };
     if (usuario.totpAtivo) return { etapa: 'totp' as const };
     return { etapa: 'ok' as const, usuario: resumoUsuario(usuario) };
   },

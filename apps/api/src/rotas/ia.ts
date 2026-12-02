@@ -2,7 +2,7 @@
  * Rascunhos e assistente com IA (PRD §11). Cada handler junta os dados e reserva o uso na transação
  * da rota; a chamada ao Fusai só acontece depois do commit (`depoisDoCommit`).
  *
- * `iaLerDocumento` segue sem handler (501): o formato de imagem e PDF do Fusai não está confirmado,
+ * `iaLerDocumento` segue sem handler (501, D54): o formato de imagem e PDF do Fusai não está confirmado,
  * e não há como ocultar CPF e dados bancários dentro de uma imagem.
  */
 import { and, desc, eq } from 'drizzle-orm';

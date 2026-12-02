@@ -1,13 +1,25 @@
 /** /m/ocorrencias e /m/multas (PRD §10.3 e §10.4). */
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { formatarDia } from '@kondify/shared';
 import { chamar } from '../api/cliente';
 import { useMe } from '../api/consultas';
 import type { RespostaDe } from '../api/tipos';
-import { Abrir, Formulario, Pagina, Texto, TextoLongo } from '../gestao/comunicados/comum';
+import {
+  Abrir,
+  Formulario,
+  Pagina,
+  Texto,
+  TextoLongo,
+  erroNoCampo,
+} from '../gestao/comunicados/comum';
+import { enviarArquivo } from '../gestao/financeiro/arquivos';
 import { hoje } from '../gestao/financeiro/comum';
 import { formatarDataHora } from '../gestao/painel/comum';
-import { STATUS as STATUS_MULTA, TIPO as TIPO_MULTA } from '../gestao/multas/Multas';
+import {
+  AnexosDefesa,
+  STATUS as STATUS_MULTA,
+  TIPO as TIPO_MULTA,
+} from '../gestao/multas/Multas';
 import { Detalhe, STATUS } from '../gestao/ocorrencias/Ocorrencias';
 import { CaixaMarcacao, Campo, ValorEmReais } from '../ui';
 import {
@@ -24,6 +36,7 @@ type Ocorrencia = RespostaDe<'ocorrenciaObter'>;
 type Multa = RespostaDe<'multaDefesa'>;
 
 const MAX_FOTOS = 6;
+const MAX_ANEXOS_DEFESA = 5;
 
 function NovaOcorrencia({ fechar }: { fechar: () => void }) {
   const unidades = useMinhasUnidades();
@@ -161,27 +174,56 @@ export function Ocorrencias() {
 /* ------------------------------------------------------------------ multas */
 
 function Defesa({ multa, fechar }: { multa: Multa; fechar: () => void }) {
+  const idAnexos = useId();
   const [texto, setTexto] = useState('');
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  // Se a gravação falhar, tentar de novo não envia o mesmo arquivo outra vez.
+  const enviados = useRef(new Map<File, string>());
+  async function enviar() {
+    if (arquivos.length > MAX_ANEXOS_DEFESA)
+      throw erroNoCampo('anexoIds', `Envie até ${MAX_ANEXOS_DEFESA} anexos.`);
+    const anexoIds: string[] = [];
+    for (const a of arquivos) {
+      const id = enviados.current.get(a) ?? (await enviarArquivo(a));
+      enviados.current.set(a, id);
+      anexoIds.push(id);
+    }
+    return chamar('multaDefesa', { params: { id: multa.id }, corpo: { texto, anexoIds } });
+  }
   return (
     <Formulario
       titulo="Enviar defesa"
-      descricao="Dá para enviar uma defesa só, em texto. Ela não pode ser alterada depois."
+      descricao="Dá para enviar uma defesa só. Ela não pode ser alterada depois."
       sucesso="Defesa enviada."
-      enviar={() => chamar('multaDefesa', { params: { id: multa.id }, corpo: { texto } })}
+      enviar={enviar}
       fechar={fechar}
     >
       {(erros) => (
-        <TextoLongo
-          rotulo="Sua defesa"
-          maxLength={5000}
-          valor={texto}
-          onValor={setTexto}
-          erro={erros.texto}
-        />
+        <>
+          <TextoLongo
+            rotulo="Sua defesa"
+            maxLength={5000}
+            valor={texto}
+            onValor={setTexto}
+            erro={erros.texto}
+          />
+          <div>
+            <label htmlFor={idAnexos}>Anexos (opcional, até {MAX_ANEXOS_DEFESA})</label>
+            <input
+              id={idAnexos}
+              type="file"
+              multiple
+              accept=".pdf,.png,.jpg,.jpeg,.webp"
+              onChange={(e) => setArquivos([...(e.target.files ?? [])])}
+            />
+            {erros.anexoIds ? <p role="alert">{erros.anexoIds}</p> : null}
+          </div>
+        </>
       )}
     </Formulario>
   );
 }
+
 
 export function Multas() {
   const unidades = useMinhasUnidades();
@@ -214,6 +256,7 @@ export function Multas() {
                   <>
                     <h3>Defesa</h3>
                     <Texto>{m.defesa}</Texto>
+                    <AnexosDefesa multa={m} />
                   </>
                 ) : null}
                 {m.decisao ? (

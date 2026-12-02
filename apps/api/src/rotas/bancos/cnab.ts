@@ -1,10 +1,11 @@
 /**
  * Remessas e retornos CNAB. Quem gera a remessa é o worker, porque o CPF do pagador não pode ser
- * lido pelo papel da API (RLS). Por isso `remessaCriar` continua em 501 (ver o relatório da A7).
+ * lido pelo papel da API (RLS): `remessaCriar` só põe o pedido na fila do worker (D53).
  */
 import { readFile } from 'node:fs/promises';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { schema } from '@kondify/db';
+import { enfileirarBanco } from '@kondify/financeiro/financeiroBanco';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { caminhoAbsoluto, sha256 } from '../../servicos/arquivos.js';
@@ -17,7 +18,7 @@ import { DOCUMENTOS_POR_BANCO } from '../../servicos/condominioTransicao.js';
 import { exigirArquivo } from '../../servicos/financeiroBase.js';
 import { depoisDe, paginar, registrar } from '../financeiro/comum.js';
 
-const { arquivos, remessasCnab, retornosCnab } = schema;
+const { arquivos, conexoesBancarias, remessasCnab, retornosCnab } = schema;
 
 const respostaRetorno = (r: Retorno) => ({ ...r, criadoEm: r.criadoEm.toISOString() });
 
@@ -42,11 +43,35 @@ export const handlersCnab: Handlers = {
     return paginar(
       lista.map((r) => ({
         ...r,
-        status: r.status as SaidaHandler<'remessaCriar'>['status'],
+        status: r.status as SaidaHandler<'remessasListar'>['itens'][number]['status'],
         criadoEm: r.criadoEm.toISOString(),
       })),
       limite,
     );
+  },
+
+  async remessaCriar(ctx) {
+    const { conexaoId } = ctx.corpo;
+    // Filtro do condomínio explícito, além do RLS.
+    const [conexao] = await ctx.tx
+      .select({ id: conexoesBancarias.id })
+      .from(conexoesBancarias)
+      .where(
+        and(
+          eq(conexoesBancarias.id, conexaoId),
+          eq(conexoesBancarias.condominioId, ctx.condominio.id),
+          inArray(conexoesBancarias.provedor, ['cnab240', 'cnab400']),
+          ne(conexoesBancarias.status, 'desativada'),
+        ),
+      );
+    if (!conexao)
+      throw falha('validacao', 'Escolha uma conexão CNAB ativa.', {
+        conexaoId: 'Conexão inválida.',
+      });
+    // Um job por conexão: pedir de novo com um pendente não cria outro.
+    await enfileirarBanco(ctx.tx, ctx.condominio.id, 'banco.remessa', [conexao.id], ctx.agora);
+    await registrar(ctx, 'banco.remessa_pedida', 'conexao_bancaria', conexao.id, null, null);
+    return { conexaoId: conexao.id, agendada: true as const };
   },
 
   async remessaBaixar(ctx) {

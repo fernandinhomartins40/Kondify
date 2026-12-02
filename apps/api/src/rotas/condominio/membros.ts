@@ -392,6 +392,7 @@ export const handlersMembros: Handlers = {
         ...dados,
         ...token,
         email,
+        envio: gerarLink ? 'manual' : 'email',
         unidadeId,
         subtipo: morador ? dados.subtipo : null,
         condominioId: ctx.condominio.id,
@@ -413,7 +414,8 @@ export const handlersMembros: Handlers = {
     const { link, ...token } = novoToken(ctx);
     const [c] = await ctx.tx
       .update(convites)
-      .set({ ...token, status: 'pendente' })
+      // O novo token vai pelo e-mail: o aceite volta a provar o endereço.
+      .set({ ...token, status: 'pendente', envio: 'email' })
       .where(
         and(
           eq(convites.id, ctx.params.id),

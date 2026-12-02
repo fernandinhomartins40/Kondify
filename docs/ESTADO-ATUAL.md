@@ -270,3 +270,12 @@ Todas as tarefas da Onda 2 (A5 a A12) foram integradas. Ficaram as pendências a
 ## 15. Atualização: ambiente de demonstração (01/12/2026)
 - Os condomínios Vila Serena (96 unidades, completo) e Solar dos Ipês (20 unidades), ambos "(DEMO)", têm mais de 150 contas de teste e 6 meses de histórico. Contas, senha, cenários e roteiro: **docs/TESTES.md**. Decisão: D51.
 - Comando na VPS: `docker compose --profile ferramentas run --rm migrate node node_modules/@kondify/db/dist/cli/demo.js`.
+
+## 16. Atualização: pendências das seções 11 a 14 (02/12/2026)
+Decisões: D52 a D55. Migração nova: `0003_convite_envio_defesa_anexos` (`convites.envio` e `multas.defesa_anexos`).
+
+**Fechadas:** link manual de convite (a senha da conta nova só sai pelo e-mail do convite); `meExcluir` apaga `notificacoes`; limite de requisições em `importacaoPreview`; aceite dos termos no cadastro do prestador; anexos do edital para o morador; defesa de multa com anexos; perfil, avisos e push para gestão e portaria; novos códigos de recuperação do 2FA pela tela; rótulos do /super; aviso ao morador na baixa por retorno CNAB; testes dos avisos de prestação de contas, acordo e proposta; `remessaCriar` (põe o pedido na fila do worker).
+
+**Já estavam resolvidas:** o e-mail do convite entra na fila na mesma transação (D50); configurações financeiras para o porteiro (D47).
+
+**Continuam abertas:** `iaLerDocumento` em 501 (D54); voto secreto (D40) e os itens de validação jurídica da seção 12; as demais pendências de contrato, schema e testes das seções 11 a 14 que não estão na lista acima.
