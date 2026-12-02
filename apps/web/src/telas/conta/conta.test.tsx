@@ -216,21 +216,29 @@ describe('/convite/:token', () => {
 });
 
 describe('/2fa/configurar', () => {
-  it('QR gerado no aparelho, confirma o código e mostra os 10 códigos de recuperação', async () => {
+  it('pede a senha, gera o QR no aparelho, confirma o código e mostra os 10 códigos', async () => {
     const codigos = Array.from({ length: 10 }, (_, i) => `AB${i}C-D${i}EF`);
     let ativo = false;
-    fetchFalso({
+    let reautenticado = false;
+    const f = fetchFalso({
       'GET /api/me': () => ({
         corpo: criarMe({ totpAtivo: ativo, membros: [membro(COND_A, 'Jardim', 'sindico')] }),
       }),
       'GET /api/me/2fa': { corpo: { ativo: false, obrigatorio: true, codigosRestantes: 0 } },
-      'POST /api/me/2fa/iniciar': {
-        corpo: {
-          urlOtpauth:
-            'otpauth://totp/Kondify:ana%40kondify.test?secret=JBSWY3DPEHPK3PXP&issuer=Kondify',
-          segredo: 'JBSWY3DPEHPK3PXP',
-        },
+      'POST /api/auth/reautenticar': () => {
+        reautenticado = true;
+        return { corpo: { validoAte: '2026-11-29T21:00:00-03:00' } };
       },
+      'POST /api/me/2fa/iniciar': () =>
+        reautenticado
+          ? {
+              corpo: {
+                urlOtpauth:
+                  'otpauth://totp/Kondify:ana%40kondify.test?secret=JBSWY3DPEHPK3PXP&issuer=Kondify',
+                segredo: 'JBSWY3DPEHPK3PXP',
+              },
+            }
+          : { status: 403, corpo: { erro: 'Confirme.', codigo: 'reautenticar' } },
       'POST /api/me/2fa/confirmar': () => {
         ativo = true;
         return { corpo: { codigosRecuperacao: codigos } };
@@ -238,6 +246,14 @@ describe('/2fa/configurar', () => {
     });
     renderizar('/2fa/configurar?voltar=%2Fgestao');
     fireEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+    // Sem 2FA ativo, a confirmação é só a senha (D60).
+    const dialogo = await screen.findByRole('dialog', { name: 'Confirme que é você' });
+    expect(within(dialogo).queryByLabelText('Código do app autenticador')).toBeNull();
+    fireEvent.change(within(dialogo).getByLabelText('Senha'), { target: { value: 'minha-senha' } });
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Confirmar' }));
+    const corpo = () =>
+      f.mock.calls.find(([u]) => String(u) === '/api/auth/reautenticar')?.[1]?.body;
+    await waitFor(() => expect(JSON.parse(String(corpo()))).toEqual({ senha: 'minha-senha' }));
     expect(
       await screen.findByRole('img', { name: 'QR code para o app autenticador' }),
     ).toBeInTheDocument();

@@ -272,6 +272,10 @@ describe('2FA', () => {
 
   it('ativação pelo app: iniciar → confirmar → 10 códigos de recuperação de uso único', async () => {
     const cookie = await sessaoDe(amb, ID.beatriz);
+    // Quem só tem a sessão (cookie roubado) não troca o autenticador: pede a senha de novo (D60).
+    expect((await amb.chamar('me2faIniciar', { cookie })).json().codigo).toBe('reautenticar');
+    const re = await amb.chamar('authReautenticar', { cookie, corpo: { senha: SENHA } });
+    expect(re.statusCode, re.body).toBe(200);
     const ini = await amb.chamar('me2faIniciar', { cookie });
     expect(ini.statusCode, ini.body).toBe(200);
     const { segredo, urlOtpauth } = ini.json();
@@ -290,7 +294,8 @@ describe('2FA', () => {
     expect(codigos).toHaveLength(10);
     const status = await amb.chamar('me2faStatus', { cookie });
     expect(status.json()).toEqual({ ativo: true, obrigatorio: true, codigosRestantes: 10 });
-    // Não pode desativar: é síndica (e a rota pede reautenticação).
+    // Não pode desativar: é síndica (e a rota pede reautenticação, que já venceu).
+    amb.relogio.avancar(11 * 60_000);
     const des = await amb.chamar('me2faDesativar', {
       cookie,
       corpo: { senha: SENHA, codigo: codigoAtual(amb, segredo) },

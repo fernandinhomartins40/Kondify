@@ -330,7 +330,7 @@ export const ROTAS = {
   me2faIniciar: rota({
     metodo: 'POST',
     caminho: '/me/2fa/iniciar',
-    guarda: login,
+    guarda: loginReauth,
     descricao: 'Gera o segredo TOTP (cifrado) e o otpauth:// do QR.',
     resposta: au.Totp2faIniciarResposta,
     limite: L_SENSIVEL,
@@ -338,7 +338,7 @@ export const ROTAS = {
   me2faConfirmar: rota({
     metodo: 'POST',
     caminho: '/me/2fa/confirmar',
-    guarda: login,
+    guarda: loginReauth,
     descricao: 'Ativa o 2FA e devolve os 10 códigos de recuperação.',
     corpo: au.Totp2faConfirmarEntrada,
     resposta: au.Totp2faConfirmarResposta,

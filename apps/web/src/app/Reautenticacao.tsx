@@ -10,7 +10,7 @@ type Pedido = { resolver: (ok: boolean) => void };
 
 /**
  * 403 `reautenticar` (PRD §3): ações críticas pedem senha + código do app autenticador dos
- * últimos 10 minutos. O cliente HTTP abre este modal e, se der certo, repete a chamada.
+ * últimos 10 minutos (sem 2FA ativo, só a senha: é o caso de ativar o 2FA, D60). O cliente HTTP abre este modal e, se der certo, repete a chamada.
  */
 export function ProvedorReautenticacao({ children }: { children: ReactNode }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
@@ -60,7 +60,11 @@ function ModalReautenticacao({ onConcluir }: { onConcluir: (ok: boolean) => void
     <Modal
       aberto
       titulo="Confirme que é você"
-      descricao="Por segurança, confirme sua senha e o código do app autenticador."
+      descricao={
+        comTotp
+          ? 'Por segurança, confirme sua senha e o código do app autenticador.'
+          : 'Por segurança, confirme sua senha.'
+      }
       onFechar={() => onConcluir(false)}
     >
       <form onSubmit={enviar} noValidate>

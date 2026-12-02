@@ -326,3 +326,7 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **Problema:** `exigirArquivo` só conferia que o arquivo existia. Com o id de uma remessa CNAB, de um anexo de defesa de multa ou de uma procuração, a gestão o punha como documento de lançamento com `anexoPublico` ou como anexo do edital, e ele abria para os moradores.
 - **Regra:** `lancamentoCriar` e o edital usam `exigirMeusArquivos` (só o que a própria pessoa enviou; no edital, também o que já estava anexado). `exigirMeusArquivos` nunca aceita uma remessa CNAB, nem enviada pela própria pessoa. `exigirArquivo` fica como está nas rotas do financeiro de outro módulo (cobranças, contas a pagar, conciliação), onde o arquivo não vira público.
 - **Exportação ao contador:** o lançamento cujo documento é uma remessa entra sem o documento (nem no CSV nem no ZIP).
+
+## D60. Ativar o 2FA pede a senha de novo (auditoria, 02/12/2026)
+- **Problema:** `me2faIniciar` e `me2faConfirmar` só exigiam login. Quem pegasse uma sessão aberta (cookie, aparelho destravado) de uma conta sem 2FA ativava o próprio autenticador e trancava o dono fora.
+- **Regra:** as duas rotas usam a guarda `loginReauth`, como desativar e gerar códigos novos. Sem 2FA ativo, `authReautenticar` pede só a senha. Na web, o cliente HTTP já abre o modal de reautenticação no 403 `reautenticar` e repete a chamada; o modal deixa de citar o código do app quando a conta ainda não tem 2FA. A reautenticação vale 10 minutos; se vencer entre o QR e o código, o modal aparece de novo.

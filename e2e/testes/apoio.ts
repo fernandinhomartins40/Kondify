@@ -153,6 +153,8 @@ export async function entrar(
     await p.ok('POST', '/auth/2fa', { codigo: await proximoCodigo(email) });
   if (!opcoes.gestao) return p;
   if (!totp.has(email)) {
+    // Ativar o 2FA pede a senha de novo (D60); sem 2FA ativo, a reautenticação é só a senha.
+    await p.ok('POST', '/auth/reautenticar', { senha: SENHA });
     const { segredo } = await p.ok<{ segredo: string }>('POST', '/me/2fa/iniciar');
     totp.set(email, { segredo, ultimo: 0 });
     await p.ok('POST', '/me/2fa/confirmar', { codigo: await proximoCodigo(email) });
