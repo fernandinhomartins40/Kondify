@@ -140,6 +140,7 @@ const cadastrar = (token: string, email: string, extra: object = {}) =>
       documento: cnpj(4000 + seq),
       telefone: '11987654321',
       senha: SENHA,
+      aceiteTermos: true,
       ...extra,
     },
   });
@@ -262,11 +263,13 @@ describe('convite e cadastro do prestador', () => {
     const errado = await cadastrar(token, 'outro@kondify.test');
     expect(errado.json().campos).toHaveProperty('email');
     expect((await cadastrar(token, email, { senha: '1234567890' })).statusCode).toBe(400);
+    expect((await cadastrar(token, email, { aceiteTermos: false })).statusCode).toBe(400);
     const rs = await Promise.all([cadastrar(token, email), cadastrar(token, email)]);
     expect(rs.filter((x) => x.statusCode === 200)).toHaveLength(1);
     expect((await cadastrar(token, email)).json().codigo).toBe('token_invalido');
     const contas = await db((tx) => tx.select().from(usuarios).where(eq(usuarios.email, email)));
     expect(contas).toHaveLength(1);
+    expect(contas[0]!.termosAceitosEm).toEqual(amb.relogio.agora());
   });
 
   it('vence no fim do prazo da cotação, no horário de São Paulo', async () => {

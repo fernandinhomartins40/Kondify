@@ -66,6 +66,7 @@ export const PrestadorCadastroEntrada = z.object({
   email: Email,
   telefone: Telefone,
   senha: z.string().min(10).max(200),
+  aceiteTermos: z.literal(true, { error: 'Aceite os termos para continuar.' }),
 });
 export const PrestadorCotacaoResposta = z.object({
   id: Uuid,

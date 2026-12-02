@@ -8,7 +8,7 @@ import { CHAVE_ME } from '../api/consultas';
 import { validar } from '../app/formulario';
 import { useAcao } from '../gestao/painel/comum';
 import { LayoutConta } from '../telas/conta/LayoutConta';
-import { Aviso, Botao, Campo } from '../ui';
+import { Aviso, Botao, CaixaMarcacao, Campo } from '../ui';
 
 const VAZIO = { nome: '', documento: '', email: '', telefone: '', senha: '' };
 
@@ -17,6 +17,7 @@ export function CadastroPrestador() {
   const navegar = useNavigate();
   const cliente = useQueryClient();
   const [v, setV] = useState(VAZIO);
+  const [aceite, setAceite] = useState(false);
   const { enviando, campos, setCampos, executar, aviso } = useAcao();
   const campo = (nome: keyof typeof VAZIO) => ({
     valor: v[nome],
@@ -26,7 +27,7 @@ export function CadastroPrestador() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    const r = validar(PrestadorCadastroEntrada, { ...v, token });
+    const r = validar(PrestadorCadastroEntrada, { ...v, token, aceiteTermos: aceite });
     if (!r.ok) return setCampos(r.campos);
     await executar(async () => {
       const { etapa } = await chamar('pCadastro', { corpo: r.dados });
@@ -59,10 +60,17 @@ export function CadastroPrestador() {
           ajuda="Pelo menos 10 caracteres. Evite senhas óbvias."
           {...campo('senha')}
         />
-        <p>
-          Ao continuar, você aceita os <Link to="/termos">termos de uso</Link> e a{' '}
-          <Link to="/privacidade">política de privacidade</Link>.
-        </p>
+        <CaixaMarcacao marcado={aceite} onMarcado={setAceite} erro={campos.aceiteTermos}>
+          Li e aceito os{' '}
+          <Link to="/termos" target="_blank" rel="noopener noreferrer">
+            termos de uso
+          </Link>{' '}
+          e a{' '}
+          <Link to="/privacidade" target="_blank" rel="noopener noreferrer">
+            política de privacidade
+          </Link>
+          .
+        </CaixaMarcacao>
         <Botao type="submit" bloco carregando={enviando}>
           Continuar
         </Botao>

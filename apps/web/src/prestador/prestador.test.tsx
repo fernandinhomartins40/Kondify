@@ -37,15 +37,17 @@ describe('área do prestador', () => {
     const continuar = () => fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     const post = () => f.mock.calls.find(([, i]) => i?.method === 'POST');
     continuar();
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
     expect(post()).toBeUndefined();
     digitar('CPF ou CNPJ', '11.222.333/0001-81');
+    fireEvent.click(screen.getByRole('checkbox'));
     continuar();
     expect(await screen.findByText('Pintura da fachada')).toBeInTheDocument();
     expect(screen.getByTestId('local')).toHaveTextContent('/p');
     expect(JSON.parse(String(post()![1]!.body))).toMatchObject({
       token,
       documento: '11222333000181',
+      aceiteTermos: true,
     });
   });
 

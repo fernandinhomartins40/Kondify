@@ -177,8 +177,14 @@ export const handlersPrestador: Handlers = {
           .returning({ id: cotacaoConvites.id });
         if (!usado) return null;
         let u: Usuario;
-        if (existente) u = existente;
-        else {
+        if (existente) {
+          u = existente;
+          if (!u.termosAceitosEm)
+            await tx
+              .update(usuarios)
+              .set({ termosAceitosEm: ctx.agora })
+              .where(eq(usuarios.id, u.id));
+        } else {
           const [novo] = await tx
             .insert(usuarios)
             .values({
@@ -187,6 +193,7 @@ export const handlersPrestador: Handlers = {
               email: e.email,
               telefone: e.telefone,
               senhaHash: novoHash,
+              termosAceitosEm: ctx.agora,
               criadoEm: ctx.agora,
             })
             .returning();

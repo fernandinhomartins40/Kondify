@@ -252,6 +252,7 @@ describe('convites', () => {
           documento: '11.222.333/0001-81',
           telefone: '11987654321',
           senha: NOVA,
+          aceiteTermos: true,
         },
       });
     expect((await cadastrar(adulterar(token))).statusCode).toBe(400);
