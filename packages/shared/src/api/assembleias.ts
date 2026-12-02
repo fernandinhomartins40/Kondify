@@ -11,7 +11,7 @@ import {
   TIPOS_PROCURACAO,
   TIPOS_QUORUM,
 } from '../dominio.js';
-import { DataHora, Texto, TextoOpcional, Uuid } from './comum.js';
+import { ArquivoRef, DataHora, Texto, TextoOpcional, Uuid } from './comum.js';
 
 export const ItemPautaEntrada = z
   .object({
@@ -81,6 +81,8 @@ export const AssembleiaResposta = z.object({
   convocadaEm: DataHora.nullable(),
   encerraEm: DataHora.nullable(),
   itens: z.array(ItemPautaResposta),
+  /** Anexos do edital: quem vê a assembleia pode baixá-los (`arquivoBaixar`). */
+  anexos: z.array(ArquivoRef),
   ataDocumentoId: Uuid.nullable(),
 });
 

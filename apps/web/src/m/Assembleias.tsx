@@ -19,7 +19,7 @@ import {
   type Item,
 } from '../gestao/assembleias/rotulos';
 import { Pagina, Texto } from '../gestao/comunicados/comum';
-import { Acao, gravar, useDados } from '../gestao/financeiro/comum';
+import { Acao, Baixar, gravar, useDados } from '../gestao/financeiro/comum';
 import { formatarDataHora, useAcao, useConsulta } from '../gestao/painel/comum';
 import { EH_APP } from '../nativo/plataforma';
 import { Aviso, Botao, Cartao, Seletor, useToast } from '../ui';
@@ -199,6 +199,20 @@ function Edital({ a }: { a: Dados }) {
         </p>
       ) : null}
       {a.instrucoes ? <Texto>{a.instrucoes}</Texto> : null}
+      {a.anexos.length ? (
+        <>
+          <h3>Anexos do edital</h3>
+          <ul>
+            {a.anexos.map((x) => (
+              <li key={x.id}>
+                <Baixar rota="arquivoBaixar" params={{ id: x.id }} nome={x.nome}>
+                  {x.nome}
+                </Baixar>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </Cartao>
   );
 }

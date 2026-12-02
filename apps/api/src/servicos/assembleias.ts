@@ -10,6 +10,7 @@ import { schema, type Transacao } from '@kondify/db';
 import { podeReceberProcuracao, type SubtipoMorador } from '@kondify/shared';
 import { falha } from '../http/erros.js';
 import type { SaidaHandler } from '../http/registrar.js';
+import { refsDeArquivos } from './comunidadeArquivos.js';
 import { lerConfiguracoes } from './financeiroBase.js';
 import { enfileirarNotificacao, type Aviso } from './notificar.js';
 import { rotuloUnidade } from './unidades.js';
@@ -219,6 +220,10 @@ export async function responderAssembleias(
     usuarioId,
     itens.map((i) => i.id),
   );
+  const anexos = await refsDeArquivos(
+    tx,
+    lista.flatMap((a) => a.anexos as string[]),
+  );
   return lista.map((a) => ({
     id: a.id,
     tipo: a.tipo as AssembleiaResposta['tipo'],
@@ -233,6 +238,7 @@ export async function responderAssembleias(
     itens: itens
       .filter((i) => i.assembleiaId === a.id)
       .map((i) => responderItem(i, meus.get(i.id) ?? null)),
+    anexos: anexos(a.anexos),
     // Em redação, o documento anterior (se houver) não vale mais.
     ataDocumentoId: a.status === 'ata_em_redacao' ? null : a.ataDocumentoId,
   }));

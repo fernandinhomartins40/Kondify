@@ -44,6 +44,7 @@ const base: Assembleia = {
   convocadaEm: null,
   encerraEm: null,
   itens: [item],
+  anexos: [],
   ataDocumentoId: null,
 };
 const EM = '2026-11-20T15:00:00.000Z';

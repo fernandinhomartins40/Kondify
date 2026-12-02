@@ -74,6 +74,25 @@ describe('edital', () => {
     expect((await criar({ encerraEm: '2027-01-30T19:00:00-03:00' })).statusCode).toBe(200);
   });
 
+  it('anexos do edital: o morador baixa depois da convocação, nunca no rascunho', async () => {
+    const pdf = await t.enviarPdf('carlos');
+    const a = await t.ok('assembleiaCriar', 'carlos', { corpo: edital({ anexoIds: [pdf] }) });
+    expect(a.anexos).toMatchObject([{ id: pdf, tipo: 'application/pdf' }]);
+    const baixar = () => t.chamar('arquivoBaixar', 'julia', { params: { id: pdf } });
+    expect((await baixar()).statusCode).toBe(404);
+    await t.ok('assembleiaConvocar', 'carlos', { params: { id: a.id } });
+    const vista = await t.ok('assembleiaObter', 'julia', { params: { id: a.id } });
+    expect(vista.anexos.map((x) => x.id)).toEqual([pdf]);
+    expect((await baixar()).statusCode).toBe(200);
+    // Outro condomínio não alcança o arquivo (RLS), mesmo com o id.
+    const fora = await t.amb.chamar('arquivoBaixar', {
+      cookie: t.cookie('carlos'),
+      condominio: ID.aurora,
+      params: { id: pdf },
+    });
+    expect(fora.statusCode).toBe(404);
+  });
+
   it('rascunho é só da gestão, e depois da convocação o edital não muda', async () => {
     const a = await t.ok('assembleiaCriar', 'carlos', { corpo: edital() });
     const params = { id: a.id };

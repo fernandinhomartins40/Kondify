@@ -2,10 +2,11 @@
 import { and, asc, desc, eq, isNotNull, not, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import { dataSql, schema, type Transacao } from '@kondify/db';
-import { GESTAO, diaEmSaoPaulo, diasEntre } from '@kondify/shared';
+import { COMUNIDADE, GESTAO, diaEmSaoPaulo, diasEntre } from '@kondify/shared';
 import { DataHora, Uuid, type ROTAS } from '@kondify/shared/api';
 import { apagar } from '../../http/banco.js';
 import { falha } from '../../http/erros.js';
+import type { VerificadorArquivo } from '../../contexto.js';
 import type { Handlers } from '../../http/registrar.js';
 import {
   EM_SESSAO,
@@ -39,6 +40,17 @@ const VISIVEL = and(
   not(eq(assembleias.status, 'rascunho')),
   sql`(${assembleias.status} <> 'cancelada' or ${isNotNull(assembleias.convocadaEm)})`,
 )!;
+
+/** Anexo do edital: quem vê a assembleia (PRD §9.2) pode baixá-lo. */
+export const verificadorAnexoAssembleia: VerificadorArquivo = async (tx, arquivo, quem) => {
+  if (!quem.papeis.some((p) => COMUNIDADE.includes(p))) return false;
+  const [a] = await tx
+    .select({ id: assembleias.id })
+    .from(assembleias)
+    .where(and(sql`${assembleias.anexos} @> ${JSON.stringify([arquivo.id])}::jsonb`, VISIVEL))
+    .limit(1);
+  return !!a;
+};
 
 /** 404 para quem não pode ver: não confirma que a assembleia existe. */
 export async function exigirVisivel(
