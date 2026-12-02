@@ -110,7 +110,10 @@ describe('guarda por papel', () => {
     renderizar('/inicio');
     await waitFor(() => expect(local()).toBe('/super'));
     // A14: o painel é carregado sob demanda e abre na Visão geral.
-    expect(await screen.findByRole('heading', { level: 1, name: 'Visão geral' })).toBeInTheDocument();
+    // O import sob demanda passa de 1 s com a suíte inteira rodando: espera maior só aqui.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Visão geral' }, { timeout: 15_000 }),
+    ).toBeInTheDocument();
   });
 
   it('prestador entra em /p; quem não é, não', async () => {
