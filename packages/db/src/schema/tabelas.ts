@@ -401,6 +401,11 @@ export const convites = pgTable(
     /** Token de 32 bytes: só o hash fica no banco (PRD §6.4). */
     tokenHash: text('token_hash').notNull().unique('convites_token_hash_uq'),
     status: text('status').notNull().default('pendente'),
+    /**
+     * `manual`: o link saiu na tela, sem passar pelo e-mail. No aceite de conta nova, a senha só
+     * é criada pelo link enviado ao e-mail do convite (D52).
+     */
+    envio: text('envio').notNull().default('email'),
     expiraEm: ts('expira_em').notNull(),
     aceitoEm: ts('aceito_em'),
     aceitoPor: usuarioRef('aceito_por'),
@@ -410,6 +415,7 @@ export const convites = pgTable(
   (t) => [
     noDominio('convites_papel_ck', 'papel', PAPEIS_CONDOMINIO),
     noDominio('convites_status_ck', 'status', STATUS_CONVITE),
+    noDominio('convites_envio_ck', 'envio', ['email', 'manual']),
     noDominio('convites_subtipo_ck', 'subtipo', SUBTIPOS_MORADOR),
     ...indices('convites', t, 'condominioId', 'unidadeId', 'aceitoPor', 'criadoPor', 'expiraEm'),
   ],
@@ -1478,6 +1484,8 @@ export const multas = pgTable(
     status: text('status').notNull().default('notificada'),
     prazoDefesa: date('prazo_defesa').notNull(),
     defesa: text('defesa'),
+    /** Ids de `arquivos` enviados pelo próprio morador com a defesa. */
+    defesaAnexos: jsonb('defesa_anexos').notNull().default([]),
     decisao: text('decisao'),
     cobrancaId: uuid('cobranca_id').references(() => cobrancas.id),
     criadoPor: usuarioRef('criado_por').notNull(),

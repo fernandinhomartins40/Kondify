@@ -258,7 +258,7 @@ export const ROTAS = {
     guarda: publica,
     descricao: 'Aceita o convite, cria a senha, registra o aceite dos termos.',
     corpo: au.AceitarConviteEntrada,
-    resposta: au.SessaoResposta,
+    resposta: au.ConviteAceiteResposta,
     limite: L_CONVITE,
   }),
   authReautenticar: rota({

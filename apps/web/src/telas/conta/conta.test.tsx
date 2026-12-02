@@ -158,6 +158,7 @@ describe('/convite/:token', () => {
     nome: 'Bia Lima',
     papel: 'morador',
     expiraEm: '2026-12-06T10:00:00-03:00',
+    confirmarEmail: false,
   };
 
   it('aceita o convite com senha e termos e entra', async () => {
@@ -189,6 +190,20 @@ describe('/convite/:token', () => {
       senha: 'senha-muito-boa',
       aceiteTermos: true,
     });
+  });
+
+  it('link manual sem conta: a senha é criada pelo e-mail do convite', async () => {
+    const f = fetchFalso({
+      [`GET /api/auth/convite/${token}`]: { corpo: { ...info, confirmarEmail: true } },
+      'POST /api/auth/convite/aceitar': { corpo: { etapa: 'email' } },
+    });
+    renderizar(`/convite/${token}`);
+    await screen.findByRole('heading', { name: 'Bem-vindo ao Edifício Aurora' });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Aceitar convite' }));
+    expect(await screen.findByText(/Enviamos um link ao e-mail do convite/)).toBeInTheDocument();
+    const corpo = f.mock.calls.find(([u]) => String(u) === '/api/auth/convite/aceitar')?.[1]?.body;
+    expect(JSON.parse(String(corpo))).toEqual({ token, nome: 'Bia Lima', aceiteTermos: true });
   });
 
   it('convite inválido mostra o aviso', async () => {

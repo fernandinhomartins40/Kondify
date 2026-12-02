@@ -77,6 +77,7 @@ describe('cabeçalhos e caminho', () => {
           nome: 'Bia',
           papel: 'morador',
           expiraEm: '2026-12-01T10:00:00-03:00',
+          confirmarEmail: false,
         },
       },
     });
