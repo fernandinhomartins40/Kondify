@@ -77,7 +77,9 @@ jobs:
       - name: xcodebuild (simulador, sem assinatura)
         if: env.CHAVE_P8 == ''
         working-directory: apps/mobile/ios/App
+        # pipefail: sem ele o `| tail` esconde a falha do xcodebuild e o job sai verde.
         run: |
+          set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -40
