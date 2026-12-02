@@ -3,7 +3,7 @@ import { inArray } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import { falha } from '../http/erros.js';
 
-const { arquivos } = schema;
+const { arquivos, remessasCnab } = schema;
 
 type Arquivo = typeof arquivos.$inferSelect;
 
@@ -39,8 +39,15 @@ export async function exigirMeusArquivos(
   const unicos = [...new Set(ids)];
   if (!unicos.length) return [];
   const linhas = await ctx.tx.select().from(arquivos).where(inArray(arquivos.id, unicos));
+  // A remessa CNAB (CPFs) nunca vira anexo, nem se o arquivo for da própria pessoa.
+  const remessas = await ctx.tx
+    .select({ id: remessasCnab.arquivoId })
+    .from(remessasCnab)
+    .where(inArray(remessasCnab.arquivoId, unicos));
   const validos = linhas.filter(
-    (a) => a.enviadoPor === ctx.usuario.id || jaAnexados.includes(a.id),
+    (a) =>
+      (a.enviadoPor === ctx.usuario.id || jaAnexados.includes(a.id)) &&
+      !remessas.some((r) => r.id === a.id),
   );
   if (validos.length !== unicos.length)
     throw falha('validacao', 'Arquivo não encontrado. Envie o arquivo de novo.', {

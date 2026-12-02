@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { comPlataforma, schema, type Transacao } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
 import { ID, ativarTotp, criarAmbiente, sessaoDe, type Ambiente } from './ajuda.js';
+import { edital } from './assembleias-ajuda.js';
 
 let amb: Ambiente;
 const sessoes: Record<string, string> = {};
@@ -167,4 +168,70 @@ it('remessa (tem CPFs) não sai por esta rota nem para o síndico', async () => 
     });
   });
   expect(await quemBaixa(arquivoId, ['carlos', 'rafael'])).toEqual({ carlos: 404, rafael: 404 });
+
+  // Nem vira documento de lançamento (que pode ser público) nem entra na exportação ao contador.
+  const lancamento = {
+    contaFinanceiraId: idFixo('conta:jardim:corrente'),
+    planoContaId: idFixo('plano:jardim:2.8'),
+    tipo: 'despesa',
+    valorCentavos: 100,
+    data: '2026-11-10',
+    historico: 'Com remessa',
+  };
+  const recusado = await amb.chamar('lancamentoCriar', {
+    cookie: sessoes.carlos,
+    condominio: ID.jardim,
+    corpo: { ...lancamento, documentoArquivoId: arquivoId, anexoPublico: true },
+  });
+  expect(recusado.statusCode).toBe(400);
+  await gravar((tx) =>
+    tx.insert(schema.lancamentos).values({
+      ...lancamento,
+      condominioId: ID.jardim,
+      documentoId: arquivoId,
+      criadoPor: ID.carlos,
+    }),
+  );
+  const e = await amb.chamar('exportacaoContador', {
+    cookie: sessoes.carlos,
+    condominio: ID.jardim,
+    corpo: { competencia: '2026-11', colunas: ['historico', 'documento'] },
+  });
+  expect(e.statusCode, e.body).toBe(200);
+  const csv = await amb.chamar('exportacaoBaixar', {
+    cookie: sessoes.carlos,
+    condominio: ID.jardim,
+    params: { id: e.json().id },
+    query: { formato: 'csv' },
+  });
+  expect(csv.body).toContain('"Com remessa";""');
+  expect(csv.body).not.toContain('teste.rem');
+});
+
+it('documento de lançamento e anexo do edital: só arquivo enviado pela própria pessoa', async () => {
+  const daMoradora = await enviar('julia');
+  const lancamento = await amb.chamar('lancamentoCriar', {
+    cookie: sessoes.carlos,
+    condominio: ID.jardim,
+    corpo: {
+      contaFinanceiraId: idFixo('conta:jardim:corrente'),
+      planoContaId: idFixo('plano:jardim:2.8'),
+      tipo: 'despesa',
+      valorCentavos: 100,
+      data: '2026-11-10',
+      historico: 'Arquivo alheio',
+      documentoArquivoId: daMoradora,
+      anexoPublico: true,
+    },
+  });
+  expect(lancamento.statusCode).toBe(400);
+  const assembleia = await amb.chamar('assembleiaCriar', {
+    cookie: sessoes.carlos,
+    condominio: ID.jardim,
+    corpo: edital({ anexoIds: [daMoradora] }),
+  });
+  expect([assembleia.statusCode, assembleia.json().campos]).toEqual([
+    400,
+    { anexoIds: 'Arquivo inválido.' },
+  ]);
 });

@@ -4,10 +4,10 @@ import { alias } from 'drizzle-orm/pg-core';
 import { schema, type Transacao } from '@kondify/db';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
+import { exigirMeusArquivos } from '../../servicos/comunidadeArquivos.js';
 import {
   VIGENTE,
   estornar,
-  exigirArquivo,
   exigirConta,
   exigirFornecedor,
   exigirPlano,
@@ -109,7 +109,12 @@ export const handlersLancamentos: Handlers = {
     await exigirConta(ctx.tx, dados.contaFinanceiraId);
     await exigirPlano(ctx.tx, dados.planoContaId, dados.tipo);
     await exigirFornecedor(ctx.tx, dados.fornecedorId);
-    await exigirArquivo(ctx.tx, documentoArquivoId, 'documentoArquivoId');
+    // Só o que a própria pessoa enviou: com `anexoPublico`, o documento abre para os moradores.
+    await exigirMeusArquivos(
+      ctx,
+      documentoArquivoId ? [documentoArquivoId] : [],
+      'documentoArquivoId',
+    );
     const [l] = await lancar(
       ctx.tx,
       ctx.condominio.id,

@@ -1,5 +1,5 @@
 /** Exportação mensal ao contador (PRD §7.11): CSV de lançamentos e ZIP com os anexos. */
-import { and, asc, between, eq } from 'drizzle-orm';
+import { and, asc, between, eq, sql } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import { formatarDia, primeiroDiaDaCompetencia, ultimoDiaDaCompetencia } from '@kondify/shared';
 import { falha } from '../../http/erros.js';
@@ -15,7 +15,7 @@ import {
 import { guardarArquivo, registrarArquivo } from '../../servicos/financeiroPdf.js';
 import { registrar } from './comum.js';
 
-const { arquivos, exportacoes, fornecedores, lancamentos, planoContas } = schema;
+const { arquivos, exportacoes, fornecedores, lancamentos, planoContas, remessasCnab } = schema;
 
 const MB = 1024 * 1024;
 /** shortcut: o ZIP é gerado na requisição; acima disso, precisa ir para o worker. */
@@ -65,7 +65,14 @@ export const handlersExportacao: Handlers = {
       .from(lancamentos)
       .innerJoin(planoContas, eq(planoContas.id, lancamentos.planoContaId))
       .leftJoin(fornecedores, eq(fornecedores.id, lancamentos.fornecedorId))
-      .leftJoin(arquivos, eq(arquivos.id, lancamentos.documentoId))
+      // A remessa CNAB tem CPFs: só sai pela rota dela (D59).
+      .leftJoin(
+        arquivos,
+        and(
+          eq(arquivos.id, lancamentos.documentoId),
+          sql`not exists (select 1 from ${remessasCnab} where ${remessasCnab.arquivoId} = ${arquivos.id})`,
+        ),
+      )
       .where(
         and(
           eq(lancamentos.condominioId, condominioId),

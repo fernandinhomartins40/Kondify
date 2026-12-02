@@ -25,7 +25,8 @@ import {
 import { exigirPesosValidos } from '../../servicos/assembleiasApuracao.js';
 import { formatarDataHora } from '../../servicos/assembleiasDocumentos.js';
 import { criarCursor, lerCursor, registrar, tem, type Quem } from '../../servicos/condominio.js';
-import { exigirArquivo, lerConfiguracoes } from '../../servicos/financeiroBase.js';
+import { exigirMeusArquivos } from '../../servicos/comunidadeArquivos.js';
+import { lerConfiguracoes } from '../../servicos/financeiroBase.js';
 import { rotuloUnidade } from '../../servicos/unidades.js';
 
 const { assembleiaItens, assembleias, blocos, membros, unidades } = schema;
@@ -140,10 +141,9 @@ async function conferirDatas(tx: Transacao, id: string, agora: Date): Promise<As
   return a!;
 }
 
-async function conferirAnexos(tx: Transacao, ids: string[]): Promise<string[]> {
-  const unicos = [...new Set(ids)];
-  for (const id of unicos) await exigirArquivo(tx, id, 'anexoIds');
-  return unicos;
+/** O edital abre os anexos para a comunidade: só os que a pessoa enviou ou que já estavam nele. */
+async function conferirAnexos(ctx: Quem, ids: string[], jaAnexados: unknown = []) {
+  return (await exigirMeusArquivos(ctx, ids, 'anexoIds', jaAnexados as string[])).map((a) => a.id);
 }
 
 /** Dados do edital para a auditoria. */
@@ -215,7 +215,7 @@ export const handlersEdital: Handlers = {
         condominioId: ctx.condominio.id,
         dataHora: new Date(dataHora),
         encerraEm: encerraEm ? new Date(encerraEm) : null,
-        anexos: await conferirAnexos(ctx.tx, anexoIds),
+        anexos: await conferirAnexos(ctx, anexoIds),
         requisitosConfirmadosEm: ctx.agora,
         criadoPor: ctx.usuario.id,
         criadoEm: ctx.agora,
@@ -246,7 +246,7 @@ export const handlersEdital: Handlers = {
         ...e,
         ...(dataHora && { dataHora: new Date(dataHora) }),
         ...(encerraEm && { encerraEm: new Date(encerraEm) }),
-        ...(anexoIds && { anexos: await conferirAnexos(ctx.tx, anexoIds) }),
+        ...(anexoIds && { anexos: await conferirAnexos(ctx, anexoIds, a.anexos) }),
         ...(confirmouRequisitosLegais && { requisitosConfirmadosEm: ctx.agora }),
         atualizadoEm: ctx.agora,
       })
