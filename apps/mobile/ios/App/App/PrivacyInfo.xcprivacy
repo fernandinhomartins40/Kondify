@@ -3,7 +3,8 @@
 <!--
   Manifesto de privacidade do app (exigido pela App Store desde maio/2024). Ver docs/APP-MOBILE.md.
   - Sem rastreamento e sem domínios de rastreamento.
-  - Dados coletados: só os da conta e do estudo, ligados ao aluno, para o funcionamento do app.
+  - Dados coletados: só os da conta e do condomínio (inclusive fotos anexadas pela pessoa), ligados
+    ao usuário, para o funcionamento do app.
   - Required Reason APIs: data dos arquivos (o plugin Filesystem lê ctime/mtime dos arquivos que o
     próprio app grava no cache, como o .ics da agenda e a exportação LGPD) e UserDefaults (o
     Capacitor e os plugins guardam preferências do próprio app).
@@ -55,6 +56,18 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>

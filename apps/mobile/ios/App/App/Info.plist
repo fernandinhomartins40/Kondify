@@ -59,6 +59,10 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>O Kondify usa a câmera para ler o QR do convite de visitante na portaria e para tirar fotos de ocorrências, encomendas e manutenções.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>O Kondify abre as suas fotos só para você escolher a imagem que quer anexar a uma ocorrência, encomenda ou manutenção.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

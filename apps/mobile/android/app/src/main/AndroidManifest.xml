@@ -43,6 +43,13 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Câmera: leitor de QR do convite na portaria (@capacitor/barcode-scanner) e foto tirada na
+         hora nos formulários (o Capacitor pede a permissão antes de abrir a câmera). Não é
+         obrigatória: aparelho sem câmera instala e digita o código. Fotos da galeria usam o
+         seletor do sistema, sem permissão de armazenamento. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- O plugin de lembrete pede alarme exato, que a Play Store só aceita para alarme e calendário
          (exige declaração). O lembrete diário tolera alguns minutos: usa o agendamento inexato.
          Todo agendamento vai com isExactNotification: false (D30); sem isso o plugin 8.3 abre a tela
