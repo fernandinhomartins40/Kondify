@@ -540,7 +540,12 @@ describe('convite', () => {
     const info = await amb.chamar('authConviteInfo', { params: { token }, ip: ipNovo() });
     expect(info.json().confirmarEmail).toBe(true);
     const r = await amb.chamar('authConviteAceitar', {
-      corpo: { token, nome: 'Quem tem o link', senha: 'senha de quem tem o link', aceiteTermos: true },
+      corpo: {
+        token,
+        nome: 'Quem tem o link',
+        senha: 'senha de quem tem o link',
+        aceiteTermos: true,
+      },
       ip: ipNovo(),
     });
     expect(r.statusCode, r.body).toBe(200);

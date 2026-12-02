@@ -13,7 +13,7 @@ import { baixarCobranca } from '../src/servicos/financeiroCobrancas.js';
 import { lerExtrato } from '../src/servicos/financeiroConciliacao.js';
 import { celulaCsv, valorCsv } from '../src/servicos/financeiroExportacao.js';
 import { gerarPdf } from '../src/servicos/financeiroPdf.js';
-import { ID } from './ajuda.js';
+import { ID, avisosNaFila } from './ajuda.js';
 import { CONTA, criarFinanceiro, type Financeiro } from './financeiro-ajuda.js';
 
 const LIMPEZA = idFixo('plano:jardim:2.8');
@@ -501,6 +501,24 @@ it('ciclo completo com o simulado, da geração à transparência', async () => 
   ]);
   expect(await visibilidade(nova.documentoId)).toBe('publica');
   expect(await visibilidade(p.documentoId)).toBe('conselho');
+  // Enviada: o conselho é avisado uma vez (o segundo envio usa a mesma chave).
+  const enviada = await avisosNaFila(f.amb.banco, `prestacao:${p.id}:enviada:`);
+  expect(enviada.map((a) => a.usuarioId)).toContain(ID.marta);
+  expect(enviada.map((a) => a.usuarioId)).not.toContain(ID.pedro);
+  expect(new Set(enviada.map((a) => a.usuarioId)).size).toBe(enviada.length);
+  expect(enviada[0]).toMatchObject({
+    categoria: 'aprovacao',
+    titulo: 'Prestação de contas para aprovar',
+  });
+  expect(enviada[0]!.corpoEmail).toContain('12/2026');
+  // Publicada: os moradores, nunca quem publicou.
+  const publicada = await avisosNaFila(f.amb.banco, `prestacao:${p.id}:publicada:`);
+  expect(publicada.map((a) => a.usuarioId)).toEqual(expect.arrayContaining([ID.julia, ID.pedro]));
+  expect(publicada.map((a) => a.usuarioId)).not.toContain(ID.carlos);
+  expect(publicada[0]).toMatchObject({
+    categoria: 'comunicado',
+    titulo: 'Prestação de contas publicada',
+  });
 
   // Reabrir: só o último mês fechado, e a prestação publicada sai do ar.
   const reabrir = (mes: string) =>

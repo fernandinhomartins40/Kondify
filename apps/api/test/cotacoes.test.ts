@@ -14,6 +14,7 @@ import {
   ID,
   SENHA,
   UUID_X,
+  avisosNaFila,
   ativarTotp,
   cookieDe,
   criarAmbiente,
@@ -482,6 +483,15 @@ describe('propostas', () => {
       convites: [{ status: 'respondido' }],
       propostas: [{ id: propostaId, valorCentavos: 40_000 }],
     });
+    // A gestão deste condomínio é avisada uma vez (atualizar a proposta não repete), sem valor.
+    const avisos = await avisosNaFila(amb.banco, `proposta:${propostaId}:`);
+    const quem = avisos.map((a) => a.usuarioId);
+    expect(quem).toContain(ID.carlos);
+    expect(quem).not.toContain(ID.julia);
+    expect(quem).not.toContain(ID.beatriz); // gestão do outro condomínio
+    expect(new Set(quem).size).toBe(quem.length);
+    expect(avisos[0]).toMatchObject({ categoria: 'aprovacao', titulo: 'Nova proposta em cotação' });
+    expect(JSON.stringify(avisos)).not.toMatch(/400,00|500,00/);
     expect((await escolher(id, propostaId)).statusCode).toBe(200);
     expect((await ver()).minhaProposta.status).toBe('enviada');
     expect((await propor(cookie, id, 1)).statusCode).toBe(409);

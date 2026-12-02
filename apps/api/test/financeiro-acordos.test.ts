@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { schema } from '@kondify/db';
 import { idFixo } from '@kondify/db/seed';
 import { quebrarAcordos } from '../src/servicos/financeiroCobrancas.js';
-import { ID } from './ajuda.js';
+import { ID, avisosNaFila } from './ajuda.js';
 import {
   CONTA,
   cobrancaSeed,
@@ -99,6 +99,12 @@ describe('acordos', () => {
       status: 'em_acordo',
       acordoId: acordo.id,
     });
+    // O morador da unidade é avisado uma vez, com o total e as parcelas só no e-mail.
+    const avisos = await avisosNaFila(f.amb.banco, `acordo:${acordo.id}:`);
+    expect(avisos.map((a) => a.usuarioId)).toEqual([ID.julia]);
+    expect(avisos[0]).toMatchObject({ categoria: 'cobranca', titulo: 'Acordo registrado' });
+    expect(avisos[0]!.corpoEmail).toContain('entrada e 3 parcelas');
+    expect(avisos[0]!.corpoEmail).toMatch(/R\$\s1\.125,67/);
     const nada = await f.ok('nadaConsta', 'carlos', { params: { id: unidadeId(0, '201') } });
     expect(nada.nadaConsta).toBe(false);
     expect((await f.ok('mUnidade', 'julia')).acordoVigente).toEqual({
