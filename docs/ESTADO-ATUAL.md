@@ -279,3 +279,10 @@ Decisões: D52 a D55. Migração nova: `0003_convite_envio_defesa_anexos` (`conv
 **Já estavam resolvidas:** o e-mail do convite entra na fila na mesma transação (D50); configurações financeiras para o porteiro (D47).
 
 **Continuam abertas:** `iaLerDocumento` em 501 (D54); voto secreto (D40) e os itens de validação jurídica da seção 12; as demais pendências de contrato, schema e testes das seções 11 a 14 que não estão na lista acima.
+
+## 17. Atualização: Onda 3 e Onda 4 concluídas (02/12/2026)
+- **Onda 3:** apps (splash, câmera, leitor de QR; Android e iOS verdes no CI, D56), aceite reescrito com evidência (docs/ACEITE.md) e E2E dos fluxos principais (ciclo financeiro, SSE da assembleia, morador sem dívida alheia, PWA). Pendências antigas fechadas (D52 a D55); `remessaCriar` implementada. `iaLerDocumento` continua em 501 (D54).
+- **Onda 4 (banca):** nenhum CRÍTICO. Corrigidos: cota de uploads e limpeza de arquivos soltos, limites da demonstração, arquivo restrito não vira público, 2FA com reautenticação, `/me` na sessão parcial (D57 a D61); desconto e segunda via no boleto, regras de atraso gravadas na cobrança, régua, cancelamento, conselheiros elegíveis, meses fechados em ordem, correção monetária recusada, quórum personalizado (D62, D63); saúde do worker no deploy, sem prune da imagem anterior, semanal só do backup diário. Restauração do backup testada (docs/VPS.md).
+- **Medição na VPS:** Kondify ~163 MiB de RAM de ~1 GB orçado, CPU perto de 0, banco 16 MB. A máquina inteira está sem swap e com limites somando ~14 GB em 7,8 GB (outros projetos); disco a 79%.
+- **Depende do dono:** `BACKUP_CHAVE_PUBLICA` e cópia do backup fora da VPS; monitor externo de disponibilidade; chave sandbox do Asaas; preços e dias de teste; validação jurídica (quórum de instalação, D63); homologação dos bancos; secrets de assinatura das lojas; teste em aparelho real (docs/APP-MOBILE.md).
+- **Outros projetos da VPS (não mexidos):** o `certbot renew` do sistema falha por certificados vencidos de outros sites (o do makucho vence por volta de 12/12/2026).
