@@ -1265,3 +1265,11 @@ VPS_OPTIMIZATION_REPORT.md
 O objetivo é simples:
 
 **encontrar desperdícios reais → otimizar com segurança → provar que continua funcionando → medir o resultado.**
+
+## Teste de restauração
+
+| Data | Backup | Onde | Resultado |
+|---|---|---|---|
+| 02/12/2026 | `diario/kondify_2026-12-02_041500.dump` (1 MB, sem cifra) | cópia num PostgreSQL 16 local, descartado no fim | `pg_restore` sem erros; 2 condomínios, 116 unidades, 153 usuários, 812 cobranças, 822 lançamentos e 4 migrações, iguais à produção |
+
+Repetir uma vez por mês, sem tocar na produção: copiar o dump mais recente com `scp`, restaurar num PostgreSQL 16 descartável (`pg_restore --no-owner --no-privileges`), contar as tabelas principais e apagar a cópia. Na VPS, só `backup/teste-restore.sh` (banco temporário); **nunca `restore.sh`**, que substitui o banco de produção.

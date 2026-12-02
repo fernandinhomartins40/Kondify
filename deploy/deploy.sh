@@ -374,7 +374,7 @@ if [[ "${SKIP_MIGRATIONS:-0}" != 1 ]]; then
     log "backup antes da migração ..."
     # Falha só no tar dos uploads vira aviso aqui (o dump do banco é o que protege a migração).
     BACKUP_MODO=docker BACKUP_DIR="$BACKUPS" ARQUIVOS_DIR="$ARQUIVOS" COMPOSE_FILE="$DIR/docker-compose.yml" \
-      BACKUP_ARQUIVOS_FALHA=aviso BACKUP_CHAVE_PUBLICA="$(ler_env BACKUP_CHAVE_PUBLICA)" \
+      BACKUP_ARQUIVOS_FALHA=aviso BACKUP_SEMANAL=0 BACKUP_CHAVE_PUBLICA="$(ler_env BACKUP_CHAVE_PUBLICA)" \
       bash "$DIR/backup/backup.sh" || fail "o backup falhou; nada foi migrado nem trocado"
     chown -R "$UID_APP:$UID_APP" "$BACKUPS"
   else
@@ -420,11 +420,19 @@ esperar_saude() {
     corpo="$(curl -fsS --max-time 5 "http://127.0.0.1:$PORTA/api/saude" 2>/dev/null || true)"
     if [[ "$corpo" == *'"ok":true'* ]] \
        && curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORTA/" 2>/dev/null; then
-      return 0
+      worker_saudavel && return 0
     fi
     sleep 3
   done
   return 1
+}
+
+# O worker não responde HTTP: a saúde vem do healthcheck do container (e sem laço de reinícios).
+worker_saudavel() {
+  local id
+  id="$(compose ps -q worker 2>/dev/null)" || return 1
+  [[ -n "$id" ]] || return 1
+  [[ "$(docker inspect -f '{{.State.Health.Status}} {{.RestartCount}}' "$id" 2>/dev/null)" == 'healthy 0' ]]
 }
 
 subir() {
@@ -466,8 +474,10 @@ definir_env KONDIFY_WORKER_IMAGE "$NOVA_WORKER"
 printf '%s OK commit=%s api=%s web=%s worker=%s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" \
   "${DEPLOY_COMMIT:-manual}" "$NOVA_API" "$NOVA_WEB" "$NOVA_WORKER" >> "$ESTADO/historico.log"
 
-# Mantém a versão atual e a anterior (rollback rápido sem pull). Remove só
-# ghcr.io/fernandinhomartins40/kondify-*; uma imagem em uso não é removida.
+# Mantém a versão atual e a anterior. Remove só ghcr.io/fernandinhomartins40/kondify-*; uma
+# imagem em uso não é removida. Sem `image prune`: imagem baixada por digest fica sem tag e o
+# prune a apagaria. O cron de limpeza do host ainda apaga a anterior depois de 24 h sem uso, então
+# o rollback de versão antiga baixa do GHCR (workflow_dispatch acao=rollback).
 manter=" $NOVA_API $NOVA_WEB $NOVA_WORKER $ANT_API $ANT_WEB $ANT_WORKER "
 removidas=0
 while IFS='|' read -r repo dig; do
@@ -476,8 +486,6 @@ while IFS='|' read -r repo dig; do
   [[ "$manter" == *" $ref "* ]] && continue
   if docker image rm "$ref" >/dev/null 2>&1; then removidas=$((removidas + 1)); fi
 done < <(docker image ls --digests --format '{{.Repository}}|{{.Digest}}')
-# Camadas soltas (dangling) só das imagens com o rótulo deste projeto.
-docker image prune -f --filter "label=com.kondify.projeto=kondify" >/dev/null 2>&1 || true
 log "imagens antigas removidas: $removidas"
 
 # ---------------------------------------------------------------------------

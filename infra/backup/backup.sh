@@ -146,7 +146,8 @@ TABELAS="$(grep -c ' TABLE DATA ' <<<"$INDICE" || true)"
 cifrar "$TEMP" "$DESTINO" || fail "não consegui cifrar o dump com age"
 
 SEMANAL="$BACKUP_DIR/semanal/kondify_${SEMANA}.dump${EXT}"
-if [[ ! -e "$SEMANAL" ]]; then
+# O backup do deploy não vira semanal: no primeiro deploy ele é o banco ainda vazio.
+if [[ "${BACKUP_SEMANAL:-1}" == 1 && ! -e "$SEMANAL" ]]; then
   ln -- "$DESTINO" "$SEMANAL" 2>/dev/null || cp -p -- "$DESTINO" "$SEMANAL"
   log "cópia semanal: $(basename "$SEMANAL")"
 fi
