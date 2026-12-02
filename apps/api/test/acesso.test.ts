@@ -124,6 +124,19 @@ describe('login (R1-08)', () => {
     expect((await entrar('antonio@kondify.test', SENHA)).statusCode).toBe(200);
   });
 
+  it('prévia de importação tem limite por usuário (lê até 5 MB por pedido)', async () => {
+    await ativarTotp(amb, ID.carlos);
+    const cookie = await sessaoDe(amb, ID.carlos, { doisFatores: true });
+    const prever = () =>
+      amb.chamar('importacaoPreview', {
+        cookie,
+        condominio: ID.jardim,
+        corpo: { tipo: 'fornecedores', arquivoId: '00000000-0000-7000-8000-000000000000' },
+      });
+    for (let i = 0; i < 20; i++) expect((await prever()).statusCode).not.toBe(429);
+    expect((await prever()).statusCode).toBe(429);
+  });
+
   it('rate limit por IP (10/15 min) persiste após recriar o app', async () => {
     const ip = ipNovo();
     for (let i = 0; i < 10; i++) {

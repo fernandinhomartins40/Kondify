@@ -654,6 +654,8 @@ export const ROTAS = {
     descricao: 'Valida linha a linha (5 MB, 20 mil linhas) sem gravar.',
     corpo: co.ImportacaoPreviewEntrada,
     resposta: co.ImportacaoPreviewResposta,
+    // Ler 5 MB e 20 mil linhas custa CPU: limite por usuário.
+    limite: L_SENSIVEL,
   }),
   importacaoConfirmar: rota({
     metodo: 'POST',
