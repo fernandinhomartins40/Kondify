@@ -161,12 +161,59 @@ describe('régua de cobrança (PRD §7.5)', () => {
     await b.db.update(s.condominios).set(cond!).where(doJardim);
   });
 
-  it('textos de cada etapa, com os encargos calculados por @kondify/shared', () => {
+  it('segunda via: conta do vencimento original e mostra o devido pela dívida original', async () => {
+    const daJulia = eq(s.cobrancas.unidadeId, unidade.julia!);
+    const [original] = await b.db.select().from(s.cobrancas).where(daJulia);
+    // 110.000 com 1% de encargos já cobrados na segunda via, que vence em 20/11.
+    await b.db.update(s.cobrancas).set({ status: 'cancelada' }).where(daJulia);
+    const [nova] = await b.db
+      .insert(s.cobrancas)
+      .values({
+        condominioId: jardim,
+        unidadeId: unidade.julia!,
+        competencia: original!.competencia,
+        vencimento: '2026-11-20',
+        valorCentavos: 111_100,
+        status: 'emitida',
+      })
+      .returning();
+    await b.db.insert(s.cobrancaItens).values([
+      {
+        condominioId: jardim,
+        cobrancaId: nova!.id,
+        tipo: 'ordinaria',
+        descricao: 'Taxa',
+        valorCentavos: 110_000,
+      },
+      {
+        condominioId: jardim,
+        cobrancaId: nova!.id,
+        tipo: 'encargos',
+        descricao: 'Encargos',
+        valorCentavos: 1_100,
+        referenciaId: original!.id,
+      },
+    ]);
+    try {
+      // 30 dias do vencimento original (10/11), não 20 da segunda via.
+      await rodar(30);
+      const [a] = await avisos('regua:');
+      expect(a!.usuarioId).toBe(ids.julia);
+      expect(a!.corpoEmail).toContain('vencimento em 10/11/2026');
+      // 110.000 + 2% de multa + 1% de juros em 30 dias, sem multa sobre a multa.
+      expect(a!.corpoEmail).toMatch(/R\$\s1\.133,00/);
+    } finally {
+      await b.db.delete(s.cobrancas).where(eq(s.cobrancas.id, nova!.id));
+      await b.db.update(s.cobrancas).set(original!).where(eq(s.cobrancas.id, original!.id));
+    }
+  });
+
+  it('textos de cada etapa', () => {
     const { cobranca } = ConfiguracoesCondominio.parse({});
     const texto = (vencimento: string, hoje: string, passo: number, c = cobranca) =>
       textoRegua(
         'Jardim',
-        [{ unidade: '201', vencimento, valorCentavos: 100_000, passo }],
+        [{ unidade: '201', vencimento, valorAtualizadoCentavos: 103_000, passo }],
         hoje,
         c,
       );

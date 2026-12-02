@@ -1,6 +1,7 @@
 /**
  * Régua de cobrança (PRD §7.5), todo dia às 09:00: lembra quem recebe a cobrança da unidade nos
- * dias configurados. Só lê as cobranças; os encargos vêm de `calcularEncargos` (@kondify/shared).
+ * dias configurados. Só lê as cobranças. Como na API, o atraso conta do vencimento ORIGINAL (a
+ * segunda via não reinicia a régua) e o valor é o devido de `valorDevido` (@kondify/financeiro).
  *
  * - Um aviso por pessoa por dia, somando unidades e condomínios: a chave é `regua:<pessoa>:<dia>`.
  *   Com dois condomínios no mesmo dia, vale o do atraso maior. O aviso sai pelos canais da régua.
@@ -10,13 +11,17 @@
 import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { comCondominio, schema, type BancoDados } from '@kondify/db';
 import {
-  calcularEncargos,
+  STATUS_ABERTOS,
+  baseDaDivida,
+  buscarCobrancas,
+  valorDevido,
+} from '@kondify/financeiro/financeiroCobrancas';
+import {
   diaEmSaoPaulo,
   diasEntre,
   formatarDia,
   formatarReais,
   proximoDiaUtil,
-  somarDias,
   type Dia,
 } from '@kondify/shared';
 import { ConfiguracoesCondominio } from '@kondify/shared/api';
@@ -31,9 +36,11 @@ type ConfigCobranca = ReturnType<typeof ConfiguracoesCondominio.parse>['cobranca
 
 export interface ItemRegua {
   unidade: string;
+  /** Vencimento original da dívida. */
   vencimento: Dia;
-  valorCentavos: number;
-  /** Dias desde o vencimento (negativo = ainda vai vencer). */
+  /** Devido hoje, com encargos (ou desconto). */
+  valorAtualizadoCentavos: number;
+  /** Dias desde o vencimento original (negativo = ainda vai vencer). */
   passo: number;
 }
 
@@ -47,15 +54,7 @@ function textoDoItem(i: ItemRegua, hoje: Dia, c: ConfigCobranca): string {
   // Com correção monetária, o índice é informado pelo síndico: o valor certo é o do Kondify.
   const valor = c.correcaoMonetaria
     ? 'O valor atualizado está no Kondify.'
-    : `Valor atualizado até hoje: ${formatarReais(
-        calcularEncargos({
-          valorCentavos: i.valorCentavos,
-          vencimento: i.vencimento,
-          pagamento: hoje,
-          multaPontosBase: c.multaPontosBase,
-          jurosMensalPontosBase: c.jurosMensalPontosBase,
-        }).totalCentavos,
-      )}.`;
+    : `Valor atualizado até hoje: ${formatarReais(i.valorAtualizadoCentavos)}.`;
   const acordo =
     i.passo >= 60 ? ' Se preferir, fale com a administração sobre um acordo de parcelamento.' : '';
   return `Aviso formal: a ${qual} continua em aberto. ${valor}${acordo}`;
@@ -101,30 +100,49 @@ async function avisosDoCondominio(
     const { regua, cobranca: config } = ConfiguracoesCondominio.parse(cond.configuracoes);
     if (!regua.ativa || !regua.dias.length) return avisos;
 
-    const abertas = await tx
-      .select({
-        unidadeId: unidades.id,
-        unidade: unidades.numero,
-        responsavelId: unidades.responsavelFinanceiroId,
-        vencimento: cobrancas.vencimento,
-        valorCentavos: cobrancas.valorCentavos,
-      })
-      .from(cobrancas)
-      .innerJoin(unidades, eq(unidades.id, cobrancas.unidadeId))
-      .where(
+    const doDia = (
+      await buscarCobrancas(
+        tx,
         and(
           eq(cobrancas.condominioId, condominioId),
-          eq(unidades.condominioId, condominioId),
-          inArray(cobrancas.status, ['emitida', 'registrada', 'vencida']),
+          inArray(cobrancas.status, STATUS_ABERTOS),
           eq(cobrancas.cedida, false),
           isNull(cobrancas.acordoId),
-          inArray(
-            cobrancas.vencimento,
-            regua.dias.map((d) => somarDias(hoje, -d)),
-          ),
         ),
-      );
-    if (!abertas.length) return avisos;
+      )
+    ).filter((d) => regua.dias.includes(diasEntre(baseDaDivida(d).vencimento, hoje)));
+    if (!doDia.length) return avisos;
+    const dados = new Map(
+      (
+        await tx
+          .select({
+            id: unidades.id,
+            numero: unidades.numero,
+            responsavelId: unidades.responsavelFinanceiroId,
+          })
+          .from(unidades)
+          .where(
+            and(
+              eq(unidades.condominioId, condominioId),
+              inArray(unidades.id, [...new Set(doDia.map((d) => d.cobranca.unidadeId))]),
+            ),
+          )
+      ).map((u) => [u.id, u]),
+    );
+    const abertas = doDia.flatMap((d) => {
+      const u = dados.get(d.cobranca.unidadeId);
+      if (!u) return [];
+      const { vencimento } = baseDaDivida(d);
+      return [
+        {
+          unidadeId: u.id,
+          unidade: u.numero,
+          responsavelId: u.responsavelId,
+          vencimento,
+          valorAtualizadoCentavos: valorDevido(d, hoje, config).totalCentavos,
+        },
+      ];
+    });
 
     const responsaveis = abertas.flatMap((a) => a.responsavelId ?? []);
     const ativos = await tx
@@ -159,7 +177,7 @@ async function avisosDoCondominio(
       const item = {
         unidade: a.unidade,
         vencimento: a.vencimento,
-        valorCentavos: a.valorCentavos,
+        valorAtualizadoCentavos: a.valorAtualizadoCentavos,
         passo: diasEntre(a.vencimento, hoje),
       };
       for (const usuarioId of new Set(destinatarios)) {
