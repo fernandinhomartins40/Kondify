@@ -51,7 +51,6 @@ export const SECOES: { titulo: string; campos: CampoConfig[] }[] = [
         'percentual',
         { ajuda: 'O tema é discutido na Justiça: confirme com o jurídico antes de usar.' },
       ),
-      campo('cobranca.correcaoMonetaria', 'Aplicar correção monetária', 'sim_nao'),
       campo('cobranca.aprovacaoAutomatica', 'Emitir sem aprovação do síndico', 'sim_nao'),
     ],
   },

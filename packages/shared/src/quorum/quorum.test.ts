@@ -59,6 +59,13 @@ describe('apuração e quórum (casos de referência)', () => {
   it('personalizado em pontos-base', () => {
     expect(apurar(v('sim', 6), 'personalizado', T, 7500).aprovado).toBe(true);
     expect(apurar(v('sim', 5), 'personalizado', T, 7500).aprovado).toBe(false);
+    // 20%: o quórum é atingido, mas com mais "não" que "sim" não aprova.
+    expect(apurar([...v('sim', 2), ...v('nao', 5)], 'personalizado', T, 2000)).toMatchObject({
+      quorumAtingido: true,
+      aprovado: false,
+    });
+    expect(apurar([...v('sim', 2), ...v('nao', 2)], 'personalizado', T, 2000).aprovado).toBe(false);
+    expect(apurar([...v('sim', 2), ...v('nao', 1)], 'personalizado', T, 2000).aprovado).toBe(true);
     expect(() => apurar(v('sim', 1), 'personalizado', T)).toThrow('personalizado');
     expect(() => apurar(v('sim', 1), 'personalizado', T, 0)).toThrow('personalizado');
     expect(() => apurar([], 'maioria_simples', 0n)).toThrow('Peso total');

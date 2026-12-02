@@ -24,7 +24,16 @@ export function aplicarConfiguracoes(atual: unknown, mudancas: Objeto): Configur
   const r = ConfiguracoesCondominio.safeParse(
     mesclar(ConfiguracoesCondominio.parse(atual), mudancas),
   );
-  if (r.success) return r.data;
+  if (r.success) {
+    // Sem índice de correção cadastrado, ligar faria a tela prometer algo que nenhum cálculo aplica.
+    if (r.data.cobranca.correcaoMonetaria)
+      throw falha(
+        'validacao',
+        'A correção monetária ainda não está disponível no Kondify. Deixe essa opção desligada.',
+        { 'configuracoes.cobranca.correcaoMonetaria': 'Ainda não disponível.' },
+      );
+    return r.data;
+  }
   const e = erroDeValidacao(r.error);
   const campos = Object.entries(e.campos ?? {}).map(([c, m]) => [`configuracoes.${c}`, m]);
   throw falha('validacao', e.erro, Object.fromEntries(campos) as Record<string, string>);
