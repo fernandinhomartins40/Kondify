@@ -16,6 +16,7 @@ import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { auditar } from '../../servicos/auditoria.js';
 import { emailConfirmado } from '../../servicos/cadastro.js';
+import { recusarNaDemo } from '../../servicos/demo.js';
 import { avisarSindicos, criarCondominioBase } from '../../servicos/plataforma.js';
 import { emailsSindico } from '@kondify/shared/emails';
 import {
@@ -123,6 +124,7 @@ function inicioDoDia(texto: string, campo: string, somar = 0): SQL {
 export const handlersCadastro: Handlers = {
   async condominioCriar(ctx) {
     const { diaVencimento, confirmouRequisitosAssembleia, ...dados } = ctx.corpo;
+    recusarNaDemo(ctx.usuario.email, 'criar um condomínio');
     return ctx.plataforma(async (tx) => {
       if (!(await emailConfirmado(tx, ctx.usuario.id)))
         throw falha(

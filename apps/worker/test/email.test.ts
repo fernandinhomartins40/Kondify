@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { schema } from '@kondify/db';
 import { criarBancoTeste, type BancoTeste } from '@kondify/db/teste';
+import { IDS_CONDOMINIOS_DEMO } from '@kondify/db/seed';
 import { avisarEmailsPendentes, criarCanais, criarHandlers } from '../src/canais.js';
 import {
   criarEnviadorSmtp,
@@ -283,5 +284,23 @@ describe('contas de demonstração', () => {
     expect(enviar).not.toHaveBeenCalled();
     await e.enviar({ ...mensagem, para: 'alguem@exemplo.com.br' });
     expect(enviar).toHaveBeenCalledOnce();
+  });
+
+  it('descarta e-mail de condomínio da demonstração para endereço real (D58)', async () => {
+    const { bloqueadoNaDemo, handlerEmail } = await import('../src/email.js');
+    const enviar = vi.fn(async () => {});
+    const job = {
+      id: 'x',
+      tipo: 'email.enviar',
+      payload: { ...mensagem, para: 'alguem@exemplo.com.br' },
+      condominioId: IDS_CONDOMINIOS_DEMO[0]!,
+      tentativas: 0,
+      maxTentativas: 8,
+      bloqueadoAte: AGORA,
+    };
+    await handlerEmail({ nome: 'velomail', enviar })(job, {} as never);
+    expect(enviar).not.toHaveBeenCalled();
+    expect(bloqueadoNaDemo(job, 'demo.a101@kondify.test')).toBe(false);
+    expect(bloqueadoNaDemo({ ...job, condominioId: null }, 'alguem@exemplo.com.br')).toBe(false);
   });
 });

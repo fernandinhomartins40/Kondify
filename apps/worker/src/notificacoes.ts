@@ -20,7 +20,7 @@ import {
 import { PreferenciasNotificacao } from '@kondify/shared/api';
 import { ehCaminhoAviso, emailAviso, type CaminhoAviso } from '@kondify/shared/emails';
 import { enviarMarcado } from './envio.js';
-import type { EnviadorEmail } from './email.js';
+import { bloqueadoNaDemo, type EnviadorEmail } from './email.js';
 import {
   ErroJob,
   type ContextoJob,
@@ -344,6 +344,7 @@ export function criarHandlersNotificacoes(d: DepsNotificacoes): HandlersFila {
     'notificacao.enviar': desdobrar,
     ...(email && {
       'notificacao.email': porCanal('email', async (n, job, ctx) => {
+        if (bloqueadoNaDemo(job, n.email)) return false;
         const { caminho, obrigatorio } = job.payload;
         const m = emailAviso({
           appUrl: d.appUrl,

@@ -54,3 +54,47 @@ describe('ambiente de demonstração na API', () => {
     120_000,
   );
 });
+
+describe('limites das contas compartilhadas (D58)', () => {
+  it('recusa trocar a senha, excluir a conta e criar condomínio; o 2FA continua liberado', async () => {
+    const id = conta('sindico2');
+    const cookie = await sessaoDe(amb, id, { reautenticado: true });
+    const senha = await amb.chamar('meAtualizar', {
+      cookie,
+      corpo: { senhaAtual: 'Kondify@Demo2026', novaSenha: 'outra frase de senha 2026' },
+    });
+    expect(senha.statusCode).toBe(403);
+    expect(senha.json().erro).toContain('conta de demonstração');
+    const excluir = await amb.chamar('meExcluir', {
+      cookie,
+      corpo: { senha: 'Kondify@Demo2026', confirmacao: 'EXCLUIR' },
+    });
+    expect(excluir.statusCode).toBe(403);
+    expect((await amb.chamar('me2faIniciar', { cookie })).statusCode).toBe(200);
+    await ativarTotp(amb, id);
+    const com2fa = await sessaoDe(amb, id, { doisFatores: true });
+    const criar = await amb.chamar('condominioCriar', {
+      cookie: com2fa,
+      corpo: {
+        cnpj: '11.444.777/0001-61',
+        razaoSocial: 'Condomínio Novo',
+        nomeFantasia: 'Residencial Novo',
+        tipo: 'residencial',
+        endereco: {
+          cep: '01000-000',
+          logradouro: 'Rua Fictícia',
+          numero: '1',
+          bairro: 'Centro',
+          cidade: 'São Paulo',
+          uf: 'SP',
+        },
+        diaVencimento: 10,
+        confirmouRequisitosAssembleia: true,
+      },
+    });
+    expect([criar.statusCode, criar.json().erro]).toEqual([
+      403,
+      'Na conta de demonstração não é possível criar um condomínio.',
+    ]);
+  });
+});

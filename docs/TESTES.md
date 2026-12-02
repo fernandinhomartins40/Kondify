@@ -8,6 +8,13 @@ Dados fictícios para testar o Kondify de ponta a ponta antes de vender: dois co
 
 > Esta senha é pública, porque o repositório é público. Qualquer pessoa pode entrar nos condomínios de demonstração. Nunca coloque dados reais neles, e nunca dê papel de superadmin a uma conta `@kondify.test`.
 
+**Limites das contas de demonstração** (para a senha pública não virar porta de abuso, D57 e D58):
+- **Senha e conta:** não dá para trocar a senha nem excluir a conta. A tela mostra o aviso "Na conta de demonstração não é possível...".
+- **Novo condomínio:** essas contas não criam condomínio. Para testar o assistente, use uma conta real.
+- **E-mails:** nos dois condomínios DEMO, só sai e-mail para endereço `.test` (que também é descartado). Convites de morador, convites de cotação e avisos para endereços reais ficam na fila como enviados, mas nunca chegam. Para testar um convite de verdade, use o link manual.
+- **Arquivos:** cada conta envia até 20 MB a cada 24 h, e cada condomínio DEMO guarda até 200 MB. Arquivo enviado e não usado em nenhum registro é apagado depois de 24 h (vale para todos os condomínios).
+- **2FA:** continua liberado (a gestão é obrigada a ter). Se alguém ativar o 2FA de uma conta compartilhada, rode o gerador de novo para desligá-lo.
+
 ## 1. Os condomínios
 
 | | Residencial Vila Serena (DEMO) | Edifício Solar dos Ipês (DEMO) |
@@ -148,6 +155,7 @@ pnpm db:demo
 - **Gerador:** `packages/db/src/seed/demo.ts`. A sequência é a mesma em toda execução (semente fixa), então os dados são sempre iguais. Para mudar quantidades ou nomes, edite o gerador.
 - **Linha de comando:** `packages/db/src/cli/demo.ts`.
 - **Descarte dos e-mails `.test`:** `ignorarDominioTeste` em `apps/worker/src/email.ts`.
+- **Limites das contas compartilhadas:** `ehContaDemo` e `recusarNaDemo` em `apps/api/src/servicos/demo.ts`; o descarte por condomínio é `bloqueadoNaDemo`, em `apps/worker/src/email.ts`.
 - **Testes:**
   - `packages/db/test/demo.test.ts` confere a idempotência, as frações e a inadimplência;
   - `apps/api/test/demo.test.ts` confere o login com a senha documentada, e que nenhuma tela de leitura falha com esses dados.

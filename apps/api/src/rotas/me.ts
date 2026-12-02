@@ -25,6 +25,7 @@ import {
   emailSenhaAlterada,
 } from '@kondify/shared/emails';
 import { enfileirarEmail } from '../servicos/authEmail.js';
+import { recusarNaDemo } from '../servicos/demo.js';
 import { conferirSenha, gerarHashSenha, problemaNaSenha } from '../servicos/senhas.js';
 import { marcarDoisFatores, revogarSessoesDoUsuario } from '../servicos/sessao.js';
 import { cifrarSegredoTotp, gerarSegredoTotp, uriTotp } from '../servicos/totp.js';
@@ -53,6 +54,7 @@ export const handlersMe: Handlers = {
     const e = ctx.corpo;
     let senhaHash: string | undefined;
     if (e.novaSenha) {
+      recusarNaDemo(u.email, 'trocar a senha, porque ela é compartilhada');
       if (!(await conferirSenha(u.senhaHash, e.senhaAtual ?? '')))
         throw falha('credenciais_invalidas', 'A senha atual não confere.', {
           senhaAtual: 'A senha atual não confere.',
@@ -183,6 +185,7 @@ export const handlersMe: Handlers = {
 
   async meExcluir(ctx) {
     const u = ctx.usuario;
+    recusarNaDemo(u.email, 'excluir a conta, porque ela é compartilhada');
     if (!(await conferirSenha(u.senhaHash, ctx.corpo.senha)))
       throw falha('credenciais_invalidas', 'Senha incorreta.');
     await ctx.plataforma(async (tx) => {

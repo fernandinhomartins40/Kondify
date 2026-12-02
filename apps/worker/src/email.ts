@@ -7,7 +7,8 @@
  */
 import nodemailer, { type Transporter } from 'nodemailer';
 import { enviarMarcado, ErroEnvio, erroHttp, erroRede } from './envio.js';
-import { ErroJob, type HandlerJob, type Payload } from './fila.js';
+import { IDS_CONDOMINIOS_DEMO } from '@kondify/db/seed';
+import { ErroJob, type HandlerJob, type JobFila, type Payload } from './fila.js';
 
 /** Endereço fixo no código (HTTPS): a chave nunca vai para outro host. */
 export const URL_VELOMAIL = 'https://www.velomail.com.br/api/emails/send';
@@ -149,6 +150,16 @@ export function ignorarDominioTeste(e: EnviadorEmail): EnviadorEmail {
   };
 }
 
+/**
+ * D58: na demonstração (senha pública), e-mail só para `.test`. Um convite ou aviso para endereço
+ * real, criado por quem entrou com a senha pública, é descartado sem chamar o provedor.
+ */
+export function bloqueadoNaDemo(job: JobFila, para: string): boolean {
+  return (
+    !!job.condominioId && IDS_CONDOMINIOS_DEMO.includes(job.condominioId) && !/\.test$/i.test(para)
+  );
+}
+
 /** Velomail, senão SMTP, senão nada (os e-mails ficam pendentes na fila). */
 export function criarEnviadorEmail(env: NodeJS.ProcessEnv): EnviadorEmail | null {
   const e = criarEnviadorProvedor(env);
@@ -188,6 +199,7 @@ function lerMensagem(p: Payload): MensagemEmail {
 export function handlerEmail(enviador: EnviadorEmail): HandlerJob {
   return async (job, ctx) => {
     const m = lerMensagem(job.payload);
+    if (bloqueadoNaDemo(job, m.para)) return;
     await enviarMarcado(job, ctx, enviador.nome, true, () => enviador.enviar(m));
   };
 }

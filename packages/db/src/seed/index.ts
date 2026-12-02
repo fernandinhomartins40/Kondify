@@ -24,6 +24,11 @@ export function idFixo(chave: string): string {
   return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
 }
 
+/** Condomínios da demonstração (`demo.ts`, D51): pelo id, que o síndico demo não muda. */
+export const IDS_CONDOMINIOS_DEMO: readonly string[] = ['serena', 'ipes'].map((c) =>
+  idFixo(`demo:condominio:${c}`),
+);
+
 export interface OpcoesSeed {
   log?: (m: string) => void;
   senhaHash?: string;
