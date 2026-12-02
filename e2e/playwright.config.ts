@@ -6,7 +6,9 @@
  *   pnpm e2e                 (na raiz)
  *   E2E_SEM_BUILD=1 pnpm e2e (reaproveita apps/web/dist)
  *
- * Onda 0: fumaça (saúde e landing). Os fluxos do PRD §19 com o adaptador `simulado` entram na Onda 3.
+ * Testes: fumaça, e-mails e os fluxos do PRD §19 (assembleia em tempo real, ciclo financeiro com o
+ * adaptador `simulado` e o morador sem acesso à dívida alheia). O servidor de teste roda também o
+ * worker e tem relógio ajustável (servidor.ts); os arquivos rodam em ordem, num worker só.
  */
 import { defineConfig, devices } from '@playwright/test';
 
