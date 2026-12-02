@@ -28,6 +28,7 @@ const jobs = definirJobs({
   log: logConsole,
   backupScript: process.env.BACKUP_SCRIPT ?? '/app/infra/backup/backup.sh',
   backupDir: process.env.BACKUP_DIR,
+  arquivosDir: process.env.ARQUIVOS_DIR,
   canais: criarCanais(process.env, logConsole),
   continuar: execucao.continuar,
 });

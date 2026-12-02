@@ -9,6 +9,7 @@ import { descreverErro, processarFila } from './fila.js';
 import { avisarEmailsPendentes, criarHandlers, type Canais } from './canais.js';
 import { verificarBackup } from './jobs/alertaBackup.js';
 import { encerrarItensVencidos } from './jobs/assembleias.js';
+import { apagarArquivosSoltos } from './jobs/arquivosSoltos.js';
 import { executarBackup } from './jobs/backup.js';
 import { aplicarRetencao, expirarTokens, limparPayloadsMortos } from './jobs/limpeza.js';
 import { alertarManutencao } from './jobs/manutencao.js';
@@ -32,6 +33,8 @@ export interface DepsJobs {
   log: Log;
   backupScript: string;
   backupDir?: string | undefined;
+  /** ARQUIVOS_DIR (uploads). Sem ele, a limpeza dos arquivos soltos não roda. */
+  arquivosDir?: string | undefined;
   canais: Canais;
   agora?: () => Date;
   continuar?: () => boolean;
@@ -64,6 +67,11 @@ export const AGENDA = {
     descricao: 'Encerra itens de assembleia vencidos e apura.',
   },
   'expirar-tokens': { cron: '0 3 * * *', descricao: 'Expira convites, códigos e sessões.' },
+  // Além da tabela do PRD §13.4 (D57): uploads que nenhum registro usa há mais de 24 h.
+  'limpar-arquivos': {
+    cron: '0 5 * * *',
+    descricao: 'Apaga do disco e do banco os arquivos enviados e não usados há mais de 24 h.',
+  },
   'assinaturas-saas': { cron: '0 * * * *', descricao: 'Faturas e status da assinatura (Asaas).' },
   // Além da tabela do PRD §13.4: alertas e prazo do dead-letter (A11).
   vigilancia: {
@@ -110,6 +118,17 @@ export function definirJobs(deps: DepsJobs): Job[] {
     'encerrar-assembleias': () => encerrarItensVencidos(db, log, agora()),
     'expirar-tokens': async () => {
       log.info({ ...(await expirarTokens(db, agora())) }, 'expiração concluída');
+      return true;
+    },
+    'limpar-arquivos': async () => {
+      if (!deps.arquivosDir) {
+        log.warn({}, 'ARQUIVOS_DIR ausente: arquivos soltos não foram apagados');
+        return false;
+      }
+      log.info(
+        { ...(await apagarArquivosSoltos(db, deps.arquivosDir, agora())) },
+        'arquivos soltos apagados',
+      );
       return true;
     },
     'retencao-lgpd': async () => {

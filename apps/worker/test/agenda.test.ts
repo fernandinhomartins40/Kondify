@@ -26,6 +26,7 @@ describe('agenda do worker (PRD §13.4)', () => {
         'encerrar-assembleias',
         'expirar-tokens',
         'gerar-cobrancas',
+        'limpar-arquivos',
         'processar-fila',
         'regua-cobranca',
         'retencao-lgpd',
