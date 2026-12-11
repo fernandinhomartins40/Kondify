@@ -76,6 +76,12 @@ export interface CobrancaParaRegistro {
   jurosMensalPontosBase?: number;
   /** Nosso número já reservado (CNAB, quando o condomínio numera). */
   nossoNumero?: string;
+  /**
+   * Endereço público do webhook desta conexão (https, sem o token). Só a Efí usa: ela recebe o
+   * endereço em cada cobrança (`metadata.notification_url`), com o token da conexão. Sem ele,
+   * ou sem token, os pagamentos entram só pela consulta.
+   */
+  urlAviso?: string;
 }
 
 /** Referência de uma cobrança já registrada. */

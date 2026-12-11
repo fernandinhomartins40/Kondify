@@ -77,10 +77,15 @@ export const BANCOS: Partial<Record<ProvedorBancario, Banco>> = {
   },
   efi: {
     nome: 'Efí',
-    // Sem o token: os avisos da Efí ainda não chegam, e os pagamentos entram pela consulta.
+    // A URL de aviso vai sozinha em cada boleto, com o token: não há o que colar no painel da Efí.
     campos: [
       { nome: 'clientId', rotulo: 'Client ID' },
       { nome: 'clientSecret', rotulo: 'Client Secret', segredo: true },
+      {
+        ...TOKEN,
+        ajuda:
+          'Com ele, a Efí avisa cada pagamento na hora. Sem ele, os pagamentos entram pela consulta automática.',
+      },
     ],
     certificado: 'opcional',
   },

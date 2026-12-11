@@ -57,11 +57,14 @@ let chamadas: RequisicaoHttp[] = [];
 const vezes = (metodo: string) =>
   chamadas.filter((c) => c.metodo === metodo && !/\/token$/.test(c.url)).length;
 
+/** APP_URL pública dos testes que precisam dela (a URL de aviso da Efí). */
+let appUrl: string | undefined;
 const config = () => ({
   db: b.db,
   chaves,
   ambiente: 'test' as const,
   arquivosDir,
+  ...(appUrl ? { appUrl } : {}),
   transporte: async (req: RequisicaoHttp) => {
     chamadas.push(req);
     const r = responder(req);
@@ -224,6 +227,39 @@ describe('registro no banco', () => {
     expect(vezes('POST')).toBe(1);
     const visivel = JSON.stringify([await b.db.select().from(jobs), log.linhas]);
     for (const segredo of [SEGREDO, CPF, '0339']) expect(visivel.includes(segredo)).toBe(false);
+  });
+
+  it('Efí: a cobrança leva a URL de aviso da conexão com o token; sem APP_URL, não', async () => {
+    const TOKEN = 'token-webhook-ficticio-efi';
+    const conexao = await criarConexao('efi', {
+      clientId: 'Client_Id_teste',
+      clientSecret: 'Client_Secret_teste',
+      tokenWebhook: TOKEN,
+    });
+    responder = (req) =>
+      req.url.endsWith('/v1/authorize')
+        ? { corpo: { access_token: 'tok-efi-teste', expires_in: 600, token_type: 'Bearer' } }
+        : { corpo: { code: 200, data: { charge_id: 4217058, barcode: '1', link: 'https://l' } } };
+    const metadata = () =>
+      JSON.parse(chamadas.find((c) => c.url.endsWith('/v1/charge/one-step'))!.corpo!).metadata;
+    try {
+      appUrl = 'https://www.exemplo.com.br';
+      const c = await criarCobranca();
+      expect(await rodar('banco.registrar', c.id)).toMatchObject({ status: 'concluido' });
+      expect(metadata()).toEqual({
+        custom_id: c.id,
+        notification_url: `https://www.exemplo.com.br/api/webhooks/bancos/efi/${conexao.id}?token=${TOKEN}`,
+      });
+
+      appUrl = undefined;
+      chamadas = [];
+      const sem = await criarCobranca();
+      await rodar('banco.registrar', sem.id);
+      expect(metadata()).toEqual({ custom_id: sem.id });
+    } finally {
+      appUrl = undefined;
+    }
+    expect(JSON.stringify([await b.db.select().from(jobs), log.linhas])).not.toContain(TOKEN);
   });
 
   it('multa e juros do boleto: os gravados na cobrança; zero na segunda via com encargos', async () => {
@@ -589,6 +625,16 @@ describe('teste de conexão', () => {
       lerConfigBancos({ ...env, CHAVE_MESTRA: chaves.chaveMestra }, log)?.chaves.chaveMestra,
     ).toBe(chaves.chaveMestra);
     expect(log.linhas.join()).not.toContain('curta');
+  });
+
+  it('a URL de aviso dos bancos só vale com APP_URL https fora da máquina local', () => {
+    const env = { NODE_ENV: 'test', ARQUIVOS_DIR: arquivosDir };
+    const url = (APP_URL?: string) => lerConfigBancos({ ...env, APP_URL }, log)?.appUrl;
+    expect(url('https://www.kondify.com.br/')).toBe('https://www.kondify.com.br');
+    expect(url('http://www.kondify.com.br')).toBeUndefined();
+    expect(url('https://localhost:5173')).toBeUndefined();
+    expect(url('nao e url')).toBeUndefined();
+    expect(url()).toBeUndefined();
   });
 });
 

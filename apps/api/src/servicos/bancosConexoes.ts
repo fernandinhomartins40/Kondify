@@ -200,8 +200,8 @@ export function respostaConexao(
   appUrl: string,
 ): SaidaHandler<'conexoesListar'>['itens'][number] {
   const provedor = c.provedor as SaidaHandler<'conexaoCriar'>['provedor'];
-  // Efí fica de fora até o registro da cobrança mandar a `notification_url` com o token (D25):
-  // a API já aceita o formulário dela, mas hoje a Efí não sabe para onde avisar.
+  // Efí fica de fora: o worker manda a URL de aviso, com o token, em cada boleto
+  // (`metadata.notification_url`), e não há nada para colar no painel dela.
   const comWebhook = ['simulado', 'sicredi', 'pjbank', 'cora'].includes(provedor);
   return {
     id: c.id,

@@ -47,6 +47,32 @@ describe('Efí', () => {
     });
   });
 
+  it('registro com URL de aviso: notification_url leva o token da conexão; sem token, não vai', async () => {
+    const rotas = (): Rota[] => [
+      token,
+      { metodo: 'POST', url: `${BASE}/v1/charge/one-step`, corpo: fixture('efi/registro.json') },
+    ];
+    const urlAviso = 'https://www.exemplo.com.br/api/webhooks/bancos/efi/conexao-ficticia';
+    const com = transporteFixture(rotas());
+    await criarProvedorEfi({ transporte: com.transporte }).registrarCobranca(cred, {
+      ...cobrancaExemplo,
+      urlAviso,
+    });
+    expect(JSON.parse(com.chamadas[1]!.corpo!).metadata).toEqual({
+      custom_id: cobrancaExemplo.id,
+      notification_url: `${urlAviso}?token=${encodeURIComponent(TOKEN_WEBHOOK)}`,
+    });
+
+    const semToken = transporteFixture(rotas());
+    await criarProvedorEfi({ transporte: semToken.transporte }).registrarCobranca(
+      { campos: { clientId: 'Client_Id_teste', clientSecret: 'Client_Secret_teste' } },
+      { ...cobrancaExemplo, urlAviso },
+    );
+    expect(JSON.parse(semToken.chamadas[1]!.corpo!).metadata).toEqual({
+      custom_id: cobrancaExemplo.id,
+    });
+  });
+
   it('registro PJ, sem multa/juros, com certificado opcional', async () => {
     const certificado = { tipo: 'pfx' as const, pfx: new Uint8Array([1]) };
     const { transporte, chamadas } = transporteFixture([

@@ -64,12 +64,29 @@ export interface ConfigBancos {
   chaves: ChavesMestras;
   ambiente: Ambiente;
   arquivosDir: string;
+  /**
+   * APP_URL pública (https): vira a URL de aviso que a Efí recebe em cada cobrança. Sem ela
+   * (ou em http/localhost, que a Efí recusa), os pagamentos da Efí entram só pela consulta.
+   */
+  appUrl?: string;
   /** Só os testes trocam (fixtures, sem rede). */
   transporte?: Transporte;
 }
 
 export interface DepsBancos extends ConfigBancos {
   db: BancoDados;
+}
+
+/** Só https e fora da máquina local: é o endereço que um banco de fora vai chamar. */
+export function urlPublica(url: string | undefined): string | undefined {
+  try {
+    const u = new URL(url ?? '');
+    if (u.protocol !== 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname))
+      return undefined;
+    return url!.replace(/\/+$/, '');
+  } catch {
+    return undefined;
+  }
 }
 
 /** Sem uma chave mestra válida, os jobs dos bancos ficam pendentes e o worker sobe normalmente. */
@@ -87,6 +104,7 @@ export function lerConfigBancos(env: NodeJS.ProcessEnv, log: Log): ConfigBancos 
   return {
     ambiente,
     arquivosDir: env.ARQUIVOS_DIR,
+    ...(urlPublica(env.APP_URL) ? { appUrl: urlPublica(env.APP_URL) } : {}),
     chaves: {
       chaveMestra,
       chaveMestraVersao: Number(env.CHAVE_MESTRA_VERSAO || 1),
@@ -372,6 +390,9 @@ async function registrar(d: DepsBancos, job: JobFila, ctx: ContextoJob): Promise
       pagador: pagador.pagador,
       descricao: 'Taxa condominial',
       ...encargos,
+      ...(d.appUrl
+        ? { urlAviso: `${d.appUrl}/api/webhooks/bancos/${conexao.provedor}/${conexao.id}` }
+        : {}),
     });
     if (!r.nossoNumero)
       throw new ErroBancario('resposta_invalida', 'O banco não informou o boleto.');

@@ -9,6 +9,10 @@
  * (valores em CENTAVOS), consulta GET /v1/charge/:id, cancelamento PUT /v1/charge/:id/cancel,
  * vencimento PUT /v1/charge/:id/billet. A notificação chega como form `notification=<token>` e os
  * eventos são lidos em GET /v1/notification/:token (com credencial): `buscarNotificacao`.
+ * Conferido em dev.efipay.com.br/en/docs/api-cobrancas/notificacoes (11/12/2026): a URL de aviso
+ * vai em `metadata.notification_url` na criação da cobrança (ou depois, em PUT
+ * /v1/charge/:id/metadata), a Efí faz um POST com só o token `notification` a cada mudança de
+ * situação e espera 2xx; sem 2xx, tenta de novo até 10 vezes.
  */
 import { z } from 'zod';
 import {
@@ -153,6 +157,13 @@ export function criarProvedorEfi(opcoes: OpcoesAdaptadorHttp = {}): ProvedorEfi 
       const s = await sessao(cred);
       const p = cob.pagador;
       const doc = soDigitos(p.documento);
+      // A Efí manda o formulário `notification=<token>` para esta URL; a API confere o `token`
+      // da conexão na query (bancos.test.ts › "Efí: aviso em formulário…").
+      const tokenWebhook = cred.campos.tokenWebhook?.trim();
+      const urlAviso =
+        cob.urlAviso && tokenWebhook
+          ? `${cob.urlAviso}?token=${encodeURIComponent(tokenWebhook)}`
+          : undefined;
       const cliente =
         doc.length === 14
           ? { juridical_person: { corporate_name: p.nome.slice(0, 255), cnpj: doc } }
@@ -165,7 +176,7 @@ export function criarProvedorEfi(opcoes: OpcoesAdaptadorHttp = {}): ProvedorEfi 
             amount: 1,
           },
         ],
-        metadata: { custom_id: cob.id },
+        metadata: { custom_id: cob.id, ...(urlAviso ? { notification_url: urlAviso } : {}) },
         payment: {
           banking_billet: {
             expire_at: exigirDia(cob.vencimento, 'vencimento'),
