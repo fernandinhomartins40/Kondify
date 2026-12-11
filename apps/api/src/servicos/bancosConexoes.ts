@@ -200,7 +200,8 @@ export function respostaConexao(
   appUrl: string,
 ): SaidaHandler<'conexoesListar'>['itens'][number] {
   const provedor = c.provedor as SaidaHandler<'conexaoCriar'>['provedor'];
-  // shortcut: a Efí manda formulário, que a API ainda recusa (415); incluir quando o app.ts aceitar.
+  // Efí fica de fora até o registro da cobrança mandar a `notification_url` com o token (D25):
+  // a API já aceita o formulário dela, mas hoje a Efí não sabe para onde avisar.
   const comWebhook = ['simulado', 'sicredi', 'pjbank', 'cora'].includes(provedor);
   return {
     id: c.id,

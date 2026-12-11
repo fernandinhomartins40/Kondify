@@ -524,6 +524,61 @@ describe('webhook', () => {
     expect(await totalRecebido(c.id)).toBe(0);
   });
 
+  it('Efí: aviso em formulário vale só com o token e vira aviso para a consulta', async () => {
+    const { id } = await criar('efi', {
+      clientId: 'cliente-efi-ficticio',
+      clientSecret: 'segredo-efi-ficticio-123',
+      tokenWebhook: TOKEN,
+      ...gerarCertificado(),
+    });
+    const formulario = (corpo: string, query: Record<string, string> = {}) =>
+      amb.app.inject({
+        method: 'POST',
+        url: `/api/webhooks/bancos/efi/${id}`,
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        query,
+        payload: corpo,
+      });
+    const corpo = 'notification=aviso-ficticio-0001';
+    const respostas = [
+      await formulario(corpo, { token: TOKEN }),
+      await formulario(corpo, { token: TOKEN }),
+    ];
+    expect(respostas.map((r) => [r.statusCode, r.body])).toEqual(
+      Array(2).fill([200, '{"recebido":true}']),
+    );
+    const eventos = await eventosDe(id);
+    expect(eventos).toHaveLength(1);
+    // O worker lê o aviso pelo código e o confirma na Efí antes de qualquer baixa.
+    expect(eventos[0]).toMatchObject({
+      provedor: 'efi',
+      payloadResumido: { tipo: 'aviso', codigo: 'aviso-ficticio-0001', exigeConfirmacao: true },
+    });
+    // Token errado ou ausente: a mesma resposta de qualquer webhook inválido, e nada é gravado.
+    const outro = 'notification=aviso-ficticio-0002';
+    const recusadas = [
+      await formulario(outro, { token: `${TOKEN}x` }),
+      await formulario(outro),
+      await formulario(outro, { token: TOKEN.slice(0, 20) }),
+    ];
+    expect(new Set(recusadas.map((r) => `${r.statusCode} ${r.body}`)).size).toBe(1);
+    expect(recusadas[0]!.statusCode).toBe(401);
+    expect(await eventosDe(id)).toHaveLength(1);
+  });
+
+  it('formulário fora do webhook da Efí continua recusado com 415', async () => {
+    const { id } = await criar('simulado', { segredoWebhook: SEGREDO });
+    const antes = await tudo((tx) => tx.$count(eventosBancarios));
+    const r = await amb.app.inject({
+      method: 'POST',
+      url: `/api/webhooks/bancos/simulado/${id}`,
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      payload: 'notification=aviso-ficticio-0003',
+    });
+    expect(r.statusCode).toBe(415);
+    expect(await tudo((tx) => tx.$count(eventosBancarios))).toBe(antes);
+  });
+
   it('o mesmo id de evento em outro condomínio não ocupa o lugar do primeiro', async () => {
     const primeira = await criar('simulado', { segredoWebhook: SEGREDO });
     const r = await aurora('conexaoCriar', {

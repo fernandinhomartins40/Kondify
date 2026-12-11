@@ -204,11 +204,19 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     }
   });
   // CapacitorHttp (Android) manda POST sem corpo como x-www-form-urlencoded: vazio = sem corpo.
+  // A Efí avisa por formulário (`notification=<token>`, ESTADO-ATUAL §12): só o webhook dela
+  // guarda o corpo bruto, que o adaptador valida pelo token e interpreta. As demais rotas
+  // continuam recusando formulário com 415.
   app.addContentTypeParser(
     'application/x-www-form-urlencoded',
     { parseAs: 'string' },
-    (_req, corpo, feito) => {
-      if (!String(corpo ?? '').trim()) return feito(null, undefined);
+    (req, corpo, feito) => {
+      const texto = String(corpo ?? '');
+      if (req.url.startsWith(`${PREFIXO_API}/webhooks/bancos/efi/`)) {
+        req.corpoBruto = texto;
+        return feito(null, undefined);
+      }
+      if (!texto.trim()) return feito(null, undefined);
       const erro = new Error('Content-Type não suportado.') as Error & { statusCode: number };
       erro.statusCode = 415;
       feito(erro, undefined);
