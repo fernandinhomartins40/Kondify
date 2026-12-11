@@ -2,7 +2,7 @@
 
 Situação em 02/12/2026, **Onda 3** (aceite e E2E, branch `onda3-aceite`). Legenda: ✅ atendido, com teste ou comando como evidência · ❌ não atendido, com o que falta. As evidências seguem o formato `arquivo › nome do teste`.
 
-**Resumo: 25 ✅ · 5 ❌** (30 itens). Faltam: contrato da CondoConta (14), voto secreto desativado (18), apps nunca rodados no Actions (25), banca de segurança da Onda 4 (29) e medição, rollback e restore na VPS (30).
+**Resumo: 27 ✅ · 2 ❌ · 1 🟡** (30 itens). Faltam: CondoConta, homologação nos bancos e o aviso da Efí de ponta a ponta (14), voto secreto desativado (18) e, na VPS, o rollback de ponta a ponta e a cifra do backup (30).
 
 ## Como reproduzir
 
