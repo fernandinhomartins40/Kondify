@@ -26,6 +26,7 @@ import {
 } from 'drizzle-orm';
 import { schema, type Transacao } from '@kondify/db';
 import { Uuid } from '@kondify/shared/api';
+import type { Config } from '../../config.js';
 import { falha } from '../../http/erros.js';
 import type { Handlers, SaidaHandler } from '../../http/registrar.js';
 import { VALIDADE_TOKEN_SENHA_MS } from '../../servicos/auth.js';
@@ -105,6 +106,53 @@ async function pedirJob(tx: Transacao, tipo: string, agora: Date): Promise<Op> {
   return { ...j!, status: j!.status as Op['status'] };
 }
 
+/** Link de senha para o e-mail da conta. */
+export async function enviarLinkSenha(
+  tx: Transacao,
+  config: Config,
+  u: { id: string; nome: string; email: string },
+  agora: Date,
+) {
+  // O mesmo fluxo de "Esqueci minha senha": o link vai só para o e-mail da conta.
+  const token = gerarToken(32);
+  await tx
+    .update(tokensSenha)
+    .set({ usadoEm: agora })
+    .where(and(eq(tokensSenha.usuarioId, u.id), isNull(tokensSenha.usadoEm)));
+  await tx.insert(tokensSenha).values({
+    usuarioId: u.id,
+    tokenHash: hashToken(config, token),
+    expiraEm: new Date(agora.getTime() + VALIDADE_TOKEN_SENHA_MS),
+    criadoEm: agora,
+  });
+  await enfileirarEmail(
+    tx,
+    u.email,
+    emailRecuperacao({
+      appUrl: config.appUrl,
+      nome: u.nome,
+      link: `${config.appUrl}/recuperar/${token}`,
+    }),
+    agora,
+  );
+}
+
+export async function bloquearConta(tx: Transacao, id: string, agora: Date) {
+  await tx
+    .update(usuarios)
+    .set({ bloqueadoAte: BLOQUEIO, atualizadoEm: agora })
+    .where(eq(usuarios.id, id));
+  // A guarda já recusa na próxima requisição; as sessões também saem.
+  await revogarSessoesDoUsuario(tx, id, agora);
+}
+
+export async function desbloquearConta(tx: Transacao, id: string, agora: Date) {
+  await tx
+    .update(usuarios)
+    .set({ bloqueadoAte: null, atualizadoEm: agora })
+    .where(eq(usuarios.id, id));
+}
+
 export const handlersSuperUsuarios: Handlers = {
   async superUsuarios(ctx) {
     const { busca, cursor, limite } = ctx.query;
@@ -140,28 +188,7 @@ export const handlersSuperUsuarios: Handlers = {
     if (acao === 'reenviar_confirmacao' || acao === 'enviar_recuperacao') {
       if (acao === 'reenviar_confirmacao' && antes!.emailConfirmado)
         throw falha('estado_invalido', 'O e-mail desta conta já está confirmado.');
-      // O mesmo fluxo de "Esqueci minha senha": o link vai só para o e-mail da conta.
-      const token = gerarToken(32);
-      await ctx.tx
-        .update(tokensSenha)
-        .set({ usadoEm: ctx.agora })
-        .where(and(eq(tokensSenha.usuarioId, id), isNull(tokensSenha.usadoEm)));
-      await ctx.tx.insert(tokensSenha).values({
-        usuarioId: id,
-        tokenHash: hashToken(ctx.deps.config, token),
-        expiraEm: new Date(ctx.agora.getTime() + VALIDADE_TOKEN_SENHA_MS),
-        criadoEm: ctx.agora,
-      });
-      await enfileirarEmail(
-        ctx.tx,
-        u.email,
-        emailRecuperacao({
-          appUrl: ctx.deps.config.appUrl,
-          nome: u.nome,
-          link: `${ctx.deps.config.appUrl}/recuperar/${token}`,
-        }),
-        ctx.agora,
-      );
+      await enviarLinkSenha(ctx.tx, ctx.deps.config, u, ctx.agora);
     } else if (acao === 'encerrar_sessoes') {
       await revogarSessoesDoUsuario(ctx.tx, id, ctx.agora);
     } else if (acao === 'bloquear') {
@@ -182,17 +209,9 @@ export const handlersSuperUsuarios: Handlers = {
         if (ativos.length <= 1)
           throw falha('estado_invalido', 'O último superadmin não pode ser bloqueado.');
       }
-      await ctx.tx
-        .update(usuarios)
-        .set({ bloqueadoAte: BLOQUEIO, atualizadoEm: ctx.agora })
-        .where(eq(usuarios.id, id));
-      // A guarda já recusa na próxima requisição; as sessões também saem.
-      await revogarSessoesDoUsuario(ctx.tx, id, ctx.agora);
+      await bloquearConta(ctx.tx, id, ctx.agora);
     } else {
-      await ctx.tx
-        .update(usuarios)
-        .set({ bloqueadoAte: null, atualizadoEm: ctx.agora })
-        .where(eq(usuarios.id, id));
+      await desbloquearConta(ctx.tx, id, ctx.agora);
     }
     await auditarSuper(ctx, `usuario_${acao}`, 'usuario', id, { depois: { motivo } });
     return (await lerUsuarios(ctx.tx, ctx.agora, eq(usuarios.id, id), 1))[0]!;

@@ -549,6 +549,8 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
           # Vazia ou "PREENCHER": o deploy.sh mantém a configuração atual (D48).
           ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          # Conector do super painel (D64). Vazia: o deploy.sh mantém a configuração atual.
+          FUSE_ADMIN_KEY: ${{ secrets.FUSE_ADMIN_KEY }}
           API: ${{ needs.imagens.outputs.api }}
           WEB: ${{ needs.imagens.outputs.web }}
           WORKER: ${{ needs.imagens.outputs.worker }}
@@ -559,11 +561,12 @@ jobs:
           [[ "$GITHUB_ACTOR" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "::error::actor inesperado"; exit 1; }
           [[ "$ROTULO" =~ ^(rollback-)?[0-9a-f]{40}$ ]] || { echo "::error::commit inválido"; exit 1; }
           [[ "$ASAAS_API_KEY" != *$'\n'* ]] || { echo "::error::a secret ASAAS_API_KEY tem mais de uma linha"; exit 1; }
+          [[ "$FUSE_ADMIN_KEY" != *$'\n'* ]] || { echo "::error::a secret FUSE_ADMIN_KEY tem mais de uma linha"; exit 1; }
           [[ "$CERTBOT_EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || { echo "::error::e-mail inválido"; exit 1; }
-          # O token do GHCR e a chave do Asaas vão pela ENTRADA PADRÃO (nunca na linha de comando);
+          # O token do GHCR e as chaves (Asaas, super painel) vão pela ENTRADA PADRÃO (nunca na linha de comando);
           # o deploy.sh faz login num DOCKER_CONFIG temporário e logout no trap.
-          printf '%s\n%s\n' "$GHCR_TOKEN" "$ASAAS_API_KEY" | ssh vps \
-            "cd '$DIR_REMOTO' && GHCR_LOGIN_STDIN=1 ASAAS_STDIN=1 ASAAS_EMAIL='$CERTBOT_EMAIL' GHCR_USUARIO='$GITHUB_ACTOR' SKIP_MIGRATIONS='$SKIP' \
+          printf '%s\n%s\n%s\n' "$GHCR_TOKEN" "$ASAAS_API_KEY" "$FUSE_ADMIN_KEY" | ssh vps \
+            "cd '$DIR_REMOTO' && GHCR_LOGIN_STDIN=1 ASAAS_STDIN=1 FUSE_STDIN=1 ASAAS_EMAIL='$CERTBOT_EMAIL' GHCR_USUARIO='$GITHUB_ACTOR' SKIP_MIGRATIONS='$SKIP' \
              KONDIFY_API_IMAGE='$API' KONDIFY_WEB_IMAGE='$WEB' KONDIFY_WORKER_IMAGE='$WORKER' \
              DEPLOY_COMMIT='$ROTULO' bash ./deploy.sh"
 

@@ -36,6 +36,8 @@ export interface Config {
     /** Só nos testes. */
     fetch?: typeof fetch;
   } | null;
+  /** Assinatura do super painel (D64); vazia = conector desligado. */
+  fuseAdminKey: string;
 }
 
 const BASE_FUSAI = 'https://api.fusai.com.br/v1';
@@ -97,6 +99,7 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     precoBaseCentavos: preco(env.PRECO_BASE_CENTAVOS),
     precoPorUnidadeCentavos: preco(env.PRECO_POR_UNIDADE_CENTAVOS),
     fusai: lerFusai(env),
+    fuseAdminKey: (env.FUSE_ADMIN_KEY ?? '').length >= 32 ? env.FUSE_ADMIN_KEY! : '',
   };
 }
 

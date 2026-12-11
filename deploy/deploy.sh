@@ -14,6 +14,7 @@
 #   SKIP_MIGRATIONS=1     não roda backup nem migração (rollback)
 #   GHCR_LOGIN_STDIN=1    lê o token do GHCR da 1ª linha da entrada padrão
 #   ASAAS_STDIN=1         lê a chave do Asaas da 2ª linha (secret ASAAS_API_KEY, D48)
+#   FUSE_STDIN=1          lê a chave do super painel da 3ª linha (secret FUSE_ADMIN_KEY, D64)
 #   ASAAS_EMAIL           e-mail de aviso do webhook, só se ASAAS_WEBHOOK_EMAIL estiver vazio
 #   GHCR_USUARIO          usuário do login no GHCR (padrão: github-actions)
 #   DEPLOY_COMMIT         SHA do commit (só para o histórico)
@@ -188,6 +189,10 @@ if [[ "${ASAAS_STDIN:-0}" == 1 ]]; then
   IFS= read -r ASAAS_NOVA || true
   ASAAS_NOVA="${ASAAS_NOVA%$'\r'}"
 fi
+FUSE_NOVA=""
+if [[ "${FUSE_STDIN:-0}" == 1 ]]; then
+  IFS= read -r FUSE_NOVA || true
+fi
 
 # ---------------------------------------------------------------------------
 # 3. Pull e pré-teste das imagens novas (o site atual segue no ar)
@@ -289,6 +294,10 @@ elif [[ -n "$ASAAS_NOVA" && "$ASAAS_NOVA" != PREENCHER ]]; then
   aviso "a secret ASAAS_API_KEY não tem o formato do Asaas (\$aact_prod_... ou \$aact_hmlg_...): mantive a configuração atual"
 fi
 unset ASAAS_NOVA
+if [[ "$FUSE_NOVA" =~ ^[0-9a-f]{64}$ ]]; then
+  definir_env FUSE_ADMIN_KEY "$FUSE_NOVA"
+fi
+unset FUSE_NOVA
 if [[ "${ASAAS_EMAIL:-}" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]]; then
   completar_env ASAAS_WEBHOOK_EMAIL "$ASAAS_EMAIL"
 fi

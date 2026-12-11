@@ -31,6 +31,7 @@ import {
 } from './contexto.js';
 import { definirCookieSessao, limparCookieSessao } from './http/cookies.js';
 import { ErroHttp, ehErroDeBanco } from './http/erros.js';
+import { PREFIXO_FUSE_ADMIN, registrarFuseAdmin } from './http/fuseAdmin.js';
 import { registrarRotas, type Handlers } from './http/registrar.js';
 import { handlersArquivos } from './rotas/arquivos.js';
 import { handlersAuth } from './rotas/auth.js';
@@ -228,6 +229,8 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
   app.addHook('onRequest', async (req) => {
     if (!METODOS_MUTACAO.has(req.method)) return;
     if (req.url.startsWith(`${PREFIXO_API}/webhooks/`)) return;
+    // O conector confere a assinatura HMAC e não usa cookie (D64).
+    if (config.fuseAdminKey && req.url.startsWith(`${PREFIXO_FUSE_ADMIN}/`)) return;
     if (req.headers[HEADER_CSRF] !== VALOR_HEADER_CSRF)
       throw new ErroHttp('proibido', 'Requisição recusada.');
   });
@@ -298,6 +301,7 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     for (const s of semPedido) s.destroy();
   });
 
+  registrarFuseAdmin(app, deps);
   registrarRotas(app, deps, { handlers: { ...HANDLERS, ...opcoes.handlers } });
 
   return app;

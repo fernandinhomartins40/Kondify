@@ -350,3 +350,8 @@ Marcadas com "extra" em `packages/db/src/schema/tabelas.ts`:
 - **Estorno de baixa de boleto real:** o boleto liquidado fica encerrado (sem provedor, número e conexão guardados, sem linha nem Pix) e a cobrança pede a segunda via; a segunda via de boleto encerrado sai mesmo na data atual.
 - **Acordo quebrado** com o saldo todo pago vira `quitado`. **Nada consta** reaproveita a declaração da mesma unidade no mesmo dia. **Balancete:** a original `em_acordo` conta na inadimplência dos dias anteriores à data do acordo.
 - **Contratos:** `conciliacaoListar` é paginada por cursor (`cursor`, `limite`, `proximoCursor`); `consumoListar` lista sempre um mês (sem `competencia`, o atual); `ResolverPendenciaEntrada` perdeu `criar_lancamento` (a tela nunca ofereceu; criar o lançamento e vincular cobre o caso).
+
+## D64. Conector do super painel (11/12/2026)
+- **O que é:** `/api/fuse-admin/v1` (`apps/api/src/http/fuseAdmin.ts`), para o painel que reúne os apps da empresa. Fica fora de `ROTAS`: a guarda é a assinatura HMAC-SHA256 com validade de 5 minutos, sem cookie (por isso também fora do CSRF). Sem `FUSE_ADMIN_KEY` (32+ caracteres) as rotas não existem.
+- **Quem aparece:** só síndico, subsíndico e administrativo. Morador, porteiro, superadmin e conta de demonstração não aparecem nem podem ser alvo. Nunca CPF, hash ou token.
+- **Ações:** bloquear, desbloquear e enviar o link de senha, as mesmas do `/super`, com auditoria `super.usuario_*` marcada `via: fuse-control`.
