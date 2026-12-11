@@ -527,7 +527,7 @@ describe('webhook', () => {
   it('Efí: aviso em formulário vale só com o token e vira aviso para a consulta', async () => {
     const { id } = await criar('efi', {
       clientId: 'cliente-efi-ficticio',
-      clientSecret: 'segredo-efi-ficticio-123',
+      clientSecret: 'Client_Secret_teste',
       tokenWebhook: TOKEN,
       ...gerarCertificado(),
     });

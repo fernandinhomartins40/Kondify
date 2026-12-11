@@ -3,3 +3,5 @@
 4743a0ba8fcbc057d3f262243ee5fabc9df1250c:apps/web/src/api/cliente.test.ts:generic-api-key:83
 # Exemplo de .env com valores vazios.
 34c064712d4ff64aaaff8641c99c39c758a5d775:docs/PLANO-DE-IMPLEMENTACAO.md:generic-api-key:217
+# Client secret fictício da Efí no teste do webhook em formulário (trocado depois por Client_Secret_teste).
+8f5b8b7fcc380749fd405e2e4f5c682c15109748:apps/api/test/bancos.test.ts:generic-api-key:530
