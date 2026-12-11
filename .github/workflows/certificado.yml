@@ -1,0 +1,23 @@
+# Confere todo dia, de fora, quantos dias faltam para o certificado HTTPS do Kondify vencer.
+# O deploy e o timer do certbot na VPS renovam com 30 dias de folga; se a renovação parar e não
+# houver deploy, este workflow falha abaixo de 14 dias e o GitHub avisa o dono por e-mail.
+# Só lê: não entra na VPS, não usa segredo e não dispara deploy.
+name: Certificado HTTPS
+
+on:
+  schedule:
+    - cron: '17 11 * * *' # 08:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validade:
+    name: Validade do certificado
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: www e apex
+        run: bash deploy/checar-certificado.sh www.kondify.com.br kondify.com.br

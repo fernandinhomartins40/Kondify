@@ -103,6 +103,12 @@ docker stats --no-stream $(docker compose ps -q)     # memória dentro do orçam
 tail -n 20 /root/kondify/estado/historico.log
 ```
 
+**Certificado HTTPS:** o workflow "Certificado HTTPS" confere a validade todo dia às 08:17 (de fora,
+sem entrar na VPS) e falha abaixo de 14 dias, avisando por e-mail do GitHub. O certbot renova com 30
+dias de folga, no deploy e pelo timer do sistema; se o aviso chegar, confira na VPS
+`systemctl list-timers | grep certbot` e `certbot renew --cert-name kondify.com.br --dry-run`.
+À mão: `bash deploy/checar-certificado.sh www.kondify.com.br kondify.com.br`.
+
 ## 3. Backups
 
 - **Automático:** worker às 04:15 (fora do horário do Fuse Aprova, 03:30), `pg_dump` + tar dos uploads, cifrado com age, 14 diários e 8 semanais. Também antes de toda migração.
