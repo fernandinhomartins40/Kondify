@@ -21,6 +21,43 @@ export async function situacaoBackup(backupDir: string, agora: Date) {
   };
 }
 
+const LIMITE_COPIA_MS = 50 * 60 * 60_000;
+const LIMITE_COPIA_FALHA_MS = 8 * 24 * 60 * 60_000;
+
+/**
+ * Recibo da cópia para fora da VPS (infra/backup/copia-externa.sh, ACEITE 30), que a máquina da
+ * cópia grava na pasta de backups: <data ISO> arquivos=<n> decifra=<ok|nao_testado>.
+ * Sem recibo, `ultimaCopia` é null; a cópia roda 1 vez por dia, então mais de 50 h é atraso.
+ */
+export async function situacaoCopiaExterna(backupDir: string, agora: Date) {
+  const texto = await readFile(join(backupDir, 'ULTIMA_COPIA_EXTERNA'), 'utf8').catch(() => '');
+  const [data = '', ...resto] = texto.trim().split(/\s+/);
+  const ultima = new Date(data);
+  const idade = agora.getTime() - ultima.getTime();
+  if (Number.isNaN(idade))
+    return { ultimaCopia: null, arquivos: null, decifra: null, idadeMs: null };
+  const arquivos = Number(
+    /^arquivos=(\d+)$/.exec(resto.find((x) => x.startsWith('arquivos=')) ?? '')?.[1],
+  );
+  const decifra = resto.includes('decifra=ok')
+    ? 'ok'
+    : resto.includes('decifra=nao_testado')
+      ? 'nao_testado'
+      : null;
+  return {
+    ultimaCopia: ultima.toISOString(),
+    arquivos: Number.isFinite(arquivos) ? arquivos : null,
+    decifra,
+    idadeMs: idade,
+  } as const;
+}
+
+export function copiaExternaAtrasada(idadeMs: number | null) {
+  if (idadeMs === null) return 'sem_copia' as const;
+  if (Math.abs(idadeMs) > LIMITE_COPIA_FALHA_MS) return 'muito_atrasada' as const;
+  return Math.abs(idadeMs) > LIMITE_COPIA_MS ? ('atrasada' as const) : ('em_dia' as const);
+}
+
 /**
  * shortcut: erros 5xx contados na memória, desde que a API subiu. Trocar por uma tabela se o
  * histórico precisar sobreviver a um deploy.

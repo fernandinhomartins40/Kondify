@@ -7,7 +7,12 @@ import { statfs } from 'node:fs/promises';
 import { and, count, eq, gt, inArray, lt, min, sql } from 'drizzle-orm';
 import { schema } from '@kondify/db';
 import type { Contexto, SaidaHandler } from '../../http/registrar.js';
-import { errosPorRota, situacaoBackup } from '../../servicos/super.js';
+import {
+  copiaExternaAtrasada,
+  errosPorRota,
+  situacaoBackup,
+  situacaoCopiaExterna,
+} from '../../servicos/super.js';
 import { WORKER_PARADO_MS, sinalDoWorker } from './visao.js';
 
 const { conexoesBancarias, emailsPlataforma, estadoPlataforma, jobs, webhookAsaasEventos } = schema;
@@ -237,6 +242,25 @@ export async function itensSaude(ctx: Contexto<'superSaude'>): Promise<Item[]> {
         : b.cifrado === false
           ? 'Preencha BACKUP_CHAVE_PUBLICA no .env: não cadastre dados reais sem cifra.'
           : null,
+    };
+  });
+  await ler('copia_externa', 'Cópia fora da VPS', async () => {
+    const c = await situacaoCopiaExterna(deps.config.backupDir, agora);
+    const estado = copiaExternaAtrasada(c.idadeMs);
+    const abre =
+      c.decifra === 'ok' ? 'sim' : c.decifra === 'nao_testado' ? 'não testado' : 'sem informação';
+    return {
+      situacao: estado === 'em_dia' ? 'ok' : estado === 'muito_atrasada' ? 'falha' : 'atencao',
+      detalhe:
+        estado === 'sem_copia'
+          ? 'Nenhuma cópia dos backups fora da VPS registrada.'
+          : `Última: ${quando(c.ultimaCopia)}. Arquivos: ${c.arquivos ?? 'sem informação'}. Abre com a chave: ${abre}.`,
+      acao:
+        estado === 'sem_copia'
+          ? 'Agende o infra/backup/copia-externa.sh numa máquina fora da VPS (docs/DEPLOY.md §3).'
+          : estado === 'em_dia'
+            ? null
+            : 'A cópia fora da VPS parou: confira a máquina que roda o copia-externa.sh.',
     };
   });
   await ler('versoes', 'Versões', async () => ({

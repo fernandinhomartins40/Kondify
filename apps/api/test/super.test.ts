@@ -1,5 +1,5 @@
 /** Painel da plataforma (PRD §5.6): resumos, situação, filas, auditoria e acesso de suporte. */
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { and, eq, like } from 'drizzle-orm';
@@ -255,8 +255,40 @@ describe('saúde, métricas e auditoria', () => {
       email: 'sem_informacao',
       push: 'sem_informacao',
       backup: 'atencao',
+      copia_externa: 'atencao',
     });
     for (const i of r.json().itens) expect(i.lidoEm).toBeTruthy();
+  });
+
+  it('cópia fora da VPS: em dia, atrasada e parada pelo recibo do copia-externa.sh', async () => {
+    const copia = async (horasAtras: number, resto = 'arquivos=4 decifra=ok') => {
+      const quando = new Date(amb.relogio.agora().getTime() - horasAtras * 3_600_000);
+      writeFileSync(join(backupDir, 'ULTIMA_COPIA_EXTERNA'), `${quando.toISOString()} ${resto}\n`);
+      const itens = (await chamar('superSaude')).json().itens as {
+        chave: string;
+        situacao: string;
+        detalhe: string;
+        acao: string | null;
+      }[];
+      return itens.find((i) => i.chave === 'copia_externa')!;
+    };
+    try {
+      expect(await copia(3)).toMatchObject({
+        situacao: 'ok',
+        detalhe: expect.stringContaining('Arquivos: 4. Abre com a chave: sim.'),
+        acao: null,
+      });
+      expect((await copia(10, 'arquivos=4 decifra=nao_testado')).detalhe).toContain(
+        'Abre com a chave: não testado.',
+      );
+      expect(await copia(60)).toMatchObject({
+        situacao: 'atencao',
+        acao: expect.stringContaining('copia-externa.sh'),
+      });
+      expect((await copia(24 * 9)).situacao).toBe('falha');
+    } finally {
+      rmSync(join(backupDir, 'ULTIMA_COPIA_EXTERNA'), { force: true });
+    }
   });
 
   it('jobs filtrados por situação e tipo, sem payload', async () => {
