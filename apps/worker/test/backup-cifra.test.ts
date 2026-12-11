@@ -20,7 +20,23 @@ const SCRIPT = resolve(
 const URL_BASE = process.env.TESTE_DATABASE_URL;
 const tem = (cmd: string) => spawnSync('bash', ['-c', `command -v ${cmd}`]).status === 0;
 const FERRAMENTAS = ['pg_dump', 'pg_restore', 'psql', 'age', 'age-keygen'];
-const pronto = !!URL_BASE && FERRAMENTAS.every(tem);
+/** Versão principal do pg_dump e do servidor: a VPS usa as duas iguais (16), e o teste também. */
+function versoes() {
+  const dump = /(\d+)(?:\.\d+)+/.exec(
+    spawnSync('pg_dump', ['--version'], { encoding: 'utf8' }).stdout,
+  )?.[1];
+  const servidor = spawnSync('psql', ['-X', '-tAc', 'show server_version_num', URL_BASE!], {
+    encoding: 'utf8',
+  }).stdout.trim();
+  return { dump: Number(dump), servidor: Math.floor(Number(servidor) / 10_000) };
+}
+const ferramentas = !!URL_BASE && FERRAMENTAS.every(tem);
+const versao = ferramentas ? versoes() : null;
+const pronto = !!versao && versao.dump > 0 && versao.dump === versao.servidor;
+if (ferramentas && !pronto)
+  console.warn(
+    `backup-cifra pulado: pg_dump ${versao?.dump} e servidor ${versao?.servidor} em versões diferentes`,
+  );
 
 const MARCA = `marca-ficticia-${randomBytes(8).toString('hex')}`;
 const sufixo = randomBytes(4).toString('hex');
