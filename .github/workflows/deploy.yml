@@ -185,6 +185,14 @@ jobs:
       - name: Testes
         run: pnpm test
 
+      # backup-cifra.test.ts (worker) roda o infra/backup/backup.sh de verdade, com pg_dump 16 e
+      # age, e confere a cifra e o restore (ACEITE 30).
+      - name: Ferramentas do backup (pg_dump 16 e age)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends postgresql-client-16 age
+          pg_dump --version && age --version
+
       # PGlite aceita coisas que o postgres.js de produção recusa (Date solto em sql cru,
       # lição R5-05 do Fuse Aprova): banco, API e worker rodam de novo num Postgres 16 real
       # (inclui RLS e papéis kondify_aplicacao/kondify_plataforma), um banco novo por arquivo.
