@@ -107,8 +107,14 @@ tail -n 20 /root/kondify/estado/historico.log
 
 - **Automático:** worker às 04:15 (fora do horário do Fuse Aprova, 03:30), `pg_dump` + tar dos uploads, cifrado com age, 14 diários e 8 semanais. Também antes de toda migração.
 - **Manual:** `bash /root/kondify/deploy/backup/backup.sh` (modo docker, a stack precisa estar no ar).
-- **Cópia fora da VPS (lição R1-14):** da sua máquina, periodicamente:
-  `rsync -az root@IP_DA_VPS:/root/kondify/backups/ ./backups-kondify/` (os arquivos já estão cifrados).
+- **Cópia fora da VPS (lição R1-14):** numa máquina que não é a VPS (a sua ou outro servidor), com
+  rsync, ssh e age, agende 1 vez por dia, depois das 04:15 (ex.: cron às 06:00):
+  `bash infra/backup/copia-externa.sh --origem root@IP_DA_VPS:/root/kondify/backups/ --destino ~/backups-kondify --identidade ~/kondify-backup.txt`
+  O script puxa só os arquivos `.age` (recusa com saída 2 se o último backup saiu sem cifra), nunca
+  apaga nada no destino, confere que cada arquivo é age, abre o dump mais novo com a sua chave
+  privada (que fica só nessa máquina) e grava o recibo `ULTIMA_COPIA_EXTERNA` na VPS. O /super →
+  Saúde mostra "Cópia fora da VPS": atenção sem recibo ou com mais de 50 h, falha com mais de 8 dias.
+  Porta ou chave SSH próprias: `RSYNC_RSH="ssh -p 2222 -i ~/.ssh/chave" bash infra/backup/copia-externa.sh ...`.
 
 ## 4. Restore e teste de restore
 
