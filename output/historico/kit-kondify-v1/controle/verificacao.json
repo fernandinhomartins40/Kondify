@@ -1,0 +1,24 @@
+{
+  "iou_silhueta_fonte": 0.992909,
+  "cores": {
+    "petroleo": "#173F46",
+    "dourado": "#C39443"
+  },
+  "composicoes": [
+    "horizontal",
+    "vertical",
+    "simbolo",
+    "nome",
+    "monograma-k"
+  ],
+  "variantes": [
+    "principal",
+    "inversa",
+    "mono-petroleo",
+    "mono-branca",
+    "mono-dourada"
+  ],
+  "geometria_unica": true,
+  "logos_png_alpha": true,
+  "svg_sem_texto_na_marca": true
+}

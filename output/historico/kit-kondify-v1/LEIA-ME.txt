@@ -1,0 +1,73 @@
+KIT KONDIFY — PETRÓLEO E DOURADO — V1
+
+COMECE AQUI
+Veja controle/prancha-logos.png para conferir as composições.
+O inventario.json lista dimensões, formato, transparência e SHA-256 de cada arquivo.
+
+MARCA
+Petróleo: #173F46. Dourado: #C39443. Branco de apoio: #FFFFFF.
+25 SVGs: horizontal, vertical, símbolo, nome e monograma K, cada um em cinco tratamentos:
+principal (petróleo/dourado); inversa (branco/dourado); monocromática petróleo;
+monocromática branca; monocromática dourada.
+50 PNGs transparentes: as mesmas 25 versões em larguras de 2048 e 4096 pixels.
+As alturas variam proporcionalmente. Não são imagens esticadas para um quadrado.
+
+A marca foi vetorizada a partir dos contornos da logo principal da prancha aprovada,
+não de uma fonte parecida e não de gerações independentes por IA. Pequenos degraus
+de rasterização foram suavizados, com controle de sobreposição da silhueta em
+controle/verificacao.json. Todas as variações usam os mesmos paths da matriz.
+As cores foram uniformizadas para os valores aprovados, removendo a textura da prancha.
+Os SVGs da marca contêm contornos, sem fontes externas ou imagens embutidas.
+
+USO DA LOGO
+Prefira SVG na web; use PNG quando o destino exigir bitmap.
+Preserve a proporção: width: 180px; height: auto; object-fit: contain.
+Não recorte as margens de proteção internas, não estique, não altere as letras.
+Use principal em superfícies claras e inversa em petróleo ou superfícies escuras.
+Use o símbolo para espaços pequenos; o monograma K é uma alternativa secundária.
+O símbolo de comunidade é a identificação principal de app.
+Dourado é destaque, não cor recomendada para textos pequenos sobre branco.
+
+ÍCONE DO APP
+icones-app contém versões quadrada, arredondada e maskable, em SVG e PNG.
+Tamanhos: 16, 32, 48, 64, 128, 180, 192, 256, 384, 512 e 1024 pixels.
+Esses arquivos têm fundo petróleo intencional. Para publicação nas lojas, aplique
+as regras de tamanho e formato do pipeline Android/iOS do projeto.
+O símbolo sem fundo está em logos/png e logos/svg.
+
+FOTOS DA LANDING
+fotos contém três PNGs mestres e cópias WebP para a web, sem textos ou logos:
+foto-hero-moradores-master: 1536 × 1024 pixels.
+foto-moradora-aplicativo-master: 1536 × 1024 pixels.
+foto-condominio-cta-master: 1672 × 941 pixels.
+Essas são as resoluções nativas entregues pelo gerador. Não houve ampliação artificial
+para rotular arquivos como 4K. As fotos têm alta definição adequada para os blocos
+de meia largura do conceito; para mídia impressa muito grande, planeje outra resolução.
+São novas gerações a partir das fotografias do conceito, não recortes ampliados da página.
+Prompts completos em fonte/prompts-fotos.json, ferramenta ImageGen integrada.
+
+As fotos têm fundo natural: não use transparência nelas. Os cantos arredondados e
+recortes devem ser feitos no CSS, preservando o arquivo mestre.
+Sugestão para hero: object-fit: cover; object-position: 52% 50%.
+Sugestão para moradora: object-fit: cover; object-position: 40% 45%.
+Confira rostos e mãos nos recortes de cada breakpoint antes de publicar.
+
+ASSETS DO PRODUTO
+assets/svg e assets/png contêm painel desktop (PNG com 3600px de largura), painel
+mobile (1920px), tela do morador (1440px), detalhes de interface (2400px), ícones
+(512px) e símbolo em contorno (2048px).
+São ilustrações conceituais editáveis do produto, com dados demonstrativos.
+Os painéis foram reconstruídos como vetores para ter texto legível e não depender
+de recortes borrados da landing. Não são capturas da aplicação em produção.
+Esses SVGs usam Arial/system fallback para o texto de interface; a logo usa contornos.
+Sombras, sobreposições, fundos de seção e botões são preferencialmente CSS.
+
+REFERÊNCIAS
+referencias contém a prancha da marca aprovada, a landing anexada à solicitação
+e os conceitos refinados desktop/mobile. Nenhum arquivo da aplicação foi substituído.
+
+REPRODUÇÃO
+fonte/gerar_kit.py gera os vetores e exportações usando OpenCV, NumPy e PyMuPDF
+já disponíveis na máquina. Não instala dependências, não usa rede nem lê segredos.
+fonte/geometria-mestra.json preserva os contornos e a origem da matriz.
+fonte/finalizar_kit.py gera WebP, inventário e ZIP. A paleta está em paleta.json.

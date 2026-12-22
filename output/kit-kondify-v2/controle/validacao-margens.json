@@ -1,0 +1,655 @@
+{
+  "metodo": "Renderização em viewport expandido: identifica conteúdo que seria ocultado por clipping no arquivo original.",
+  "logos": [
+    {
+      "arquivo": "kondify-horizontal-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 521,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1043,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 521,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1043,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 521,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1043,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 521,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1043,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 521,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-horizontal-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1043,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 2101,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 4202,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 2101,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 4202,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 2101,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 4202,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 2101,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 4202,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 2101,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-monograma-k-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 4202,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 680,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1361,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 680,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1361,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 680,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1361,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 680,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1361,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 680,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-nome-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 32,
+        "direita": 32,
+        "base": 32
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 1361,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1948,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 3897,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1948,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 3897,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1948,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 3897,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1948,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 3897,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1948,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-simbolo-principal.svg",
+      "margens_logicas": {
+        "esquerda": 32,
+        "topo": 30,
+        "direita": 33,
+        "base": 33
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 3897,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1464,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-inversa.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 2928,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1464,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-mono-branca.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 2928,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1464,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-mono-dourada.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 2928,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1464,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-mono-petroleo.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 2928,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-principal.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 2048,
+      "altura_png": 1464,
+      "alpha_real": true
+    },
+    {
+      "arquivo": "kondify-vertical-principal.svg",
+      "margens_logicas": {
+        "esquerda": 40,
+        "topo": 30,
+        "direita": 40,
+        "base": 31
+      },
+      "conteudo_fora_do_viewbox": false,
+      "largura_png": 4096,
+      "altura_png": 2928,
+      "alpha_real": true
+    }
+  ]
+}

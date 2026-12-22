@@ -1,0 +1,38 @@
+{
+  "ferramenta": "image_gen integrada",
+  "refinamento": "Use case: logo-brand. Edit target is the supplied approved B / HUMANISTA Kondify presentation. Make one subtle final refinement ONLY to lettering weight: increase stroke thickness of \"Kondify\" by approximately 7%, to a slightly fuller polished ExtraBold humanist wordmark. Preserve the exact humanist letter design, oval o, angled top on d, organic shoulders, shape of f and curved y tail. Preserve counter openings and letter spacing by optical corrections; do not make it clumsy, congested or overly black. Keep distinctive custom K and detached emerald lower diagonal. Preserve EXACT four-piece community emblem geometry, navy #23336B and emerald #17A673, main logo scale, placement, emblem-to-word spacing, white margins and layout. Bottom left small matching solid navy logo, bottom right existing app icon with white community emblem. Change title to \"B / HUMANISTA REFINADA\". Pure white background, perfectly flat solid colors, crisp vector-like rendering, no gradients, no shadows, no textures, no new elements. This will serve as a master for later color-only variations, so favor faithfulness and subtle polish.",
+  "paletas": [
+    {
+      "file": "kondify-b-paleta-01-petroleo-dourado-v1",
+      "name": "01 · Petróleo e dourado",
+      "primary": "#173F46",
+      "accent": "#C39443",
+      "title": "01 / PETRÓLEO + DOURADO",
+      "prompt": "Use case: logo-brand, color-only precise edit. Supplied image is approved Kondify HUMANISTA REFINADA master logo presentation. Keep EVERYTHING exactly unchanged except recoloring and title: preserve the slightly full extra-bold humanist typography, exact letter shapes, distinctive detached diagonal on capital K, kerning, wordmark \"Kondify\", four-piece courtyard symbol shape and arrangement, dimensions, positioning, margins, whitespace, secondary logo and app icon. Do not redraw in a different font, do not change stroke weight or proportions. Pure white background. Replace ALL original navy regions (wordmark, three emblem pieces, title, bottom monochrome logo and app tile background) with new PRIMARY color. Replace ALL original emerald regions (top-right emblem module and detached lower diagonal of K in MAIN logo) with new ACCENT color. Bottom-left small reproduction must be fully monochrome in new PRIMARY, no accent color there. App icon must be solid new PRIMARY square and white community emblem inside. Perfectly flat solid fills, absolutely no gradients, shadows, lighting or texture. Same professional restrained presentation. New PRIMARY #173F46; new ACCENT #C39443. Modest top-left title exactly \"01 / PETRÓLEO + DOURADO\". Use these exact two solid colors and white only. No remaining original navy or emerald."
+    },
+    {
+      "file": "kondify-b-paleta-02-vinho-coral-v1",
+      "name": "02 · Vinho e coral",
+      "primary": "#542638",
+      "accent": "#E98972",
+      "title": "02 / VINHO + CORAL",
+      "prompt": "Use case: logo-brand, color-only precise edit. Supplied image is approved Kondify HUMANISTA REFINADA master logo presentation. Keep EVERYTHING exactly unchanged except recoloring and title: preserve the slightly full extra-bold humanist typography, exact letter shapes, distinctive detached diagonal on capital K, kerning, wordmark \"Kondify\", four-piece courtyard symbol shape and arrangement, dimensions, positioning, margins, whitespace, secondary logo and app icon. Do not redraw in a different font, do not change stroke weight or proportions. Pure white background. Replace ALL original navy regions (wordmark, three emblem pieces, title, bottom monochrome logo and app tile background) with new PRIMARY color. Replace ALL original emerald regions (top-right emblem module and detached lower diagonal of K in MAIN logo) with new ACCENT color. Bottom-left small reproduction must be fully monochrome in new PRIMARY, no accent color there. App icon must be solid new PRIMARY square and white community emblem inside. Perfectly flat solid fills, absolutely no gradients, shadows, lighting or texture. Same professional restrained presentation. New PRIMARY #542638; new ACCENT #E98972. Modest top-left title exactly \"02 / VINHO + CORAL\". Use these exact two solid colors and white only. No remaining original navy or emerald."
+    },
+    {
+      "file": "kondify-b-paleta-03-indigo-lavanda-v1",
+      "name": "03 · Índigo e lavanda",
+      "primary": "#392F70",
+      "accent": "#9C83E8",
+      "title": "03 / ÍNDIGO + LAVANDA",
+      "prompt": "Use case: logo-brand, color-only precise edit. Supplied image is approved Kondify HUMANISTA REFINADA master logo presentation. Keep EVERYTHING exactly unchanged except recoloring and title: preserve the slightly full extra-bold humanist typography, exact letter shapes, distinctive detached diagonal on capital K, kerning, wordmark \"Kondify\", four-piece courtyard symbol shape and arrangement, dimensions, positioning, margins, whitespace, secondary logo and app icon. Do not redraw in a different font, do not change stroke weight or proportions. Pure white background. Replace ALL original navy regions (wordmark, three emblem pieces, title, bottom monochrome logo and app tile background) with new PRIMARY color. Replace ALL original emerald regions (top-right emblem module and detached lower diagonal of K in MAIN logo) with new ACCENT color. Bottom-left small reproduction must be fully monochrome in new PRIMARY, no accent color there. App icon must be solid new PRIMARY square and white community emblem inside. Perfectly flat solid fills, absolutely no gradients, shadows, lighting or texture. Same professional restrained presentation. New PRIMARY #392F70; new ACCENT #9C83E8. Modest top-left title exactly \"03 / ÍNDIGO + LAVANDA\". Use these exact two solid colors and white only. No remaining original navy or emerald."
+    },
+    {
+      "file": "kondify-b-paleta-04-grafite-laranja-v1",
+      "name": "04 · Grafite e laranja",
+      "primary": "#30343B",
+      "accent": "#E98938",
+      "title": "04 / GRAFITE + LARANJA",
+      "prompt": "Use case: logo-brand, color-only precise edit. Supplied image is approved Kondify HUMANISTA REFINADA master logo presentation. Keep EVERYTHING exactly unchanged except recoloring and title: preserve the slightly full extra-bold humanist typography, exact letter shapes, distinctive detached diagonal on capital K, kerning, wordmark \"Kondify\", four-piece courtyard symbol shape and arrangement, dimensions, positioning, margins, whitespace, secondary logo and app icon. Do not redraw in a different font, do not change stroke weight or proportions. Pure white background. Replace ALL original navy regions (wordmark, three emblem pieces, title, bottom monochrome logo and app tile background) with new PRIMARY color. Replace ALL original emerald regions (top-right emblem module and detached lower diagonal of K in MAIN logo) with new ACCENT color. Bottom-left small reproduction must be fully monochrome in new PRIMARY, no accent color there. App icon must be solid new PRIMARY square and white community emblem inside. Perfectly flat solid fills, absolutely no gradients, shadows, lighting or texture. Same professional restrained presentation. New PRIMARY #30343B; new ACCENT #E98938. Modest top-left title exactly \"04 / GRAFITE + LARANJA\". Use these exact two solid colors and white only. No remaining original navy or emerald."
+    }
+  ]
+}

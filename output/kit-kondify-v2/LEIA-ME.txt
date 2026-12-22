@@ -1,0 +1,62 @@
+KONDIFY — KIT CORRIGIDO V2 — PETRÓLEO E DOURADO
+
+ABRA PRIMEIRO: CATALOGO.html
+Ele mostra TODAS as versões completas, sem cortar, em fundo apropriado para cada cor.
+Para conferir o PNG inteiro no aplicativo de imagens, use Ajustar à janela.
+
+O QUE FOI CORRIGIDO
+A V1 ampliava contornos extraídos de uma imagem pequena e preservava irregularidades.
+Nesta V2, letras e símbolo foram reconstruídos com retas regulares e curvas Bézier
+controladas. O desenho foi normalizado mantendo as características aprovadas:
+símbolo de comunidade, K com detalhe separado, fonte encorpada, cores e proporções.
+Não houve geração separada das logos por IA e nenhuma fonte foi substituída.
+Há uma ÚNICA matriz em fonte/geometria-mestra.json, compartilhada por todas as versões.
+
+EXPORTAÇÃO
+25 SVGs vetoriais: horizontal, vertical, símbolo, nome e monograma K.
+Cada composição tem principal, inversa, monocromática petróleo, branca e dourada.
+50 PNGs RGBA com transparência real: 2048 e 4096 pixels DE LARGURA.
+Altura sempre proporcional. Não são logos redimensionadas de uma imagem pequena.
+O PNG é renderizado do SVG em resolução 2x e reduzido com Lanczos3 para suavizar bordas.
+O SVG permanece nítido em qualquer escala. O PNG tem a resolução finita informada.
+PNG transparente não significa imagem com desenho quadriculado ou fundo preto:
+o fundo é alfa e o visualizador pode escolher como mostrá-lo.
+
+CORTES E RESPIRO
+Cada SVG foi renderizado em viewport expandido para detectar conteúdo fora da área
+do arquivo. Os 25 passaram; margens e dimensões estão em controle/validacao-margens.json.
+Os PNGs foram conferidos com canal alfa, largura 4096 e conteúdo sem encostar nas bordas.
+SVGs brancos e inversos devem ser vistos sobre fundo escuro, como no catálogo.
+
+CORES
+Petróleo #173F46. Dourado #C39443. Branco #FFFFFF.
+Use principal em fundos claros e inversa em fundos escuros.
+Dourado é cor de destaque; não é indicada para textos pequenos sobre branco.
+Não estique a logo. Na web, defina largura com height: auto e object-fit: contain.
+
+ÍCONE DO APP
+Arquivos quadrados, arredondados e maskable, em SVG e PNG 16–1024px, mais favicon.ico.
+O fundo petróleo destes arquivos é intencional. O símbolo transparente está em logos.
+
+FOTOGRAFIAS
+Fotos mantidas em resolução NATIVA, sem ampliação artificial:
+Hero moradores: 1536 × 1024. Moradora: 1536 × 1024. Condomínio/CTA: 1672 × 941.
+PNG mestre e WebP. São arquivos separados das pranchas e dos mockups.
+Estas fotos NÃO são 4K. Aumentar dimensões não criaria detalhe fotográfico novo.
+Use o mestre e faça o recorte conforme o breakpoint em CSS, verificando rostos e mãos.
+
+OUTROS ASSETS
+Painéis e detalhes de interface refeitos em SVG e PNG, usando a matriz corrigida.
+São ilustrações conceituais com dados demonstrativos, não capturas da aplicação real.
+Fotos, páginas-conceito e mockups NÃO são versões recortadas da logo.
+As referências antigas permanecem apenas como referência visual.
+
+REPRODUÇÃO
+python fonte/gerar_kit.py prepara SVGs e o plano de exportações.
+node fonte/renderizar.mjs exporta os PNGs com o sharp já existente em apps/web.
+node fonte/verificar.mjs confere margens, clipping e PNGs.
+Nenhuma dependência nova foi adicionada à aplicação.
+
+LEITURA DO HISTÓRICO
+O kit V1 e os experimentos foram separados em output/historico.
+Use apenas esta V2 para produção.

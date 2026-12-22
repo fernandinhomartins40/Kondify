@@ -1,0 +1,3724 @@
+{
+  "momento": "Antes da organização do histórico",
+  "observacao": "Fundos de fotografias, mockups, pranchas e ícones de app são opacos por projeto. Pranchas de conceito não são logos recortadas.",
+  "imagens": [
+    {
+      "arquivo": "kit-kondify-v1/assets/png/aplicativo-morador.png",
+      "largura": 1440,
+      "altura": 2560,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        1438,
+        2560
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/detalhe-contas-organizadas.png",
+      "largura": 2400,
+      "altura": 480,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        2398,
+        478
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/detalhe-reserva-espaco.png",
+      "largura": 2400,
+      "altura": 480,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        2398,
+        478
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/icone-banco.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        33,
+        33,
+        479,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/icone-calendario.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        49,
+        33,
+        463,
+        463
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/icone-check.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        81,
+        113,
+        447,
+        383
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/icone-comunidade.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        33,
+        65,
+        497,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/icone-documento.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        97,
+        33,
+        447,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/icone-pix.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        33,
+        33,
+        479,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/painel-financeiro-desktop.png",
+      "largura": 3600,
+      "altura": 2160,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        1,
+        1,
+        3599,
+        2159
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/painel-financeiro-mobile.png",
+      "largura": 1920,
+      "altura": 2240,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        1918,
+        2240
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/assets/png/simbolo-contorno.png",
+      "largura": 2048,
+      "altura": 1949,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        207,
+        208,
+        1840,
+        1739
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/controle/prancha-logos.png",
+      "largura": 1800,
+      "altura": 1830,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1800,
+        1830
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/fotos/foto-condominio-cta-master.png",
+      "largura": 1672,
+      "altura": 941,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/fotos/foto-condominio-cta-master.webp",
+      "largura": 1672,
+      "altura": 941,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/fotos/foto-hero-moradores-master.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/fotos/foto-hero-moradores-master.webp",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/fotos/foto-moradora-aplicativo-master.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/fotos/foto-moradora-aplicativo-master.webp",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/favicon.ico",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-1024.png",
+      "largura": 1024,
+      "altura": 1024,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-128.png",
+      "largura": 128,
+      "altura": 128,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-16.png",
+      "largura": 16,
+      "altura": 16,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-180.png",
+      "largura": 180,
+      "altura": 180,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        180,
+        180
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-192.png",
+      "largura": 192,
+      "altura": 192,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-256.png",
+      "largura": 256,
+      "altura": 256,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-32.png",
+      "largura": 32,
+      "altura": 32,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-384.png",
+      "largura": 384,
+      "altura": 384,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-48.png",
+      "largura": 48,
+      "altura": 48,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-512.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-arredondado-64.png",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-1024.png",
+      "largura": 1024,
+      "altura": 1024,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-128.png",
+      "largura": 128,
+      "altura": 128,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-16.png",
+      "largura": 16,
+      "altura": 16,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-180.png",
+      "largura": 180,
+      "altura": 180,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        180,
+        180
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-192.png",
+      "largura": 192,
+      "altura": 192,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-256.png",
+      "largura": 256,
+      "altura": 256,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-32.png",
+      "largura": 32,
+      "altura": 32,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-384.png",
+      "largura": 384,
+      "altura": 384,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-48.png",
+      "largura": 48,
+      "altura": 48,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-512.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-maskable-64.png",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-1024.png",
+      "largura": 1024,
+      "altura": 1024,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-128.png",
+      "largura": 128,
+      "altura": 128,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-16.png",
+      "largura": 16,
+      "altura": 16,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-180.png",
+      "largura": 180,
+      "altura": 180,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        180,
+        180
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-192.png",
+      "largura": 192,
+      "altura": 192,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-256.png",
+      "largura": 256,
+      "altura": 256,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-32.png",
+      "largura": 32,
+      "altura": 32,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-384.png",
+      "largura": 384,
+      "altura": 384,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-48.png",
+      "largura": 48,
+      "altura": 48,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-512.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/icones-app/kondify-app-quadrado-64.png",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-horizontal-inversa.png",
+      "largura": 2048,
+      "altura": 522,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        51,
+        52,
+        1995,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-horizontal-mono-branca.png",
+      "largura": 2048,
+      "altura": 522,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        51,
+        52,
+        1995,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-horizontal-mono-dourada.png",
+      "largura": 2048,
+      "altura": 522,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        51,
+        52,
+        1995,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-horizontal-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 522,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        51,
+        52,
+        1995,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-horizontal-principal.png",
+      "largura": 2048,
+      "altura": 522,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        51,
+        52,
+        1995,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-monograma-k-inversa.png",
+      "largura": 2048,
+      "altura": 2102,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1763,
+        1816
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-monograma-k-mono-branca.png",
+      "largura": 2048,
+      "altura": 2102,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1763,
+        1816
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-monograma-k-mono-dourada.png",
+      "largura": 2048,
+      "altura": 2102,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1763,
+        1816
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-monograma-k-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 2102,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1763,
+        1816
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-monograma-k-principal.png",
+      "largura": 2048,
+      "altura": 2102,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1763,
+        1816
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-nome-inversa.png",
+      "largura": 2048,
+      "altura": 681,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        70,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-nome-mono-branca.png",
+      "largura": 2048,
+      "altura": 681,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        70,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-nome-mono-dourada.png",
+      "largura": 2048,
+      "altura": 681,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        70,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-nome-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 681,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        70,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-nome-principal.png",
+      "largura": 2048,
+      "altura": 681,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        70,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-simbolo-inversa.png",
+      "largura": 2048,
+      "altura": 1949,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        211,
+        212,
+        1836,
+        1735
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-simbolo-mono-branca.png",
+      "largura": 2048,
+      "altura": 1949,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        211,
+        212,
+        1836,
+        1735
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-simbolo-mono-dourada.png",
+      "largura": 2048,
+      "altura": 1949,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        211,
+        212,
+        1836,
+        1735
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-simbolo-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 1949,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        211,
+        212,
+        1836,
+        1735
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-simbolo-principal.png",
+      "largura": 2048,
+      "altura": 1949,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        211,
+        212,
+        1836,
+        1735
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-vertical-inversa.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        69,
+        1960,
+        1396
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-vertical-mono-branca.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        69,
+        1960,
+        1396
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-vertical-mono-dourada.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        69,
+        1960,
+        1396
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-vertical-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        69,
+        1960,
+        1396
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/2048/kondify-vertical-principal.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        69,
+        1960,
+        1396
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-horizontal-inversa.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        103,
+        104,
+        3991,
+        938
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-horizontal-mono-branca.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        103,
+        104,
+        3991,
+        938
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-horizontal-mono-dourada.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        103,
+        104,
+        3991,
+        938
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-horizontal-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        103,
+        104,
+        3991,
+        938
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-horizontal-principal.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        103,
+        104,
+        3991,
+        938
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-monograma-k-inversa.png",
+      "largura": 4096,
+      "altura": 4203,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3525,
+        3631
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-monograma-k-mono-branca.png",
+      "largura": 4096,
+      "altura": 4203,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3525,
+        3631
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-monograma-k-mono-dourada.png",
+      "largura": 4096,
+      "altura": 4203,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3525,
+        3631
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-monograma-k-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 4203,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3525,
+        3631
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-monograma-k-principal.png",
+      "largura": 4096,
+      "altura": 4203,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3525,
+        3631
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-nome-inversa.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3953,
+        1219
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-nome-mono-branca.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3953,
+        1219
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-nome-mono-dourada.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3953,
+        1219
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-nome-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3953,
+        1219
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-nome-principal.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3953,
+        1219
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-simbolo-inversa.png",
+      "largura": 4096,
+      "altura": 3898,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        422,
+        424,
+        3672,
+        3470
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-simbolo-mono-branca.png",
+      "largura": 4096,
+      "altura": 3898,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        422,
+        424,
+        3672,
+        3470
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-simbolo-mono-dourada.png",
+      "largura": 4096,
+      "altura": 3898,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        422,
+        424,
+        3672,
+        3470
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-simbolo-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 3898,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        422,
+        424,
+        3672,
+        3470
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-simbolo-principal.png",
+      "largura": 4096,
+      "altura": 3898,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        422,
+        424,
+        3672,
+        3470
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-vertical-inversa.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        138,
+        3921,
+        2792
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-vertical-mono-branca.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        138,
+        3921,
+        2792
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-vertical-mono-dourada.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        138,
+        3921,
+        2792
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-vertical-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        138,
+        3921,
+        2792
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/logos/png/4096/kondify-vertical-principal.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        138,
+        3921,
+        2792
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v1/referencias/landing-anexada.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/referencias/landing-desktop-refinada.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/referencias/landing-mobile-refinada.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v1/referencias/logo-aprovada-origem.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/aplicativo-morador.png",
+      "largura": 1440,
+      "altura": 2560,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        1438,
+        2560
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/detalhe-contas-organizadas.png",
+      "largura": 2400,
+      "altura": 480,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        2398,
+        478
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/detalhe-reserva-espaco.png",
+      "largura": 2400,
+      "altura": 480,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        2398,
+        478
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/icone-banco.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        33,
+        33,
+        479,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/icone-calendario.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        49,
+        33,
+        463,
+        463
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/icone-check.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        81,
+        113,
+        447,
+        383
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/icone-comunidade.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        33,
+        65,
+        497,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/icone-documento.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        97,
+        33,
+        447,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/icone-pix.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        33,
+        33,
+        479,
+        479
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/painel-financeiro-desktop.png",
+      "largura": 3600,
+      "altura": 2160,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        1,
+        1,
+        3599,
+        2159
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/painel-financeiro-mobile.png",
+      "largura": 1920,
+      "altura": 2240,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        2,
+        2,
+        1918,
+        2240
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/assets/png/simbolo-contorno.png",
+      "largura": 2048,
+      "altura": 1948,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        209,
+        201,
+        1833,
+        1733
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/controle/prancha-logos.png",
+      "largura": 1800,
+      "altura": 1830,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1800,
+        1830
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/fotos/foto-condominio-cta-master.png",
+      "largura": 1672,
+      "altura": 941,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/fotos/foto-condominio-cta-master.webp",
+      "largura": 1672,
+      "altura": 941,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/fotos/foto-hero-moradores-master.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/fotos/foto-hero-moradores-master.webp",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/fotos/foto-moradora-aplicativo-master.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/fotos/foto-moradora-aplicativo-master.webp",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-1024.png",
+      "largura": 1024,
+      "altura": 1024,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-128.png",
+      "largura": 128,
+      "altura": 128,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-16.png",
+      "largura": 16,
+      "altura": 16,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-180.png",
+      "largura": 180,
+      "altura": 180,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        180,
+        180
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-192.png",
+      "largura": 192,
+      "altura": 192,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-256.png",
+      "largura": 256,
+      "altura": 256,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-32.png",
+      "largura": 32,
+      "altura": 32,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-384.png",
+      "largura": 384,
+      "altura": 384,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-48.png",
+      "largura": 48,
+      "altura": 48,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-512.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-arredondado-64.png",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-1024.png",
+      "largura": 1024,
+      "altura": 1024,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-128.png",
+      "largura": 128,
+      "altura": 128,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-16.png",
+      "largura": 16,
+      "altura": 16,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-180.png",
+      "largura": 180,
+      "altura": 180,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        180,
+        180
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-192.png",
+      "largura": 192,
+      "altura": 192,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-256.png",
+      "largura": 256,
+      "altura": 256,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-32.png",
+      "largura": 32,
+      "altura": 32,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-384.png",
+      "largura": 384,
+      "altura": 384,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-48.png",
+      "largura": 48,
+      "altura": 48,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-512.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-maskable-64.png",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-1024.png",
+      "largura": 1024,
+      "altura": 1024,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        1024,
+        1024
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-128.png",
+      "largura": 128,
+      "altura": 128,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        128,
+        128
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-16.png",
+      "largura": 16,
+      "altura": 16,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-180.png",
+      "largura": 180,
+      "altura": 180,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        180,
+        180
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-192.png",
+      "largura": 192,
+      "altura": 192,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        192,
+        192
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-256.png",
+      "largura": 256,
+      "altura": 256,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-32.png",
+      "largura": 32,
+      "altura": 32,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        32,
+        32
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-384.png",
+      "largura": 384,
+      "altura": 384,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        384,
+        384
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-48.png",
+      "largura": 48,
+      "altura": 48,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        48,
+        48
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-512.png",
+      "largura": 512,
+      "altura": 512,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/icones-app/kondify-app-quadrado-64.png",
+      "largura": 64,
+      "altura": 64,
+      "modo": "RGBA",
+      "alpha": [
+        255,
+        255
+      ],
+      "limites_visiveis": [
+        0,
+        0,
+        64,
+        64
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-horizontal-inversa.png",
+      "largura": 2048,
+      "altura": 521,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        52,
+        50,
+        1996,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-horizontal-mono-branca.png",
+      "largura": 2048,
+      "altura": 521,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        52,
+        50,
+        1996,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-horizontal-mono-dourada.png",
+      "largura": 2048,
+      "altura": 521,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        52,
+        50,
+        1996,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-horizontal-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 521,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        52,
+        50,
+        1996,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-horizontal-principal.png",
+      "largura": 2048,
+      "altura": 521,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        52,
+        50,
+        1996,
+        469
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-monograma-k-inversa.png",
+      "largura": 2048,
+      "altura": 2101,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1765,
+        1818
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-monograma-k-mono-branca.png",
+      "largura": 2048,
+      "altura": 2101,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1765,
+        1818
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-monograma-k-mono-dourada.png",
+      "largura": 2048,
+      "altura": 2101,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1765,
+        1818
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-monograma-k-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 2101,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1765,
+        1818
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-monograma-k-principal.png",
+      "largura": 2048,
+      "altura": 2101,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        283,
+        283,
+        1765,
+        1818
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-nome-inversa.png",
+      "largura": 2048,
+      "altura": 680,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        71,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-nome-mono-branca.png",
+      "largura": 2048,
+      "altura": 680,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        71,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-nome-mono-dourada.png",
+      "largura": 2048,
+      "altura": 680,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        71,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-nome-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 680,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        71,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-nome-principal.png",
+      "largura": 2048,
+      "altura": 680,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        71,
+        70,
+        1977,
+        610
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-simbolo-inversa.png",
+      "largura": 2048,
+      "altura": 1948,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        212,
+        205,
+        1830,
+        1730
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-simbolo-mono-branca.png",
+      "largura": 2048,
+      "altura": 1948,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        212,
+        205,
+        1830,
+        1730
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-simbolo-mono-dourada.png",
+      "largura": 2048,
+      "altura": 1948,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        212,
+        205,
+        1830,
+        1730
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-simbolo-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 1948,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        212,
+        205,
+        1830,
+        1730
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-simbolo-principal.png",
+      "largura": 2048,
+      "altura": 1948,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        212,
+        205,
+        1830,
+        1730
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-vertical-inversa.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        66,
+        1962,
+        1397
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-vertical-mono-branca.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        66,
+        1962,
+        1397
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-vertical-mono-dourada.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        66,
+        1962,
+        1397
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-vertical-mono-petroleo.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        66,
+        1962,
+        1397
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/2048/kondify-vertical-principal.png",
+      "largura": 2048,
+      "altura": 1464,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        86,
+        66,
+        1962,
+        1397
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-horizontal-inversa.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        104,
+        101,
+        3992,
+        939
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-horizontal-mono-branca.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        104,
+        101,
+        3992,
+        939
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-horizontal-mono-dourada.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        104,
+        101,
+        3992,
+        939
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-horizontal-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        104,
+        101,
+        3992,
+        939
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-horizontal-principal.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        104,
+        101,
+        3992,
+        939
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-monograma-k-inversa.png",
+      "largura": 4096,
+      "altura": 4202,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3529,
+        3635
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-monograma-k-mono-branca.png",
+      "largura": 4096,
+      "altura": 4202,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3529,
+        3635
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-monograma-k-mono-dourada.png",
+      "largura": 4096,
+      "altura": 4202,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3529,
+        3635
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-monograma-k-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 4202,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3529,
+        3635
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-monograma-k-principal.png",
+      "largura": 4096,
+      "altura": 4202,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        567,
+        567,
+        3529,
+        3635
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-nome-inversa.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3955,
+        1220
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-nome-mono-branca.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3955,
+        1220
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-nome-mono-dourada.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3955,
+        1220
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-nome-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3955,
+        1220
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-nome-principal.png",
+      "largura": 4096,
+      "altura": 1361,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        141,
+        141,
+        3955,
+        1220
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-simbolo-inversa.png",
+      "largura": 4096,
+      "altura": 3897,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        424,
+        410,
+        3659,
+        3460
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-simbolo-mono-branca.png",
+      "largura": 4096,
+      "altura": 3897,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        424,
+        410,
+        3659,
+        3460
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-simbolo-mono-dourada.png",
+      "largura": 4096,
+      "altura": 3897,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        424,
+        410,
+        3659,
+        3460
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-simbolo-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 3897,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        424,
+        410,
+        3659,
+        3460
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-simbolo-principal.png",
+      "largura": 4096,
+      "altura": 3897,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        424,
+        410,
+        3659,
+        3460
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-vertical-inversa.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        132,
+        3923,
+        2794
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-vertical-mono-branca.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        132,
+        3923,
+        2794
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-vertical-mono-dourada.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        132,
+        3923,
+        2794
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-vertical-mono-petroleo.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        132,
+        3923,
+        2794
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/logos/png/4096/kondify-vertical-principal.png",
+      "largura": 4096,
+      "altura": 2928,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        173,
+        132,
+        3923,
+        2794
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "kit-kondify-v2/referencias/landing-anexada.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/referencias/landing-desktop-refinada.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/referencias/landing-mobile-refinada.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "kit-kondify-v2/referencias/logo-aprovada-origem.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "landing/kondify-landing-desktop-conceito-v2.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "landing/kondify-landing-desktop-conceito-v3.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "landing/kondify-landing-mobile-conceito-v2.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "landing/kondify-landing-mobile-conceito-v3.png",
+      "largura": 724,
+      "altura": 2172,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/cobalto-turquesa/kondify-cobalto-turquesa-01-fachada-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/cobalto-turquesa/kondify-cobalto-turquesa-02-aplicativo-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/cobalto-turquesa/kondify-cobalto-turquesa-03-cartoes-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/cobalto-turquesa/kondify-cobalto-turquesa-04-polo-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/cobalto-turquesa/kondify-cobalto-turquesa-05-caderno-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/cobalto-turquesa/kondify-cobalto-turquesa-06-vidro-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/petroleo-dourado/kondify-petroleo-dourado-01-fachada-v1.png",
+      "largura": 1672,
+      "altura": 941,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/petroleo-dourado/kondify-petroleo-dourado-02-aplicativo-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/petroleo-dourado/kondify-petroleo-dourado-03-cartoes-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/petroleo-dourado/kondify-petroleo-dourado-04-polo-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/petroleo-dourado/kondify-petroleo-dourado-05-caderno-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/aplicacoes/petroleo-dourado/kondify-petroleo-dourado-06-vidro-v1.png",
+      "largura": 1672,
+      "altura": 941,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-01-k-arquitetonico-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-02-comunidade-integrada-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-03-marca-tipografica-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-04-comunidade-tipografia-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-04-comunidade-tipografia-v2.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-04-fonte-a-geometrica-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-04-fonte-b-humanista-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-04-fonte-c-quadrada-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-humanista-refinada-v2.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-01-petroleo-dourado-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-02-vinho-coral-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-03-indigo-lavanda-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-04-grafite-laranja-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-05-cobalto-turquesa-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-06-floresta-lima-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-07-preto-amarelo-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "logos/kondify-b-paleta-08-violeta-coral-v1.png",
+      "largura": 1536,
+      "altura": 1024,
+      "modo": "RGB"
+    },
+    {
+      "arquivo": "revisao-assets/candidato-0.8.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        102,
+        103,
+        3992,
+        940
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "revisao-assets/candidato-1.25.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        102,
+        103,
+        3989,
+        940
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "revisao-assets/candidato-1.8.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        102,
+        103,
+        3987,
+        940
+      ],
+      "toca_borda": false
+    },
+    {
+      "arquivo": "revisao-assets/detalhe-0.8.png",
+      "largura": 900,
+      "altura": 900,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        48,
+        48,
+        900,
+        769
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "revisao-assets/detalhe-1.25.png",
+      "largura": 900,
+      "altura": 900,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        48,
+        48,
+        900,
+        769
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "revisao-assets/detalhe-1.8.png",
+      "largura": 900,
+      "altura": 900,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        47,
+        51,
+        900,
+        769
+      ],
+      "toca_borda": true
+    },
+    {
+      "arquivo": "revisao-assets/matriz-reconstruida.png",
+      "largura": 4096,
+      "altura": 1043,
+      "modo": "RGBA",
+      "alpha": [
+        0,
+        255
+      ],
+      "limites_visiveis": [
+        104,
+        101,
+        3992,
+        939
+      ],
+      "toca_borda": false
+    }
+  ]
+}

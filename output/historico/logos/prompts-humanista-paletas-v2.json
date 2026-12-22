@@ -1,0 +1,33 @@
+{
+  "ferramenta": "image_gen integrada",
+  "paletas": [
+    {
+      "file": "kondify-b-paleta-05-cobalto-turquesa-v1",
+      "title": "05 / COBALTO + TURQUESA",
+      "primary": "#2454E6",
+      "accent": "#19C6C1",
+      "prompt": "Use case: logo-brand. Precise COLOR-ONLY edit of attached approved Kondify humanist logo presentation. Preserve exact full bold humanist typography, text \"Kondify\", custom capital K with detached accent-colored lower diagonal, exact four-piece community courtyard emblem geometry, rounded modules, clear central negative space, identical spacing, comfortable margins, alignment and dimensions. Do not change the font or logo design. Replace original navy with PRIMARY in main wordmark, three emblem modules, small monochrome reproduction and app icon background. Replace original emerald with ACCENT in top-right emblem module and detached lower diagonal of K. White background. Bottom left combined logo entirely PRIMARY monochrome, no accent there. Bottom right app icon PRIMARY rounded square with exact community emblem in white. Same landscape presentation with main horizontal logo large in middle and small secondary examples below. Small top-left title as specified. Modern energetic confident professional brand color exploration. CRITICAL: use flat uniform solid fills and clean sharp edges, with no mottling, gradients, shading, lighting, material, textures or shadows. No other text, no new symbols, no layout changes. PRIMARY #2454E6, ACCENT #19C6C1. Title exactly \"05 / COBALTO + TURQUESA\". Completely remove the old navy-and-green palette. Use only specified two colors and white."
+    },
+    {
+      "file": "kondify-b-paleta-06-floresta-lima-v1",
+      "title": "06 / FLORESTA + LIMA",
+      "primary": "#125540",
+      "accent": "#B9E637",
+      "prompt": "Use case: logo-brand. Precise COLOR-ONLY edit of attached approved Kondify humanist logo presentation. Preserve exact full bold humanist typography, text \"Kondify\", custom capital K with detached accent-colored lower diagonal, exact four-piece community courtyard emblem geometry, rounded modules, clear central negative space, identical spacing, comfortable margins, alignment and dimensions. Do not change the font or logo design. Replace original navy with PRIMARY in main wordmark, three emblem modules, small monochrome reproduction and app icon background. Replace original emerald with ACCENT in top-right emblem module and detached lower diagonal of K. White background. Bottom left combined logo entirely PRIMARY monochrome, no accent there. Bottom right app icon PRIMARY rounded square with exact community emblem in white. Same landscape presentation with main horizontal logo large in middle and small secondary examples below. Small top-left title as specified. Modern energetic confident professional brand color exploration. CRITICAL: use flat uniform solid fills and clean sharp edges, with no mottling, gradients, shading, lighting, material, textures or shadows. No other text, no new symbols, no layout changes. PRIMARY #125540, ACCENT #B9E637. Title exactly \"06 / FLORESTA + LIMA\". Completely remove the old navy-and-green palette. Use only specified two colors and white."
+    },
+    {
+      "file": "kondify-b-paleta-07-preto-amarelo-v1",
+      "title": "07 / PRETO + AMARELO",
+      "primary": "#202124",
+      "accent": "#F5CA24",
+      "prompt": "Use case: logo-brand. Precise COLOR-ONLY edit of attached approved Kondify humanist logo presentation. Preserve exact full bold humanist typography, text \"Kondify\", custom capital K with detached accent-colored lower diagonal, exact four-piece community courtyard emblem geometry, rounded modules, clear central negative space, identical spacing, comfortable margins, alignment and dimensions. Do not change the font or logo design. Replace original navy with PRIMARY in main wordmark, three emblem modules, small monochrome reproduction and app icon background. Replace original emerald with ACCENT in top-right emblem module and detached lower diagonal of K. White background. Bottom left combined logo entirely PRIMARY monochrome, no accent there. Bottom right app icon PRIMARY rounded square with exact community emblem in white. Same landscape presentation with main horizontal logo large in middle and small secondary examples below. Small top-left title as specified. Modern energetic confident professional brand color exploration. CRITICAL: use flat uniform solid fills and clean sharp edges, with no mottling, gradients, shading, lighting, material, textures or shadows. No other text, no new symbols, no layout changes. PRIMARY #202124, ACCENT #F5CA24. Title exactly \"07 / PRETO + AMARELO\". Completely remove the old navy-and-green palette. Use only specified two colors and white."
+    },
+    {
+      "file": "kondify-b-paleta-08-violeta-coral-v1",
+      "title": "08 / VIOLETA + CORAL",
+      "primary": "#673DCC",
+      "accent": "#FA7268",
+      "prompt": "Use case: logo-brand. Precise COLOR-ONLY edit of attached approved Kondify humanist logo presentation. Preserve exact full bold humanist typography, text \"Kondify\", custom capital K with detached accent-colored lower diagonal, exact four-piece community courtyard emblem geometry, rounded modules, clear central negative space, identical spacing, comfortable margins, alignment and dimensions. Do not change the font or logo design. Replace original navy with PRIMARY in main wordmark, three emblem modules, small monochrome reproduction and app icon background. Replace original emerald with ACCENT in top-right emblem module and detached lower diagonal of K. White background. Bottom left combined logo entirely PRIMARY monochrome, no accent there. Bottom right app icon PRIMARY rounded square with exact community emblem in white. Same landscape presentation with main horizontal logo large in middle and small secondary examples below. Small top-left title as specified. Modern energetic confident professional brand color exploration. CRITICAL: use flat uniform solid fills and clean sharp edges, with no mottling, gradients, shading, lighting, material, textures or shadows. No other text, no new symbols, no layout changes. PRIMARY #673DCC, ACCENT #FA7268. Title exactly \"08 / VIOLETA + CORAL\". Completely remove the old navy-and-green palette. Use only specified two colors and white."
+    }
+  ]
+}

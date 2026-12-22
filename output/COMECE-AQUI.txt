@@ -1,0 +1,13 @@
+KONDIFY — ASSETS CORRIGIDOS
+
+Use output/kit-kondify-v2.
+Abra kit-kondify-v2/CATALOGO.html para visualizar as logos completas e baixar versões.
+Pacote: kit-kondify-petroleo-dourado-v2-corrigido.zip.
+
+A V1 tinha irregularidades de contorno e não deve ser usada como matriz de produção.
+Conceitos, mockups, kit V1 e experimentos foram preservados em historico.
+Pranchas geradas por IA são referências de design, não logos transparentes prontas.
+
+V2: matriz Bézier reconstruída; 25 SVGs; 50 PNGs transparentes em 2048/4096px;
+verificação de margem por viewport expandido; catálogo sem recortes.
+Fotografias mantidas em resolução nativa, claramente descrita no LEIA-ME do kit.
