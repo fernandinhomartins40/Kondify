@@ -14,7 +14,7 @@ beforeAll(async () => {
 afterAll(() => amb.fechar());
 
 function chamar(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH',
   caminho: string,
   corpo?: unknown,
   o: { chave?: string; ts?: number } = {},
@@ -112,6 +112,56 @@ describe('conector Fuse Admin v1', () => {
     expect((await chamar('POST', url, { ...corpo, reason: ' ' })).statusCode).toBe(400);
     for (const id of [ID.super, ID.julia])
       expect((await chamar('POST', `/users/${id}/actions`, corpo)).statusCode).toBe(404);
+  });
+
+  it('painel /super completo pelo conector, sem abrir as outras rotas', async () => {
+    const visao = '/internal/super/visao-geral';
+    expect((await amb.app.inject({ url: `/api/fuse-admin/v1${visao}` })).statusCode).toBe(401);
+    const v = await chamar('GET', visao);
+    expect(v.statusCode, v.body).toBe(200);
+    expect(v.json()).toHaveProperty('receitaRecorrenteCentavos');
+
+    // Ação que no site pede reautenticação: quem confirma é o super painel.
+    const acesso = `/internal/super/condominios/${ID.jardim}/acesso`;
+    const r = await chamar('POST', acesso, { acao: 'liberar', ate: null, motivo: 'cortesia' });
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toMatchObject({ acessoManual: 'liberado' });
+    await chamar('POST', acesso, { acao: 'regra_normal', motivo: 'fim' });
+    const [log] = await comPlataforma(amb.banco.db, (tx) =>
+      tx.select().from(schema.auditoria).where(eq(schema.auditoria.usuarioId, ID.super)).limit(1),
+    );
+    expect(log).toBeTruthy();
+
+    const invalido = await chamar('POST', acesso, { acao: 'bloquear' });
+    expect(invalido.statusCode).toBe(400);
+    expect(typeof invalido.json().error).toBe('string');
+    for (const url of [
+      '/internal/me',
+      '/internal/cobrancas',
+      `/internal/visita/${ID.jardim}/unidades`,
+    ])
+      expect((await chamar('GET', url)).statusCode, url).toBe(404);
+  });
+
+  it('visita de suporte: só com o acesso concedido pelo síndico, e auditada', async () => {
+    const url = `/internal/visita/${ID.jardim}/cobrancas`;
+    expect((await chamar('GET', url)).statusCode).toBe(403);
+    const agora = amb.relogio.agora();
+    await comPlataforma(amb.banco.db, (tx) =>
+      tx.insert(schema.acessosSuporte).values({
+        condominioId: ID.jardim,
+        concedidoPor: ID.carlos,
+        motivo: 'ajuda',
+        expiraEm: new Date(agora.getTime() + 3600_000),
+      }),
+    );
+    const r = await chamar('GET', url);
+    expect(r.statusCode, r.body).toBe(200);
+    expect(r.json()).toHaveProperty('itens');
+    const logs = await comPlataforma(amb.banco.db, (tx) =>
+      tx.select().from(schema.auditoria).where(eq(schema.auditoria.acao, 'suporte.leitura')),
+    );
+    expect(logs).toHaveLength(1);
   });
 
   it('métricas e assinaturas', async () => {

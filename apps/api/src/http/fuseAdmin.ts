@@ -5,18 +5,24 @@
  * com o caminho a partir de /fuse-admin/v1. Sem FUSE_ADMIN_KEY as rotas nem existem (404).
  * "Usuário" aqui é só quem administra condomínio (síndico, subsíndico e administrativo): moradores,
  * porteiros, superadmins e contas da demonstração nunca aparecem nem podem ser alvo de ação.
+ *
+ * /internal traz o painel /super inteiro (as mesmas rotas e handlers) para a empresa operar de um
+ * lugar só. O segundo fator e a reautenticação são os do super painel, que pede o código antes das
+ * ações críticas; aqui quem age é o superadmin ativo mais antigo.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { comPlataforma, dataSql, type Transacao } from '@kondify/db';
+import { comPlataforma, dataSql, schema, type Transacao } from '@kondify/db';
 import { diaEmSaoPaulo } from '@kondify/shared';
-import { PREFIXO_API } from '@kondify/shared/api';
+import { HEADER_CONDOMINIO, PREFIXO_API, type NomeRota } from '@kondify/shared/api';
 import type { Deps } from '../contexto.js';
 import { liberadoHoje } from '../rotas/super/visao.js';
 import { bloquearConta, desbloquearConta, enviarLinkSenha } from '../rotas/super/usuarios.js';
 import { auditar, origemDe } from '../servicos/auditoria.js';
 import { consultar } from '../servicos/ratelimit.js';
+import { ErroHttp } from './erros.js';
+import { registrarRotas, type Handlers } from './registrar.js';
 
 export const PREFIXO_FUSE_ADMIN = `${PREFIXO_API}/fuse-admin/v1`;
 const JANELA_MS = 5 * 60_000;
@@ -115,7 +121,19 @@ const SITUACAO_COBRANCA: Record<string, string> = {
   cancelada: 'canceled',
 };
 
-export function registrarFuseAdmin(app: FastifyInstance, deps: Deps): void {
+/**
+ * O que a visita de suporte lê. A guarda `membro` continua valendo: sem acesso vigente concedido
+ * pelo síndico, 403; com ele, só leitura e cada consulta na auditoria do condomínio.
+ */
+const VISITA: ReadonlySet<NomeRota> = new Set<NomeRota>([
+  'painelGestao',
+  'contasFinanceirasListar',
+  'cobrancasListar',
+  'lancamentosListar',
+  'contasPagarListar',
+]);
+
+export function registrarFuseAdmin(app: FastifyInstance, deps: Deps, handlers: Handlers): void {
   const chave = deps.config.fuseAdminKey;
   if (!chave) return;
   const corposCrus = new WeakMap<FastifyRequest, string>();
@@ -177,7 +195,7 @@ export function registrarFuseAdmin(app: FastifyInstance, deps: Deps): void {
       rota('GET', '/capabilities', async () => ({
         version: '1',
         app: 'kondify',
-        features: ['health', 'metrics', 'users', 'actions', 'billing'],
+        features: ['health', 'metrics', 'users', 'actions', 'billing', 'super_admin'],
       }));
 
       // nosemgrep: kondify-rota-sem-guarda -- idem; fora de `rota` para responder com o banco fora do ar
@@ -317,6 +335,73 @@ export function registrarFuseAdmin(app: FastifyInstance, deps: Deps): void {
             .filter((l) => !status || l.status === status),
         };
       });
+
+      void inst.register(
+        async (interno) => {
+          interno.setErrorHandler((erro, _req, reply) => {
+            if (!(erro instanceof ErroHttp)) throw erro; // os demais seguem para o tratador de cima
+            const { erro: mensagem, campos } = erro.corpo();
+            return reply
+              .status(erro.status)
+              .send({ error: [mensagem, ...Object.values(campos ?? {})].join(' ') });
+          });
+
+          interno.addHook('preHandler', async (req) => {
+            const agora = deps.relogio.agora();
+            const { usuarios } = schema;
+            const [u] = await comPlataforma(deps.db, (tx) =>
+              tx
+                .select()
+                .from(usuarios)
+                .where(
+                  and(
+                    eq(usuarios.papelPlataforma, 'superadmin'),
+                    isNull(usuarios.anonimizadoEm),
+                    or(isNull(usuarios.bloqueadoAte), lte(usuarios.bloqueadoAte, agora)),
+                  ),
+                )
+                .orderBy(asc(usuarios.criadoEm), asc(usuarios.id))
+                .limit(1),
+            );
+            if (!u) throw new ErroConector(503, 'Nenhum superadmin ativo no Kondify.');
+            req.usuario = {
+              ...u,
+              totpAtivo: true,
+              sessaoId: '',
+              sessaoDoisFatoresEm: agora,
+              sessaoReautenticadoEm: agora,
+            };
+            if (req.method !== 'GET')
+              req.log.info(
+                { ator: req.headers['x-fuse-actor'], rota: req.routeOptions.url },
+                'fuse-admin: ação do super painel',
+              );
+          });
+
+          registrarRotas(interno, deps, {
+            handlers,
+            prefixo: '',
+            filtro: (r) => r.guarda.tipo === 'superadmin',
+          });
+
+          void interno.register(
+            async (visita) => {
+              visita.addHook('preHandler', async (req) => {
+                req.headers[HEADER_CONDOMINIO] = (
+                  req.params as { condominioId: string }
+                ).condominioId;
+              });
+              registrarRotas(visita, deps, {
+                handlers,
+                prefixo: '',
+                filtro: (r) => VISITA.has(r.nome),
+              });
+            },
+            { prefix: '/visita/:condominioId' },
+          );
+        },
+        { prefix: '/internal' },
+      );
     },
     { prefix: PREFIXO_FUSE_ADMIN },
   );

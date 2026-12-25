@@ -177,6 +177,10 @@ export function enviarArquivo(reply: FastifyReply, deps: Deps, arq: ArquivoParaE
 
 export interface OpcoesRegistro {
   handlers: Handlers;
+  /** Só estas rotas (o conector do super painel registra um subconjunto). Padrão: todas. */
+  filtro?: (def: DefinicaoRota & { nome: NomeRota }) => boolean;
+  /** Início do endereço; '' quando quem registra já tem prefixo. Padrão: PREFIXO_API. */
+  prefixo?: string;
 }
 
 /** Registra todas as rotas de `ROTAS`. Devolve os nomes sem handler (respondem 501). */
@@ -187,12 +191,13 @@ export function registrarRotas(
 ): NomeRota[] {
   const pendentes: NomeRota[] = [];
   for (const def of listarRotas()) {
+    if (opcoes.filtro && !opcoes.filtro(def)) continue;
     const nome = def.nome;
     const handler = opcoes.handlers[nome] as Handler<NomeRota> | undefined;
     if (!handler) pendentes.push(nome);
     app.route({
       method: def.metodo,
-      url: PREFIXO_API + def.caminho,
+      url: (opcoes.prefixo ?? PREFIXO_API) + def.caminho,
       handler: async (req, reply) => {
         const agora = deps.relogio.agora();
         await aplicarLimite(nome, def, req, deps, agora);

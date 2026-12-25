@@ -301,8 +301,9 @@ export async function criarApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     for (const s of semPedido) s.destroy();
   });
 
-  registrarFuseAdmin(app, deps);
-  registrarRotas(app, deps, { handlers: { ...HANDLERS, ...opcoes.handlers } });
+  const handlers = { ...HANDLERS, ...opcoes.handlers };
+  registrarFuseAdmin(app, deps, handlers);
+  registrarRotas(app, deps, { handlers });
 
   return app;
 }
