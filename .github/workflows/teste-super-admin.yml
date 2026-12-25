@@ -1,0 +1,103 @@
+name: Teste super admin (temporario, nao publica)
+'on':
+  push:
+    branches:
+    - feat/fuse-super-admin
+permissions:
+  contents: read
+env:
+  VPS_HOST: 72.60.10.112
+  VPS_USUARIO: root
+  VPS_HOST_FINGERPRINT: SHA256:6ZU1oyYcSKKrodyE2uYKme3ciSkCWFxfniTKCGn7NW8
+  DIR_REMOTO: /root/kondify/deploy
+  IMAGEM_PREFIXO: ghcr.io/fernandinhomartins40/kondify
+  DOMINIO: www.kondify.com.br
+  DOMINIO_APEX: kondify.com.br
+  CERTBOT_EMAIL: ${{ inputs.email || 'fuseagencia1515@gmail.com' }}
+  TZ: America/Sao_Paulo
+  GITLEAKS_IMAGEM: zricethezav/gitleaks:v8.28.0
+  SEMGREP_IMAGEM: semgrep/semgrep:1.140.0
+  TRIVY_IMAGEM: aquasec/trivy:0.67.2
+jobs:
+  testes:
+    name: Lint, tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: kondify
+          POSTGRES_PASSWORD: kondify
+          POSTGRES_DB: postgres
+        ports:
+        - 5432:5432
+        options: --health-cmd "pg_isready -U kondify" --health-interval 5s --health-timeout
+          5s --health-retries 20
+    steps:
+    - uses: actions/checkout@v5
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+        cache: pnpm
+    - name: Instalar dependências
+      run: pnpm install --frozen-lockfile
+    - name: Lint
+      run: pnpm lint
+    - name: Tipos
+      run: pnpm typecheck
+    - name: Testes
+      run: pnpm test
+    - name: Ferramentas do backup (age e, se houver, pg_dump 16)
+      run: "sudo apt-get update -qq || true\nsudo apt-get install -y -qq --no-install-recommends\
+        \ age \\\n  || echo \"::warning::age não instalado: o teste da cifra do backup\
+        \ vai pular\"\nif sudo apt-get install -y -qq --no-install-recommends postgresql-client-16;\
+        \ then\n  echo \"/usr/lib/postgresql/16/bin\" >> \"$GITHUB_PATH\"\nelse\n\
+        \  echo \"::warning::postgresql-client-16 indisponível neste runner: o teste\
+        \ da cifra do backup vai pular\"\nfi\n"
+    - name: Testes do banco, da API e do worker no Postgres real
+      env:
+        TESTE_DATABASE_URL: postgres://kondify:kondify@localhost:5432/postgres
+      run: 'pnpm --filter @kondify/db test
+
+        pnpm --filter @kondify/api test
+
+        pnpm --filter @kondify/worker test
+
+        '
+    - name: Cobertura de packages/shared (100% de linhas, PRD §19)
+      run: pnpm --filter @kondify/shared cobertura
+    - name: Build do app nativo sem rotas proibidas (PRD §19)
+      run: pnpm --filter @kondify/web build:app
+  seguranca:
+    name: Segurança (gitleaks, audit, Semgrep, Trivy config)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+    - name: gitleaks
+      run: "# --user: o git do container aceita o repositório (mesmo dono, sem \"\
+        dubious ownership\").\ndocker run --rm --user \"$(id -u):$(id -g)\" -v \"\
+        $PWD:/repo\" -w /repo \"$GITLEAKS_IMAGEM\" \\\n  git --redact --no-banner\
+        \ --config /repo/.gitleaks.toml -v /repo\n"
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 22
+        package-manager-cache: false
+    - name: pnpm audit (produção)
+      run: pnpm audit --prod --audit-level high
+    - name: Semgrep
+      run: "docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"$PWD:/src\"\
+        \ -w /src \"$SEMGREP_IMAGEM\" semgrep scan \\\n  --config p/typescript --config\
+        \ p/nodejs --config p/owasp-top-ten --config p/secrets \\\n  --config /src/.semgrep/\
+        \ --severity ERROR --error --metrics off \\\n  --exclude node_modules --exclude\
+        \ 'apps/mobile/android' --exclude 'apps/mobile/ios'\n"
+    - name: Trivy (config)
+      run: "# O `trivy config` aceita uma pasta por vez; o bash -e do Actions para\
+        \ na primeira falha.\nfor pasta in infra deploy; do\n  docker run --rm -v\
+        \ \"$PWD:/src\" \"$TRIVY_IMAGEM\" config --severity HIGH,CRITICAL --exit-code\
+        \ 1 \"/src/$pasta\"\ndone\n"
